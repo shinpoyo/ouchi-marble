@@ -197,7 +197,9 @@
 ### 試作版
 - **対象ビルド / バージョン**: `D:\idea\builds\ouchi-marble\prototype\`（**Rev3.1**: Rev2 完了後の試遊フィードバックを受け、スマートフォン実機向け最適化＋回帰検証＋ゴーストクリック／鼓動間隔修正を反映済）
 - **試作日**: 2026-12-20（Rev3.1 スマホ最適化: 2026-12-21）
-- **起動方法**: `cd D:\idea\builds\ouchi-marble\prototype` → `npm.cmd run dev`（PC: `http://localhost:5173/`、同一Wi-Fiスマホ実機: `http://<PCのローカルIP>:5173/`、ビルド確認は `npm.cmd run preview -- --host`、従来仕様比較は `?preset=spec-baseline`）
+- **起動方法（PC起動不要）**:
+  - **公開URL（スマホ／PC共通）**: `https://shinpoyo.com/ouchi-marble/`（GitHub Pages: `shinpoyo/ouchi-marble`、従来仕様比較は `?preset=spec-baseline`）
+  - **単一HTMLポータブル版（オフライン）**: `D:\idea\builds\ouchi-marble\prototype\dist-portable\ouchi-marble.html`（`npm.cmd run build:portable` で生成）
 - **適用した変更提案・改修**:
   - **提案1（連打対策）**: 早押しリチャージ `0.30s`＋連続早押し延長 `+0.30s`（上限 `0.85s`・監視窓 `1.05s`）＋リチャージ中連打延長＋成功済みセグメント2度押し無害無視
   - **提案2（タイム逆転＆因果ズレ解消）**: `ナイス！` 離陸 `0.26s` / `ぴったんこ！` 離陸 `0.10s`＋次セグメント加速 `1.25x`
