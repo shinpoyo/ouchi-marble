@@ -1,0 +1,3650 @@
+{
+  "generatedAt": "2026-12-20T06:42:51.020Z",
+  "baseUrl": "http://127.0.0.1:4179/",
+  "consoleErrors": [
+    {
+      "context": "pc-e2e",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "context": "pc-e2e",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "context": "pc-e2e",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "context": "pc-playstyles",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "context": "pc-playstyles",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "context": "pc-playstyles",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "context": "pc-playstyles",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "context": "pc-playstyles",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "context": "tablet-1024x768",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "context": "mobile-land-844x390",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "context": "mobile-port-390x844",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    }
+  ],
+  "pageErrors": [],
+  "requestFailed": [],
+  "externalRequests": [],
+  "kanjiFindings": [],
+  "inputChecks": {
+    "sent": 54,
+    "recognized": 54,
+    "dropped": []
+  },
+  "webglCheck": {
+    "ok": true,
+    "cssSize": "1280x720",
+    "backingSize": "1280x720"
+  },
+  "layoutAudits": [
+    {
+      "label": "pc-1280x720-title",
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "textKanji": [],
+      "ariaKanji": [],
+      "buttonCount": 8,
+      "minSizeFailures": [],
+      "clippedButtons": [],
+      "overflowButtons": [],
+      "overlaps": [],
+      "smallGaps": [],
+      "clippedBoxes": [],
+      "overflowBoxes": [],
+      "uiBoxes": [
+        {
+          "selector": ".title-logo-box",
+          "left": 20,
+          "top": 16,
+          "right": 506.9,
+          "bottom": 94,
+          "width": 486.9,
+          "height": 78,
+          "clipped": false,
+          "scrollOverflow": false
+        },
+        {
+          "selector": ".title-cam-selector",
+          "left": 427.9,
+          "top": 628,
+          "right": 852.1,
+          "bottom": 704,
+          "width": 424.2,
+          "height": 76,
+          "clipped": false,
+          "scrollOverflow": false
+        }
+      ],
+      "playViewMetrics": null,
+      "portraitHintVisible": false,
+      "screenScrollOverflow": {
+        "overflowX": false,
+        "overflowY": false,
+        "scrollW": 1280,
+        "clientW": 1280,
+        "scrollH": 720,
+        "clientH": 720
+      },
+      "buttons": [
+        {
+          "id": "btn-mute",
+          "text": "",
+          "left": 1204,
+          "top": 16,
+          "right": 1260,
+          "bottom": 72,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "course-card-desk",
+          "text": "べんきょうづくえ",
+          "left": 160,
+          "top": 275.1,
+          "right": 469.3,
+          "bottom": 446.9,
+          "width": 309.3,
+          "height": 171.8,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "course-card-breakfast",
+          "text": "あさごはん テーブル",
+          "left": 485.3,
+          "top": 275.1,
+          "right": 794.7,
+          "bottom": 446.9,
+          "width": 309.3,
+          "height": 171.8,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "course-card-bath",
+          "text": "おふろば",
+          "left": 810.7,
+          "top": 275.1,
+          "right": 1120,
+          "bottom": 446.9,
+          "width": 309.3,
+          "height": 171.8,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "title-cam-first",
+          "text": "めせん",
+          "left": 564.6,
+          "top": 638,
+          "right": 620.6,
+          "bottom": 694,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "title-cam-third",
+          "text": "うしろ",
+          "left": 632.6,
+          "top": 638,
+          "right": 688.6,
+          "bottom": 694,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "title-cam-side",
+          "text": "よこ",
+          "left": 700.6,
+          "top": 638,
+          "right": 756.6,
+          "bottom": 694,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "title-cam-overview",
+          "text": "ぜんたい",
+          "left": 768.6,
+          "top": 638,
+          "right": 836.1,
+          "bottom": 694,
+          "width": 67.5,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "label": "pc-1280x720-play-desk",
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "textKanji": [],
+      "ariaKanji": [],
+      "buttonCount": 8,
+      "minSizeFailures": [],
+      "clippedButtons": [],
+      "overflowButtons": [
+        {
+          "id": "btn-pon",
+          "text": "ぽん！",
+          "left": 594,
+          "top": 612,
+          "right": 686,
+          "bottom": 704,
+          "width": 92,
+          "height": 92,
+          "minExpected": 88,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": true
+        }
+      ],
+      "overlaps": [],
+      "smallGaps": [],
+      "clippedBoxes": [],
+      "overflowBoxes": [],
+      "uiBoxes": [
+        {
+          "selector": ".hud-course-chip",
+          "left": 80,
+          "top": 12,
+          "right": 213.6,
+          "bottom": 68,
+          "width": 133.6,
+          "height": 56,
+          "clipped": false,
+          "scrollOverflow": false
+        },
+        {
+          "selector": ".hud-progress-wrap",
+          "left": 313.5,
+          "top": 12,
+          "right": 653.5,
+          "bottom": 68,
+          "width": 340,
+          "height": 56,
+          "clipped": false,
+          "scrollOverflow": false
+        },
+        {
+          "selector": ".hud-banner",
+          "left": 555.5,
+          "top": 323,
+          "right": 724.5,
+          "bottom": 365,
+          "width": 169.1,
+          "height": 42,
+          "clipped": false,
+          "scrollOverflow": false
+        }
+      ],
+      "playViewMetrics": {
+        "topHudMaxBottomPx": 68,
+        "ponTopPx": 612,
+        "ponSizePx": "92x92",
+        "clearHeightPx": 544,
+        "clearHeightPct": 75.6
+      },
+      "portraitHintVisible": null,
+      "screenScrollOverflow": {
+        "overflowX": false,
+        "overflowY": false,
+        "scrollW": 1280,
+        "clientW": 1280,
+        "scrollH": 720,
+        "clientH": 720
+      },
+      "buttons": [
+        {
+          "id": "btn-back",
+          "text": "もどる",
+          "left": 12,
+          "top": 12,
+          "right": 68,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-first",
+          "text": "めせん",
+          "left": 753.3,
+          "top": 12,
+          "right": 809.3,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-third",
+          "text": "うしろ",
+          "left": 821.3,
+          "top": 12,
+          "right": 877.3,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-side",
+          "text": "よこ",
+          "left": 889.3,
+          "top": 12,
+          "right": 945.3,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-overview",
+          "text": "ぜんたい",
+          "left": 957.3,
+          "top": 12,
+          "right": 1024.9,
+          "bottom": 68,
+          "width": 67.5,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-cam-smooth",
+          "text": "なめらか",
+          "left": 1124.8,
+          "top": 12,
+          "right": 1200,
+          "bottom": 68,
+          "width": 75.2,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-mute",
+          "text": "",
+          "left": 1212,
+          "top": 12,
+          "right": 1268,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-pon",
+          "text": "ぽん！",
+          "left": 594,
+          "top": 612,
+          "right": 686,
+          "bottom": 704,
+          "width": 92,
+          "height": 92,
+          "minExpected": 88,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": true
+        }
+      ]
+    },
+    {
+      "label": "pc-1280x720-goal-desk",
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "textKanji": [],
+      "ariaKanji": [],
+      "buttonCount": 4,
+      "minSizeFailures": [],
+      "clippedButtons": [],
+      "overflowButtons": [],
+      "overlaps": [],
+      "smallGaps": [],
+      "clippedBoxes": [],
+      "overflowBoxes": [],
+      "uiBoxes": [
+        {
+          "selector": ".goal-card",
+          "left": 360,
+          "top": 167,
+          "right": 920,
+          "bottom": 553,
+          "width": 560,
+          "height": 386,
+          "clipped": false,
+          "scrollOverflow": false
+        }
+      ],
+      "playViewMetrics": null,
+      "portraitHintVisible": null,
+      "screenScrollOverflow": {
+        "overflowX": false,
+        "overflowY": false,
+        "scrollW": 1280,
+        "clientW": 1280,
+        "scrollH": 720,
+        "clientH": 720
+      },
+      "buttons": [
+        {
+          "id": "btn-fp-replay",
+          "text": "めせんリプレイ",
+          "left": 386,
+          "top": 401,
+          "right": 894,
+          "bottom": 461,
+          "width": 508,
+          "height": 60,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-again",
+          "text": "もういちど",
+          "left": 386,
+          "top": 473,
+          "right": 547.3,
+          "bottom": 529,
+          "width": 161.3,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-next",
+          "text": "つぎの へやへ",
+          "left": 559.3,
+          "top": 473,
+          "right": 720.7,
+          "bottom": 529,
+          "width": 161.3,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-select",
+          "text": "へやを えらぶ",
+          "left": 732.7,
+          "top": 473,
+          "right": 894,
+          "bottom": 529,
+          "width": 161.3,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "label": "pc-1280x720-replay-desk",
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "textKanji": [],
+      "ariaKanji": [],
+      "buttonCount": 6,
+      "minSizeFailures": [],
+      "clippedButtons": [],
+      "overflowButtons": [],
+      "overlaps": [],
+      "smallGaps": [],
+      "clippedBoxes": [],
+      "overflowBoxes": [],
+      "uiBoxes": [
+        {
+          "selector": ".hud-progress-wrap",
+          "left": 402.9,
+          "top": 12,
+          "right": 742.9,
+          "bottom": 68,
+          "width": 340,
+          "height": 56,
+          "clipped": false,
+          "scrollOverflow": false
+        },
+        {
+          "selector": ".replay-badge",
+          "left": 12,
+          "top": 12,
+          "right": 149.3,
+          "bottom": 68,
+          "width": 137.3,
+          "height": 56,
+          "clipped": false,
+          "scrollOverflow": false
+        }
+      ],
+      "playViewMetrics": null,
+      "portraitHintVisible": null,
+      "screenScrollOverflow": {
+        "overflowX": false,
+        "overflowY": false,
+        "scrollW": 1280,
+        "clientW": 1280,
+        "scrollH": 720,
+        "clientH": 720
+      },
+      "buttons": [
+        {
+          "id": "cam-btn-first",
+          "text": "めせん",
+          "left": 996.5,
+          "top": 12,
+          "right": 1052.5,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-third",
+          "text": "うしろ",
+          "left": 1064.5,
+          "top": 12,
+          "right": 1120.5,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-side",
+          "text": "よこ",
+          "left": 1132.5,
+          "top": 12,
+          "right": 1188.5,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-overview",
+          "text": "ぜんたい",
+          "left": 1200.5,
+          "top": 12,
+          "right": 1268,
+          "bottom": 68,
+          "width": 67.5,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-replay-again",
+          "text": "もういちど みる",
+          "left": 12,
+          "top": 642,
+          "right": 1114,
+          "bottom": 702,
+          "width": 1102,
+          "height": 60,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-replay-done",
+          "text": "おわり",
+          "left": 1128,
+          "top": 642,
+          "right": 1268,
+          "bottom": 702,
+          "width": 140,
+          "height": 60,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "label": "tablet-1024x768-title",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "textKanji": [],
+      "ariaKanji": [],
+      "buttonCount": 8,
+      "minSizeFailures": [],
+      "clippedButtons": [],
+      "overflowButtons": [],
+      "overlaps": [],
+      "smallGaps": [],
+      "clippedBoxes": [],
+      "overflowBoxes": [],
+      "uiBoxes": [
+        {
+          "selector": ".title-logo-box",
+          "left": 20,
+          "top": 16,
+          "right": 489.3,
+          "bottom": 93,
+          "width": 469.3,
+          "height": 77,
+          "clipped": false,
+          "scrollOverflow": false
+        },
+        {
+          "selector": ".title-cam-selector",
+          "left": 299.9,
+          "top": 676,
+          "right": 724.1,
+          "bottom": 752,
+          "width": 424.2,
+          "height": 76,
+          "clipped": false,
+          "scrollOverflow": false
+        }
+      ],
+      "playViewMetrics": null,
+      "portraitHintVisible": false,
+      "screenScrollOverflow": {
+        "overflowX": false,
+        "overflowY": false,
+        "scrollW": 1024,
+        "clientW": 1024,
+        "scrollH": 768,
+        "clientH": 768
+      },
+      "buttons": [
+        {
+          "id": "btn-mute",
+          "text": "",
+          "left": 948,
+          "top": 16,
+          "right": 1004,
+          "bottom": 72,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "course-card-desk",
+          "text": "べんきょうづくえ",
+          "left": 32,
+          "top": 298.6,
+          "right": 341.3,
+          "bottom": 470.4,
+          "width": 309.3,
+          "height": 171.8,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "course-card-breakfast",
+          "text": "あさごはん テーブル",
+          "left": 357.3,
+          "top": 298.6,
+          "right": 666.7,
+          "bottom": 470.4,
+          "width": 309.3,
+          "height": 171.8,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "course-card-bath",
+          "text": "おふろば",
+          "left": 682.7,
+          "top": 298.6,
+          "right": 992,
+          "bottom": 470.4,
+          "width": 309.3,
+          "height": 171.8,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "title-cam-first",
+          "text": "めせん",
+          "left": 436.6,
+          "top": 686,
+          "right": 492.6,
+          "bottom": 742,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "title-cam-third",
+          "text": "うしろ",
+          "left": 504.6,
+          "top": 686,
+          "right": 560.6,
+          "bottom": 742,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "title-cam-side",
+          "text": "よこ",
+          "left": 572.6,
+          "top": 686,
+          "right": 628.6,
+          "bottom": 742,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "title-cam-overview",
+          "text": "ぜんたい",
+          "left": 640.6,
+          "top": 686,
+          "right": 708.1,
+          "bottom": 742,
+          "width": 67.5,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "label": "tablet-1024x768-play-desk",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "textKanji": [],
+      "ariaKanji": [],
+      "buttonCount": 8,
+      "minSizeFailures": [],
+      "clippedButtons": [],
+      "overflowButtons": [
+        {
+          "id": "btn-pon",
+          "text": "ぽん！",
+          "left": 466,
+          "top": 660,
+          "right": 558,
+          "bottom": 752,
+          "width": 92,
+          "height": 92,
+          "minExpected": 88,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": true
+        }
+      ],
+      "overlaps": [],
+      "smallGaps": [],
+      "clippedBoxes": [],
+      "overflowBoxes": [],
+      "uiBoxes": [
+        {
+          "selector": ".hud-course-chip",
+          "left": 80,
+          "top": 12,
+          "right": 213.6,
+          "bottom": 68,
+          "width": 133.6,
+          "height": 56,
+          "clipped": false,
+          "scrollOverflow": false
+        },
+        {
+          "selector": ".hud-progress-wrap",
+          "left": 228.1,
+          "top": 12,
+          "right": 568.1,
+          "bottom": 68,
+          "width": 340,
+          "height": 56,
+          "clipped": false,
+          "scrollOverflow": false
+        }
+      ],
+      "playViewMetrics": {
+        "topHudMaxBottomPx": 68,
+        "ponTopPx": 660,
+        "ponSizePx": "92x92",
+        "clearHeightPx": 592,
+        "clearHeightPct": 77.1
+      },
+      "portraitHintVisible": null,
+      "screenScrollOverflow": {
+        "overflowX": false,
+        "overflowY": false,
+        "scrollW": 1024,
+        "clientW": 1024,
+        "scrollH": 768,
+        "clientH": 768
+      },
+      "buttons": [
+        {
+          "id": "btn-back",
+          "text": "もどる",
+          "left": 12,
+          "top": 12,
+          "right": 68,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-first",
+          "text": "めせん",
+          "left": 582.7,
+          "top": 12,
+          "right": 638.7,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-third",
+          "text": "うしろ",
+          "left": 650.7,
+          "top": 12,
+          "right": 706.7,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-side",
+          "text": "よこ",
+          "left": 718.7,
+          "top": 12,
+          "right": 774.7,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-overview",
+          "text": "ぜんたい",
+          "left": 786.7,
+          "top": 12,
+          "right": 854.2,
+          "bottom": 68,
+          "width": 67.5,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-cam-smooth",
+          "text": "なめらか",
+          "left": 868.8,
+          "top": 12,
+          "right": 944,
+          "bottom": 68,
+          "width": 75.2,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-mute",
+          "text": "",
+          "left": 956,
+          "top": 12,
+          "right": 1012,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-pon",
+          "text": "ぽん！",
+          "left": 466,
+          "top": 660,
+          "right": 558,
+          "bottom": 752,
+          "width": 92,
+          "height": 92,
+          "minExpected": 88,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": true
+        }
+      ]
+    },
+    {
+      "label": "tablet-1024x768-goal",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "textKanji": [],
+      "ariaKanji": [],
+      "buttonCount": 4,
+      "minSizeFailures": [],
+      "clippedButtons": [],
+      "overflowButtons": [],
+      "overlaps": [],
+      "smallGaps": [],
+      "clippedBoxes": [],
+      "overflowBoxes": [],
+      "uiBoxes": [
+        {
+          "selector": ".goal-card",
+          "left": 232,
+          "top": 191,
+          "right": 792,
+          "bottom": 577,
+          "width": 560,
+          "height": 386,
+          "clipped": false,
+          "scrollOverflow": false
+        }
+      ],
+      "playViewMetrics": null,
+      "portraitHintVisible": null,
+      "screenScrollOverflow": {
+        "overflowX": false,
+        "overflowY": false,
+        "scrollW": 1024,
+        "clientW": 1024,
+        "scrollH": 768,
+        "clientH": 768
+      },
+      "buttons": [
+        {
+          "id": "btn-fp-replay",
+          "text": "めせんリプレイ",
+          "left": 258,
+          "top": 425,
+          "right": 766,
+          "bottom": 485,
+          "width": 508,
+          "height": 60,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-again",
+          "text": "もういちど",
+          "left": 258,
+          "top": 497,
+          "right": 419.3,
+          "bottom": 553,
+          "width": 161.3,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-next",
+          "text": "つぎの へやへ",
+          "left": 431.3,
+          "top": 497,
+          "right": 592.7,
+          "bottom": 553,
+          "width": 161.3,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-select",
+          "text": "へやを えらぶ",
+          "left": 604.7,
+          "top": 497,
+          "right": 766,
+          "bottom": 553,
+          "width": 161.3,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "label": "tablet-1024x768-replay",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "textKanji": [],
+      "ariaKanji": [],
+      "buttonCount": 6,
+      "minSizeFailures": [],
+      "clippedButtons": [],
+      "overflowButtons": [],
+      "overlaps": [],
+      "smallGaps": [],
+      "clippedBoxes": [],
+      "overflowBoxes": [],
+      "uiBoxes": [
+        {
+          "selector": ".hud-progress-wrap",
+          "left": 274.9,
+          "top": 12,
+          "right": 614.9,
+          "bottom": 68,
+          "width": 340,
+          "height": 56,
+          "clipped": false,
+          "scrollOverflow": false
+        },
+        {
+          "selector": ".replay-badge",
+          "left": 12,
+          "top": 12,
+          "right": 149.3,
+          "bottom": 68,
+          "width": 137.3,
+          "height": 56,
+          "clipped": false,
+          "scrollOverflow": false
+        }
+      ],
+      "playViewMetrics": null,
+      "portraitHintVisible": null,
+      "screenScrollOverflow": {
+        "overflowX": false,
+        "overflowY": false,
+        "scrollW": 1024,
+        "clientW": 1024,
+        "scrollH": 768,
+        "clientH": 768
+      },
+      "buttons": [
+        {
+          "id": "cam-btn-first",
+          "text": "めせん",
+          "left": 740.5,
+          "top": 12,
+          "right": 796.5,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-third",
+          "text": "うしろ",
+          "left": 808.5,
+          "top": 12,
+          "right": 864.5,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-side",
+          "text": "よこ",
+          "left": 876.5,
+          "top": 12,
+          "right": 932.5,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-overview",
+          "text": "ぜんたい",
+          "left": 944.5,
+          "top": 12,
+          "right": 1012,
+          "bottom": 68,
+          "width": 67.5,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-replay-again",
+          "text": "もういちど みる",
+          "left": 12,
+          "top": 690,
+          "right": 858,
+          "bottom": 750,
+          "width": 846,
+          "height": 60,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-replay-done",
+          "text": "おわり",
+          "left": 872,
+          "top": 690,
+          "right": 1012,
+          "bottom": 750,
+          "width": 140,
+          "height": 60,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "label": "mobile-land-844x390-title",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "textKanji": [],
+      "ariaKanji": [],
+      "buttonCount": 8,
+      "minSizeFailures": [],
+      "clippedButtons": [],
+      "overflowButtons": [],
+      "overlaps": [],
+      "smallGaps": [],
+      "clippedBoxes": [],
+      "overflowBoxes": [],
+      "uiBoxes": [
+        {
+          "selector": ".title-logo-box",
+          "left": 14,
+          "top": 8,
+          "right": 323.6,
+          "bottom": 63,
+          "width": 309.6,
+          "height": 55,
+          "clipped": false,
+          "scrollOverflow": false
+        },
+        {
+          "selector": ".title-cam-selector",
+          "left": 209.9,
+          "top": 306,
+          "right": 634.1,
+          "bottom": 382,
+          "width": 424.2,
+          "height": 76,
+          "clipped": false,
+          "scrollOverflow": false
+        }
+      ],
+      "playViewMetrics": null,
+      "portraitHintVisible": false,
+      "screenScrollOverflow": {
+        "overflowX": false,
+        "overflowY": false,
+        "scrollW": 844,
+        "clientW": 844,
+        "scrollH": 390,
+        "clientH": 390
+      },
+      "buttons": [
+        {
+          "id": "btn-mute",
+          "text": "",
+          "left": 774,
+          "top": 8,
+          "right": 830,
+          "bottom": 64,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "course-card-desk",
+          "text": "べんきょうづくえ",
+          "left": 14,
+          "top": 126.6,
+          "right": 275.3,
+          "bottom": 243.4,
+          "width": 261.3,
+          "height": 116.8,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "course-card-breakfast",
+          "text": "あさごはん テーブル",
+          "left": 291.3,
+          "top": 126.6,
+          "right": 552.7,
+          "bottom": 243.4,
+          "width": 261.3,
+          "height": 116.8,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "course-card-bath",
+          "text": "おふろば",
+          "left": 568.7,
+          "top": 126.6,
+          "right": 830,
+          "bottom": 243.4,
+          "width": 261.3,
+          "height": 116.8,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "title-cam-first",
+          "text": "めせん",
+          "left": 346.6,
+          "top": 316,
+          "right": 402.6,
+          "bottom": 372,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "title-cam-third",
+          "text": "うしろ",
+          "left": 414.6,
+          "top": 316,
+          "right": 470.6,
+          "bottom": 372,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "title-cam-side",
+          "text": "よこ",
+          "left": 482.6,
+          "top": 316,
+          "right": 538.6,
+          "bottom": 372,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "title-cam-overview",
+          "text": "ぜんたい",
+          "left": 550.6,
+          "top": 316,
+          "right": 618.1,
+          "bottom": 372,
+          "width": 67.5,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "label": "mobile-land-844x390-play-desk",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "textKanji": [],
+      "ariaKanji": [],
+      "buttonCount": 8,
+      "minSizeFailures": [],
+      "clippedButtons": [],
+      "overflowButtons": [
+        {
+          "id": "btn-pon",
+          "text": "いま ぽん！",
+          "left": 383,
+          "top": 303,
+          "right": 461,
+          "bottom": 381,
+          "width": 78,
+          "height": 78,
+          "minExpected": 76,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": true
+        }
+      ],
+      "overlaps": [],
+      "smallGaps": [],
+      "clippedBoxes": [],
+      "overflowBoxes": [],
+      "uiBoxes": [
+        {
+          "selector": ".hud-course-chip",
+          "left": 78,
+          "top": 6,
+          "right": 200,
+          "bottom": 62,
+          "width": 122,
+          "height": 56,
+          "clipped": false,
+          "scrollOverflow": false
+        },
+        {
+          "selector": ".hud-progress-wrap",
+          "left": 212,
+          "top": 6,
+          "right": 395.2,
+          "bottom": 62,
+          "width": 183.2,
+          "height": 56,
+          "clipped": false,
+          "scrollOverflow": false
+        }
+      ],
+      "playViewMetrics": {
+        "topHudMaxBottomPx": 62,
+        "ponTopPx": 303,
+        "ponSizePx": "78x78",
+        "clearHeightPx": 241,
+        "clearHeightPct": 61.8
+      },
+      "portraitHintVisible": null,
+      "screenScrollOverflow": {
+        "overflowX": false,
+        "overflowY": false,
+        "scrollW": 844,
+        "clientW": 844,
+        "scrollH": 390,
+        "clientH": 390
+      },
+      "buttons": [
+        {
+          "id": "btn-back",
+          "text": "もどる",
+          "left": 10,
+          "top": 6,
+          "right": 66,
+          "bottom": 62,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-first",
+          "text": "めせん",
+          "left": 407.2,
+          "top": 6,
+          "right": 463.2,
+          "bottom": 62,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-third",
+          "text": "うしろ",
+          "left": 475.2,
+          "top": 6,
+          "right": 531.2,
+          "bottom": 62,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-side",
+          "text": "よこ",
+          "left": 543.2,
+          "top": 6,
+          "right": 599.2,
+          "bottom": 62,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-overview",
+          "text": "ぜんたい",
+          "left": 611.2,
+          "top": 6,
+          "right": 678.8,
+          "bottom": 62,
+          "width": 67.5,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-cam-smooth",
+          "text": "なめらか",
+          "left": 690.8,
+          "top": 6,
+          "right": 766,
+          "bottom": 62,
+          "width": 75.2,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-mute",
+          "text": "",
+          "left": 778,
+          "top": 6,
+          "right": 834,
+          "bottom": 62,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-pon",
+          "text": "いま ぽん！",
+          "left": 383,
+          "top": 303,
+          "right": 461,
+          "bottom": 381,
+          "width": 78,
+          "height": 78,
+          "minExpected": 76,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": true
+        }
+      ]
+    },
+    {
+      "label": "mobile-land-844x390-play-breakfast",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "textKanji": [],
+      "ariaKanji": [],
+      "buttonCount": 8,
+      "minSizeFailures": [],
+      "clippedButtons": [],
+      "overflowButtons": [
+        {
+          "id": "btn-pon",
+          "text": "いま ぽん！",
+          "left": 382.2,
+          "top": 302.2,
+          "right": 461.8,
+          "bottom": 381.8,
+          "width": 79.5,
+          "height": 79.5,
+          "minExpected": 76,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": true
+        }
+      ],
+      "overlaps": [],
+      "smallGaps": [],
+      "clippedBoxes": [],
+      "overflowBoxes": [],
+      "uiBoxes": [
+        {
+          "selector": ".hud-course-chip",
+          "left": 78,
+          "top": 6,
+          "right": 221.1,
+          "bottom": 62,
+          "width": 143.1,
+          "height": 56,
+          "clipped": false,
+          "scrollOverflow": false
+        },
+        {
+          "selector": ".hud-progress-wrap",
+          "left": 233.1,
+          "top": 6,
+          "right": 395.2,
+          "bottom": 62,
+          "width": 162.1,
+          "height": 56,
+          "clipped": false,
+          "scrollOverflow": false
+        }
+      ],
+      "playViewMetrics": {
+        "topHudMaxBottomPx": 62,
+        "ponTopPx": 302.2,
+        "ponSizePx": "80x80",
+        "clearHeightPx": 240.2,
+        "clearHeightPct": 61.6
+      },
+      "portraitHintVisible": null,
+      "screenScrollOverflow": {
+        "overflowX": false,
+        "overflowY": false,
+        "scrollW": 844,
+        "clientW": 844,
+        "scrollH": 390,
+        "clientH": 390
+      },
+      "buttons": [
+        {
+          "id": "btn-back",
+          "text": "もどる",
+          "left": 10,
+          "top": 6,
+          "right": 66,
+          "bottom": 62,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-first",
+          "text": "めせん",
+          "left": 407.2,
+          "top": 6,
+          "right": 463.2,
+          "bottom": 62,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-third",
+          "text": "うしろ",
+          "left": 475.2,
+          "top": 6,
+          "right": 531.2,
+          "bottom": 62,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-side",
+          "text": "よこ",
+          "left": 543.2,
+          "top": 6,
+          "right": 599.2,
+          "bottom": 62,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-overview",
+          "text": "ぜんたい",
+          "left": 611.2,
+          "top": 6,
+          "right": 678.8,
+          "bottom": 62,
+          "width": 67.5,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-cam-smooth",
+          "text": "なめらか",
+          "left": 690.8,
+          "top": 6,
+          "right": 766,
+          "bottom": 62,
+          "width": 75.2,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-mute",
+          "text": "",
+          "left": 778,
+          "top": 6,
+          "right": 834,
+          "bottom": 62,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-pon",
+          "text": "いま ぽん！",
+          "left": 382.2,
+          "top": 302.2,
+          "right": 461.8,
+          "bottom": 381.8,
+          "width": 79.5,
+          "height": 79.5,
+          "minExpected": 76,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": true
+        }
+      ]
+    },
+    {
+      "label": "mobile-land-844x390-goal",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "textKanji": [],
+      "ariaKanji": [],
+      "buttonCount": 4,
+      "minSizeFailures": [],
+      "clippedButtons": [],
+      "overflowButtons": [],
+      "overlaps": [],
+      "smallGaps": [],
+      "clippedBoxes": [],
+      "overflowBoxes": [],
+      "uiBoxes": [
+        {
+          "selector": ".goal-card",
+          "left": 142,
+          "top": 22.5,
+          "right": 702,
+          "bottom": 367.5,
+          "width": 560,
+          "height": 345,
+          "clipped": false,
+          "scrollOverflow": false
+        }
+      ],
+      "playViewMetrics": null,
+      "portraitHintVisible": null,
+      "screenScrollOverflow": {
+        "overflowX": false,
+        "overflowY": false,
+        "scrollW": 844,
+        "clientW": 844,
+        "scrollH": 390,
+        "clientH": 390
+      },
+      "buttons": [
+        {
+          "id": "btn-fp-replay",
+          "text": "めせんリプレイ",
+          "left": 162,
+          "top": 223.5,
+          "right": 682,
+          "bottom": 283.5,
+          "width": 520,
+          "height": 60,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-again",
+          "text": "もういちど",
+          "left": 162,
+          "top": 295.5,
+          "right": 327.3,
+          "bottom": 351.5,
+          "width": 165.3,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-next",
+          "text": "つぎの へやへ",
+          "left": 339.3,
+          "top": 295.5,
+          "right": 504.7,
+          "bottom": 351.5,
+          "width": 165.3,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-select",
+          "text": "へやを えらぶ",
+          "left": 516.7,
+          "top": 295.5,
+          "right": 682,
+          "bottom": 351.5,
+          "width": 165.3,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "label": "mobile-land-844x390-replay",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "textKanji": [],
+      "ariaKanji": [],
+      "buttonCount": 6,
+      "minSizeFailures": [],
+      "clippedButtons": [],
+      "overflowButtons": [],
+      "overlaps": [],
+      "smallGaps": [],
+      "clippedBoxes": [],
+      "overflowBoxes": [],
+      "uiBoxes": [
+        {
+          "selector": ".hud-progress-wrap",
+          "left": 184.9,
+          "top": 6,
+          "right": 524.9,
+          "bottom": 62,
+          "width": 340,
+          "height": 56,
+          "clipped": false,
+          "scrollOverflow": false
+        },
+        {
+          "selector": ".replay-badge",
+          "left": 10,
+          "top": 6,
+          "right": 147.3,
+          "bottom": 62,
+          "width": 137.3,
+          "height": 56,
+          "clipped": false,
+          "scrollOverflow": false
+        }
+      ],
+      "playViewMetrics": null,
+      "portraitHintVisible": null,
+      "screenScrollOverflow": {
+        "overflowX": false,
+        "overflowY": false,
+        "scrollW": 844,
+        "clientW": 844,
+        "scrollH": 390,
+        "clientH": 390
+      },
+      "buttons": [
+        {
+          "id": "cam-btn-first",
+          "text": "めせん",
+          "left": 562.5,
+          "top": 6,
+          "right": 618.5,
+          "bottom": 62,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-third",
+          "text": "うしろ",
+          "left": 630.5,
+          "top": 6,
+          "right": 686.5,
+          "bottom": 62,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-side",
+          "text": "よこ",
+          "left": 698.5,
+          "top": 6,
+          "right": 754.5,
+          "bottom": 62,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-overview",
+          "text": "ぜんたい",
+          "left": 766.5,
+          "top": 6,
+          "right": 834,
+          "bottom": 62,
+          "width": 67.5,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-replay-again",
+          "text": "もういちど みる",
+          "left": 10,
+          "top": 318,
+          "right": 680,
+          "bottom": 378,
+          "width": 670,
+          "height": 60,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-replay-done",
+          "text": "おわり",
+          "left": 694,
+          "top": 318,
+          "right": 834,
+          "bottom": 378,
+          "width": 140,
+          "height": 60,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "label": "mobile-port-390x844-title",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "textKanji": [],
+      "ariaKanji": [],
+      "buttonCount": 8,
+      "minSizeFailures": [],
+      "clippedButtons": [],
+      "overflowButtons": [],
+      "overlaps": [],
+      "smallGaps": [],
+      "clippedBoxes": [],
+      "overflowBoxes": [],
+      "uiBoxes": [
+        {
+          "selector": ".title-logo-box",
+          "left": 12,
+          "top": 12,
+          "right": 310,
+          "bottom": 102,
+          "width": 298,
+          "height": 90,
+          "clipped": false,
+          "scrollOverflow": false
+        },
+        {
+          "selector": ".title-cam-selector",
+          "left": 12,
+          "top": 691,
+          "right": 378,
+          "bottom": 794,
+          "width": 366,
+          "height": 103,
+          "clipped": false,
+          "scrollOverflow": false
+        },
+        {
+          "selector": ".portrait-hint",
+          "left": 76.6,
+          "top": 802,
+          "right": 313.3,
+          "bottom": 832,
+          "width": 236.7,
+          "height": 30,
+          "clipped": false,
+          "scrollOverflow": false
+        }
+      ],
+      "playViewMetrics": null,
+      "portraitHintVisible": true,
+      "screenScrollOverflow": {
+        "overflowX": false,
+        "overflowY": false,
+        "scrollW": 390,
+        "clientW": 390,
+        "scrollH": 844,
+        "clientH": 844
+      },
+      "buttons": [
+        {
+          "id": "btn-mute",
+          "text": "",
+          "left": 322,
+          "top": 12,
+          "right": 378,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "course-card-desk",
+          "text": "べんきょうづくえ",
+          "left": 12,
+          "top": 255.5,
+          "right": 378,
+          "bottom": 341.5,
+          "width": 366,
+          "height": 86,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "course-card-breakfast",
+          "text": "あさごはん テーブル",
+          "left": 12,
+          "top": 353.5,
+          "right": 378,
+          "bottom": 439.5,
+          "width": 366,
+          "height": 86,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "course-card-bath",
+          "text": "おふろば",
+          "left": 12,
+          "top": 451.5,
+          "right": 378,
+          "bottom": 537.5,
+          "width": 366,
+          "height": 86,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "title-cam-first",
+          "text": "めせん",
+          "left": 59.2,
+          "top": 728,
+          "right": 115.2,
+          "bottom": 784,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "title-cam-third",
+          "text": "うしろ",
+          "left": 127.2,
+          "top": 728,
+          "right": 183.2,
+          "bottom": 784,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "title-cam-side",
+          "text": "よこ",
+          "left": 195.2,
+          "top": 728,
+          "right": 251.2,
+          "bottom": 784,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "title-cam-overview",
+          "text": "ぜんたい",
+          "left": 263.2,
+          "top": 728,
+          "right": 330.8,
+          "bottom": 784,
+          "width": 67.5,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "label": "mobile-port-390x844-play-desk",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "textKanji": [],
+      "ariaKanji": [],
+      "buttonCount": 8,
+      "minSizeFailures": [],
+      "clippedButtons": [],
+      "overflowButtons": [
+        {
+          "id": "btn-pon",
+          "text": "ぽん！",
+          "left": 149,
+          "top": 736,
+          "right": 241,
+          "bottom": 828,
+          "width": 92,
+          "height": 92,
+          "minExpected": 88,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": true
+        }
+      ],
+      "overlaps": [],
+      "smallGaps": [],
+      "clippedBoxes": [],
+      "overflowBoxes": [],
+      "uiBoxes": [
+        {
+          "selector": ".hud-course-chip",
+          "left": 80,
+          "top": 12,
+          "right": 190.5,
+          "bottom": 68,
+          "width": 110.5,
+          "height": 56,
+          "clipped": false,
+          "scrollOverflow": false
+        },
+        {
+          "selector": ".hud-progress-wrap",
+          "left": 12,
+          "top": 78,
+          "right": 378,
+          "bottom": 118,
+          "width": 366,
+          "height": 40,
+          "clipped": false,
+          "scrollOverflow": false
+        },
+        {
+          "selector": ".hud-banner",
+          "left": 109.6,
+          "top": 441,
+          "right": 280.4,
+          "bottom": 487,
+          "width": 170.8,
+          "height": 46,
+          "clipped": false,
+          "scrollOverflow": false
+        }
+      ],
+      "playViewMetrics": {
+        "topHudMaxBottomPx": 184,
+        "ponTopPx": 736,
+        "ponSizePx": "92x92",
+        "clearHeightPx": 552,
+        "clearHeightPct": 65.4
+      },
+      "portraitHintVisible": null,
+      "screenScrollOverflow": {
+        "overflowX": false,
+        "overflowY": false,
+        "scrollW": 390,
+        "clientW": 390,
+        "scrollH": 844,
+        "clientH": 844
+      },
+      "buttons": [
+        {
+          "id": "btn-back",
+          "text": "もどる",
+          "left": 12,
+          "top": 12,
+          "right": 68,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-first",
+          "text": "めせん",
+          "left": 59.2,
+          "top": 128,
+          "right": 115.2,
+          "bottom": 184,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-third",
+          "text": "うしろ",
+          "left": 127.2,
+          "top": 128,
+          "right": 183.2,
+          "bottom": 184,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-side",
+          "text": "よこ",
+          "left": 195.2,
+          "top": 128,
+          "right": 251.2,
+          "bottom": 184,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-overview",
+          "text": "ぜんたい",
+          "left": 263.2,
+          "top": 128,
+          "right": 330.8,
+          "bottom": 184,
+          "width": 67.5,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-cam-smooth",
+          "text": "なめらか",
+          "left": 234.8,
+          "top": 12,
+          "right": 310,
+          "bottom": 68,
+          "width": 75.2,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-mute",
+          "text": "",
+          "left": 322,
+          "top": 12,
+          "right": 378,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-pon",
+          "text": "ぽん！",
+          "left": 149,
+          "top": 736,
+          "right": 241,
+          "bottom": 828,
+          "width": 92,
+          "height": 92,
+          "minExpected": 88,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": true
+        }
+      ]
+    },
+    {
+      "label": "mobile-port-390x844-goal-desk",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "textKanji": [],
+      "ariaKanji": [],
+      "buttonCount": 4,
+      "minSizeFailures": [],
+      "clippedButtons": [],
+      "overflowButtons": [],
+      "overlaps": [],
+      "smallGaps": [],
+      "clippedBoxes": [],
+      "overflowBoxes": [],
+      "uiBoxes": [
+        {
+          "selector": ".goal-card",
+          "left": 11.7,
+          "top": 109,
+          "right": 378.3,
+          "bottom": 735,
+          "width": 366.6,
+          "height": 626,
+          "clipped": false,
+          "scrollOverflow": false
+        }
+      ],
+      "playViewMetrics": null,
+      "portraitHintVisible": null,
+      "screenScrollOverflow": {
+        "overflowX": false,
+        "overflowY": false,
+        "scrollW": 390,
+        "clientW": 390,
+        "scrollH": 844,
+        "clientH": 844
+      },
+      "buttons": [
+        {
+          "id": "btn-fp-replay",
+          "text": "めせんリプレイ",
+          "left": 37.7,
+          "top": 447,
+          "right": 352.3,
+          "bottom": 507,
+          "width": 314.6,
+          "height": 60,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-again",
+          "text": "もういちど",
+          "left": 37.7,
+          "top": 519,
+          "right": 352.3,
+          "bottom": 575,
+          "width": 314.6,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-next",
+          "text": "つぎの へやへ",
+          "left": 37.7,
+          "top": 587,
+          "right": 352.3,
+          "bottom": 643,
+          "width": 314.6,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-select",
+          "text": "へやを えらぶ",
+          "left": 37.7,
+          "top": 655,
+          "right": 352.3,
+          "bottom": 711,
+          "width": 314.6,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "label": "mobile-port-390x844-replay-desk",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "textKanji": [],
+      "ariaKanji": [],
+      "buttonCount": 6,
+      "minSizeFailures": [],
+      "clippedButtons": [],
+      "overflowButtons": [],
+      "overlaps": [],
+      "smallGaps": [],
+      "clippedBoxes": [],
+      "overflowBoxes": [],
+      "uiBoxes": [
+        {
+          "selector": ".hud-progress-wrap",
+          "left": 12,
+          "top": 78,
+          "right": 378,
+          "bottom": 118,
+          "width": 366,
+          "height": 40,
+          "clipped": false,
+          "scrollOverflow": false
+        },
+        {
+          "selector": ".replay-badge",
+          "left": 12,
+          "top": 12,
+          "right": 149.3,
+          "bottom": 68,
+          "width": 137.3,
+          "height": 56,
+          "clipped": false,
+          "scrollOverflow": false
+        }
+      ],
+      "playViewMetrics": null,
+      "portraitHintVisible": null,
+      "screenScrollOverflow": {
+        "overflowX": false,
+        "overflowY": false,
+        "scrollW": 390,
+        "clientW": 390,
+        "scrollH": 844,
+        "clientH": 844
+      },
+      "buttons": [
+        {
+          "id": "cam-btn-first",
+          "text": "めせん",
+          "left": 59.2,
+          "top": 128,
+          "right": 115.2,
+          "bottom": 184,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-third",
+          "text": "うしろ",
+          "left": 127.2,
+          "top": 128,
+          "right": 183.2,
+          "bottom": 184,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-side",
+          "text": "よこ",
+          "left": 195.2,
+          "top": 128,
+          "right": 251.2,
+          "bottom": 184,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-overview",
+          "text": "ぜんたい",
+          "left": 263.2,
+          "top": 128,
+          "right": 330.8,
+          "bottom": 184,
+          "width": 67.5,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-replay-again",
+          "text": "もういちど みる",
+          "left": 12,
+          "top": 766,
+          "right": 224,
+          "bottom": 826,
+          "width": 212,
+          "height": 60,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-replay-done",
+          "text": "おわり",
+          "left": 238,
+          "top": 766,
+          "right": 378,
+          "bottom": 826,
+          "width": 140,
+          "height": 60,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "label": "mobile-port-390x844-play-breakfast",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "textKanji": [],
+      "ariaKanji": [],
+      "buttonCount": 8,
+      "minSizeFailures": [],
+      "clippedButtons": [],
+      "overflowButtons": [
+        {
+          "id": "btn-pon",
+          "text": "ぽん！",
+          "left": 149,
+          "top": 736,
+          "right": 241,
+          "bottom": 828,
+          "width": 92,
+          "height": 92,
+          "minExpected": 88,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": true
+        }
+      ],
+      "overlaps": [],
+      "smallGaps": [],
+      "clippedBoxes": [],
+      "overflowBoxes": [],
+      "uiBoxes": [
+        {
+          "selector": ".hud-course-chip",
+          "left": 80,
+          "top": 12,
+          "right": 210,
+          "bottom": 68,
+          "width": 130,
+          "height": 56,
+          "clipped": false,
+          "scrollOverflow": false
+        },
+        {
+          "selector": ".hud-progress-wrap",
+          "left": 12,
+          "top": 78,
+          "right": 378,
+          "bottom": 118,
+          "width": 366,
+          "height": 40,
+          "clipped": false,
+          "scrollOverflow": false
+        },
+        {
+          "selector": ".hud-banner",
+          "left": 109.6,
+          "top": 441,
+          "right": 280.4,
+          "bottom": 487,
+          "width": 170.8,
+          "height": 46,
+          "clipped": false,
+          "scrollOverflow": false
+        }
+      ],
+      "playViewMetrics": {
+        "topHudMaxBottomPx": 184,
+        "ponTopPx": 736,
+        "ponSizePx": "92x92",
+        "clearHeightPx": 552,
+        "clearHeightPct": 65.4
+      },
+      "portraitHintVisible": null,
+      "screenScrollOverflow": {
+        "overflowX": false,
+        "overflowY": false,
+        "scrollW": 390,
+        "clientW": 390,
+        "scrollH": 844,
+        "clientH": 844
+      },
+      "buttons": [
+        {
+          "id": "btn-back",
+          "text": "もどる",
+          "left": 12,
+          "top": 12,
+          "right": 68,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-first",
+          "text": "めせん",
+          "left": 59.2,
+          "top": 128,
+          "right": 115.2,
+          "bottom": 184,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-third",
+          "text": "うしろ",
+          "left": 127.2,
+          "top": 128,
+          "right": 183.2,
+          "bottom": 184,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-side",
+          "text": "よこ",
+          "left": 195.2,
+          "top": 128,
+          "right": 251.2,
+          "bottom": 184,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-overview",
+          "text": "ぜんたい",
+          "left": 263.2,
+          "top": 128,
+          "right": 330.8,
+          "bottom": 184,
+          "width": 67.5,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-cam-smooth",
+          "text": "なめらか",
+          "left": 234.8,
+          "top": 12,
+          "right": 310,
+          "bottom": 68,
+          "width": 75.2,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-mute",
+          "text": "",
+          "left": 322,
+          "top": 12,
+          "right": 378,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-pon",
+          "text": "ぽん！",
+          "left": 149,
+          "top": 736,
+          "right": 241,
+          "bottom": 828,
+          "width": 92,
+          "height": 92,
+          "minExpected": 88,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": true
+        }
+      ]
+    },
+    {
+      "label": "mobile-port-390x844-play-bath",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "textKanji": [],
+      "ariaKanji": [],
+      "buttonCount": 8,
+      "minSizeFailures": [],
+      "clippedButtons": [],
+      "overflowButtons": [
+        {
+          "id": "btn-pon",
+          "text": "ぽん！",
+          "left": 149,
+          "top": 736,
+          "right": 241,
+          "bottom": 828,
+          "width": 92,
+          "height": 92,
+          "minExpected": 88,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": true
+        }
+      ],
+      "overlaps": [],
+      "smallGaps": [],
+      "clippedBoxes": [],
+      "overflowBoxes": [],
+      "uiBoxes": [
+        {
+          "selector": ".hud-course-chip",
+          "left": 80,
+          "top": 12,
+          "right": 166,
+          "bottom": 68,
+          "width": 86,
+          "height": 56,
+          "clipped": false,
+          "scrollOverflow": false
+        },
+        {
+          "selector": ".hud-progress-wrap",
+          "left": 12,
+          "top": 78,
+          "right": 378,
+          "bottom": 118,
+          "width": 366,
+          "height": 40,
+          "clipped": false,
+          "scrollOverflow": false
+        },
+        {
+          "selector": ".hud-banner",
+          "left": 109.6,
+          "top": 441,
+          "right": 280.4,
+          "bottom": 487,
+          "width": 170.8,
+          "height": 46,
+          "clipped": false,
+          "scrollOverflow": false
+        }
+      ],
+      "playViewMetrics": {
+        "topHudMaxBottomPx": 184,
+        "ponTopPx": 736,
+        "ponSizePx": "92x92",
+        "clearHeightPx": 552,
+        "clearHeightPct": 65.4
+      },
+      "portraitHintVisible": null,
+      "screenScrollOverflow": {
+        "overflowX": false,
+        "overflowY": false,
+        "scrollW": 390,
+        "clientW": 390,
+        "scrollH": 844,
+        "clientH": 844
+      },
+      "buttons": [
+        {
+          "id": "btn-back",
+          "text": "もどる",
+          "left": 12,
+          "top": 12,
+          "right": 68,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-first",
+          "text": "めせん",
+          "left": 59.2,
+          "top": 128,
+          "right": 115.2,
+          "bottom": 184,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-third",
+          "text": "うしろ",
+          "left": 127.2,
+          "top": 128,
+          "right": 183.2,
+          "bottom": 184,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-side",
+          "text": "よこ",
+          "left": 195.2,
+          "top": 128,
+          "right": 251.2,
+          "bottom": 184,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "cam-btn-overview",
+          "text": "ぜんたい",
+          "left": 263.2,
+          "top": 128,
+          "right": 330.8,
+          "bottom": 184,
+          "width": 67.5,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-cam-smooth",
+          "text": "なめらか",
+          "left": 234.8,
+          "top": 12,
+          "right": 310,
+          "bottom": 68,
+          "width": 75.2,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-mute",
+          "text": "",
+          "left": 322,
+          "top": 12,
+          "right": 378,
+          "bottom": 68,
+          "width": 56,
+          "height": 56,
+          "minExpected": 56,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": false
+        },
+        {
+          "id": "btn-pon",
+          "text": "ぽん！",
+          "left": 149,
+          "top": 736,
+          "right": 241,
+          "bottom": 828,
+          "width": 92,
+          "height": 92,
+          "minExpected": 88,
+          "minSizeOk": true,
+          "clipped": false,
+          "overflow": true
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "filename": "pc-1280x720-01-title.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\pc-1280x720-01-title.png",
+      "description": "PC横(1280x720): タイトル＆へやえらび画面"
+    },
+    {
+      "filename": "pc-1280x720-02-desk-first-pencil-tunnel.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\pc-1280x720-02-desk-first-pencil-tunnel.png",
+      "description": "PC横(1280x720): べんきょうづくえ めせん視点（鉛筆トンネル通過）"
+    },
+    {
+      "filename": "pc-1280x720-03-desk-early-tap.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\pc-1280x720-03-desk-early-tap.png",
+      "description": "PC横(1280x720): 早すぎタップ（もうちょっと！・非罰則継続）"
+    },
+    {
+      "filename": "pc-1280x720-04-desk-miss-retry.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\pc-1280x720-04-desk-miss-retry.png",
+      "description": "PC横(1280x720): 未タップ軟着陸＆やさしいリトライ（おしい！ もういちど）"
+    },
+    {
+      "filename": "pc-1280x720-05-desk-g1-window-side.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\pc-1280x720-05-desk-g1-window-side.png",
+      "description": "PC横(1280x720): べんきょうづくえ よこ視点（ばねじょうぎ発光リング＆いま ぽん！）"
+    },
+    {
+      "filename": "pc-1280x720-05b-desk-overview.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\pc-1280x720-05b-desk-overview.png",
+      "description": "PC横(1280x720): べんきょうづくえ ぜんたい視点"
+    },
+    {
+      "filename": "pc-1280x720-06-desk-goal.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\pc-1280x720-06-desk-goal.png",
+      "description": "PC横(1280x720): ゴール（はなまる）画面"
+    },
+    {
+      "filename": "pc-1280x720-07-desk-replay-first.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\pc-1280x720-07-desk-replay-first.png",
+      "description": "PC横(1280x720): めせんリプレイ再生中"
+    },
+    {
+      "filename": "pc-1280x720-08-breakfast-g2-toaster-side.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\pc-1280x720-08-breakfast-g2-toaster-side.png",
+      "description": "PC横(1280x720): あさごはん よこ視点（トースター判定リング）"
+    },
+    {
+      "filename": "pc-1280x720-09-breakfast-overview.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\pc-1280x720-09-breakfast-overview.png",
+      "description": "PC横(1280x720): あさごはん ぜんたい視点"
+    },
+    {
+      "filename": "pc-1280x720-10-bath-miss-splash.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\pc-1280x720-10-bath-miss-splash.png",
+      "description": "PC横(1280x720): おふろば 未タップ水面着地（ぽちゃん！ もどろうね）"
+    },
+    {
+      "filename": "pc-1280x720-11-bath-duck-third.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\pc-1280x720-11-bath-duck-third.png",
+      "description": "PC横(1280x720): おふろば うしろ視点（アヒルボート水面横断）"
+    },
+    {
+      "filename": "pc-1280x720-12-bath-waterwheel-first.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\pc-1280x720-12-bath-waterwheel-first.png",
+      "description": "PC横(1280x720): おふろば めせん視点（シャワー水車上昇・反転なし確認）"
+    },
+    {
+      "filename": "pc-1280x720-13-bath-goal.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\pc-1280x720-13-bath-goal.png",
+      "description": "PC横(1280x720): おふろば ゴール（はなまる）画面"
+    },
+    {
+      "filename": "pc-1280x720-14-proposal-spam-recharging.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\pc-1280x720-14-proposal-spam-recharging.png",
+      "description": "PC横(1280x720): proposal-balanced 連打リチャージ中（まってね）"
+    },
+    {
+      "filename": "tablet-1024x768-01-title.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\tablet-1024x768-01-title.png",
+      "description": "タブレット横(1024x768): タイトル画面"
+    },
+    {
+      "filename": "tablet-1024x768-02-desk-overview.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\tablet-1024x768-02-desk-overview.png",
+      "description": "タブレット横(1024x768): desk ぜんたい視点（4:3左右見切れ確認）"
+    },
+    {
+      "filename": "tablet-1024x768-05-desk-play-third.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\tablet-1024x768-05-desk-play-third.png",
+      "description": "タブレット横(1024x768): べんきょうづくえ プレイ中HUD"
+    },
+    {
+      "filename": "tablet-1024x768-06-goal.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\tablet-1024x768-06-goal.png",
+      "description": "タブレット横(1024x768): ゴール画面"
+    },
+    {
+      "filename": "tablet-1024x768-07-replay.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\tablet-1024x768-07-replay.png",
+      "description": "タブレット横(1024x768): リプレイ画面"
+    },
+    {
+      "filename": "tablet-1024x768-03-breakfast-overview.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\tablet-1024x768-03-breakfast-overview.png",
+      "description": "タブレット横(1024x768): breakfast ぜんたい視点（4:3左右見切れ確認）"
+    },
+    {
+      "filename": "tablet-1024x768-04-bath-overview.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\tablet-1024x768-04-bath-overview.png",
+      "description": "タブレット横(1024x768): bath ぜんたい視点（4:3左右見切れ確認）"
+    },
+    {
+      "filename": "mobile-land-844x390-01-title.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\mobile-land-844x390-01-title.png",
+      "description": "スマホ横(844x390): タイトル画面"
+    },
+    {
+      "filename": "mobile-land-844x390-02-desk-g1-side.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\mobile-land-844x390-02-desk-g1-side.png",
+      "description": "スマホ横(844x390): べんきょうづくえ よこ視点（ばねじょうぎ発光リング＆HUD視界確認）"
+    },
+    {
+      "filename": "mobile-land-844x390-03-breakfast-g2-side.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\mobile-land-844x390-03-breakfast-g2-side.png",
+      "description": "スマホ横(844x390): あさごはん よこ視点（トースター発光リング）"
+    },
+    {
+      "filename": "mobile-land-844x390-04-bath-g3-side.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\mobile-land-844x390-04-bath-g3-side.png",
+      "description": "スマホ横(844x390): おふろば よこ視点（シャワー水車発光リング）"
+    },
+    {
+      "filename": "mobile-land-844x390-05-goal.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\mobile-land-844x390-05-goal.png",
+      "description": "スマホ横(844x390): ゴール画面"
+    },
+    {
+      "filename": "mobile-land-844x390-06-replay.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\mobile-land-844x390-06-replay.png",
+      "description": "スマホ横(844x390): リプレイ画面"
+    },
+    {
+      "filename": "mobile-port-390x844-01-title.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\mobile-port-390x844-01-title.png",
+      "description": "スマホ縦(390x844): タイトル画面（横向きヒント表示・1列カード）"
+    },
+    {
+      "filename": "mobile-port-390x844-02-desk-play-third.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\mobile-port-390x844-02-desk-play-third.png",
+      "description": "スマホ縦(390x844): べんきょうづくえ プレイ中（うしろ視点・縦FOV拡大）"
+    },
+    {
+      "filename": "mobile-port-390x844-04-desk-goal.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\mobile-port-390x844-04-desk-goal.png",
+      "description": "スマホ縦(390x844): ゴール画面"
+    },
+    {
+      "filename": "mobile-port-390x844-05-desk-replay.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\mobile-port-390x844-05-desk-replay.png",
+      "description": "スマホ縦(390x844): めせんリプレイ再生中"
+    },
+    {
+      "filename": "mobile-port-390x844-03-desk-play-first.png",
+      "path": "D:\\idea\\builds\\ouchi-marble\\prototype\\playtest-artifacts\\screenshots\\mobile-port-390x844-03-desk-play-first.png",
+      "description": "スマホ縦(390x844): べんきょうづくえ めせん視点（縦FOV拡大確認）"
+    }
+  ],
+  "e2e": {
+    "titleKeyboardEnterStartedCourse": false,
+    "persistence": {
+      "rawSaved": {
+        "courses": {
+          "desk": {
+            "cleared": true,
+            "bestStars": 3,
+            "bestPerfect": 3,
+            "bestTimeSec": 17.7,
+            "bestScore": 850
+          },
+          "breakfast": {
+            "cleared": false,
+            "bestStars": 0,
+            "bestPerfect": 0,
+            "bestTimeSec": null,
+            "bestScore": 0
+          },
+          "bath": {
+            "cleared": false,
+            "bestStars": 0,
+            "bestPerfect": 0,
+            "bestTimeSec": null,
+            "bestScore": 0
+          }
+        },
+        "defaultCamera": "side",
+        "smoothCamera": true,
+        "muted": true
+      },
+      "deskClearedBadgeBeforeReload": true,
+      "deskClearedBadgeAfterReload": true,
+      "mutedRestored": true,
+      "defaultCameraRestored": true,
+      "deskBestStarsRestored": true
+    },
+    "desk": {
+      "tunnelFirstPerson": {
+        "cameraMode": "first",
+        "marbleVisible": false,
+        "cameraRollDeg": 0,
+        "cameraFov": 68
+      },
+      "earlyTap": {
+        "judgment": "early",
+        "banner": "もうちょっと！",
+        "phaseStayedRunning": true
+      },
+      "missRetry": {
+        "banner": "おしい！ もういちど",
+        "failReason": "missed_window",
+        "retryWaitActualMs": 554,
+        "respawnSegIndex": 1,
+        "respawnSegT": 0.1
+      },
+      "goalMetrics": {
+        "courseId": "desk",
+        "score": 850,
+        "starsCollected": 3,
+        "totalStars": 3,
+        "perfectCount": 3,
+        "niceCount": 0,
+        "earlyTapCount": 1,
+        "rechargeBlockedCount": 0,
+        "failCount": 1,
+        "failures": [
+          {
+            "gimmickId": "desk_g1",
+            "gimmickName": "ばねじょうぎ",
+            "segIndex": 1,
+            "timeSec": 7.133,
+            "reason": "missed_window",
+            "reasonLabel": "タイミングに まにあわなかったよ",
+            "catcherLabel": "ピンクけしごむ クッション"
+          }
+        ],
+        "elapsedSec": 22.633,
+        "cleanRunTimeSec": 17.65,
+        "cameraSwitchCount": 4,
+        "cameraLog": [
+          {
+            "mode": "third",
+            "timeSec": 0,
+            "phase": "intro"
+          },
+          {
+            "mode": "first",
+            "timeSec": 0.09999999999999999,
+            "phase": "intro"
+          },
+          {
+            "mode": "side",
+            "timeSec": 8.11666666666665,
+            "phase": "running"
+          },
+          {
+            "mode": "overview",
+            "timeSec": 10.466666666666766,
+            "phase": "running"
+          },
+          {
+            "mode": "third",
+            "timeSec": 10.750000000000114,
+            "phase": "running"
+          }
+        ],
+        "replayFrameCount": 528
+      },
+      "replay": {
+        "startedInFirstPerson": true,
+        "marbleHiddenInReplayFirst": true,
+        "ponBtnHiddenInReplay": true,
+        "switchedSideOk": true,
+        "switchedOverviewOk": true,
+        "restartedFromBeginningOk": true,
+        "replayFrameCount": 528
+      },
+      "titleAuditIssues": {
+        "minSizeFailures": 0,
+        "overlaps": 0,
+        "smallGaps": 0
+      },
+      "playAuditIssues": {
+        "minSizeFailures": 0,
+        "overlaps": 0,
+        "smallGaps": 0
+      },
+      "goalAuditIssues": {
+        "minSizeFailures": 0,
+        "overlaps": 0
+      },
+      "replayAuditIssues": {
+        "minSizeFailures": 0,
+        "overlaps": 0
+      }
+    },
+    "breakfast": {
+      "goalMetrics": {
+        "courseId": "breakfast",
+        "score": 1000,
+        "starsCollected": 3,
+        "totalStars": 3,
+        "perfectCount": 3,
+        "niceCount": 0,
+        "earlyTapCount": 0,
+        "rechargeBlockedCount": 0,
+        "failCount": 0,
+        "failures": [],
+        "elapsedSec": 14.533,
+        "cleanRunTimeSec": 13.033,
+        "cameraSwitchCount": 2,
+        "cameraLog": [
+          {
+            "mode": "third",
+            "timeSec": 0,
+            "phase": "intro"
+          },
+          {
+            "mode": "side",
+            "timeSec": 2.8999999999999946,
+            "phase": "gimmick_exit"
+          },
+          {
+            "mode": "overview",
+            "timeSec": 6.683333333333315,
+            "phase": "gimmick_exit"
+          }
+        ],
+        "replayFrameCount": 390
+      }
+    },
+    "bath": {
+      "missBanner": "ぽちゃん！ もどろうね",
+      "waterwheelSampleCount": 45,
+      "maxWheelRollDeg": 0,
+      "anyMarbleVisibleDuringWheel": false,
+      "goalMetrics": {
+        "courseId": "bath",
+        "score": 850,
+        "starsCollected": 3,
+        "totalStars": 3,
+        "perfectCount": 3,
+        "niceCount": 0,
+        "earlyTapCount": 0,
+        "rechargeBlockedCount": 0,
+        "failCount": 1,
+        "failures": [
+          {
+            "gimmickId": "bath_g2",
+            "gimmickName": "アヒル ボート わたし",
+            "segIndex": 2,
+            "timeSec": 5.817,
+            "reason": "missed_window",
+            "reasonLabel": "タイミングに まにあわなかったよ",
+            "catcherLabel": "おふろの みなも"
+          }
+        ],
+        "elapsedSec": 17.217,
+        "cleanRunTimeSec": 13.367,
+        "cameraSwitchCount": 1,
+        "cameraLog": [
+          {
+            "mode": "third",
+            "timeSec": 0,
+            "phase": "intro"
+          },
+          {
+            "mode": "first",
+            "timeSec": 10.866666666666786,
+            "phase": "gimmick_exit"
+          }
+        ],
+        "replayFrameCount": 399
+      }
+    }
+  },
+  "playstyles": {
+    "spamBaselineDesk": {
+      "cleared": false,
+      "metrics": {
+        "courseId": "desk",
+        "score": 540,
+        "starsCollected": 3,
+        "totalStars": 3,
+        "perfectCount": 0,
+        "niceCount": 3,
+        "earlyTapCount": 98,
+        "rechargeBlockedCount": 0,
+        "failCount": 0,
+        "failures": [],
+        "elapsedSec": 16.25,
+        "cleanRunTimeSec": 15.45,
+        "cameraSwitchCount": 0,
+        "cameraLog": [
+          {
+            "mode": "third",
+            "timeSec": 0,
+            "phase": "intro"
+          }
+        ],
+        "replayFrameCount": 462
+      }
+    },
+    "spamProposalDesk": {
+      "cleared": false,
+      "metrics": {
+        "courseId": "desk",
+        "score": 250,
+        "starsCollected": 1,
+        "totalStars": 3,
+        "perfectCount": 1,
+        "niceCount": 0,
+        "earlyTapCount": 2,
+        "rechargeBlockedCount": 45,
+        "failCount": 0,
+        "failures": [],
+        "elapsedSec": 8.383,
+        "cleanRunTimeSec": 7.583,
+        "cameraSwitchCount": 0,
+        "cameraLog": [
+          {
+            "mode": "third",
+            "timeSec": 0,
+            "phase": "intro"
+          }
+        ],
+        "replayFrameCount": 227
+      },
+      "lastFailure": null
+    },
+    "safeNiceBaselineDesk": {
+      "cleared": true,
+      "metrics": {
+        "courseId": "desk",
+        "score": 790,
+        "starsCollected": 3,
+        "totalStars": 3,
+        "perfectCount": 0,
+        "niceCount": 3,
+        "earlyTapCount": 0,
+        "rechargeBlockedCount": 0,
+        "failCount": 0,
+        "failures": [],
+        "elapsedSec": 17.883,
+        "cleanRunTimeSec": 16.383,
+        "cameraSwitchCount": 0,
+        "cameraLog": [
+          {
+            "mode": "third",
+            "timeSec": 0,
+            "phase": "intro"
+          }
+        ],
+        "replayFrameCount": 490
+      }
+    },
+    "boldPerfectBaselineDesk": {
+      "cleared": true,
+      "metrics": {
+        "courseId": "desk",
+        "score": 1000,
+        "starsCollected": 3,
+        "totalStars": 3,
+        "perfectCount": 3,
+        "niceCount": 0,
+        "earlyTapCount": 0,
+        "rechargeBlockedCount": 0,
+        "failCount": 0,
+        "failures": [],
+        "elapsedSec": 19.367,
+        "cleanRunTimeSec": 17.867,
+        "cameraSwitchCount": 0,
+        "cameraLog": [
+          {
+            "mode": "third",
+            "timeSec": 0,
+            "phase": "intro"
+          }
+        ],
+        "replayFrameCount": 535
+      }
+    },
+    "safeNiceProposalDesk": {
+      "cleared": true,
+      "metrics": {
+        "courseId": "desk",
+        "score": 790,
+        "starsCollected": 3,
+        "totalStars": 3,
+        "perfectCount": 0,
+        "niceCount": 3,
+        "earlyTapCount": 1,
+        "rechargeBlockedCount": 0,
+        "failCount": 0,
+        "failures": [],
+        "elapsedSec": 20,
+        "cleanRunTimeSec": 18.5,
+        "cameraSwitchCount": 0,
+        "cameraLog": [
+          {
+            "mode": "third",
+            "timeSec": 0,
+            "phase": "intro"
+          }
+        ],
+        "replayFrameCount": 552
+      },
+      "doubleTapAfterNiceProbe": {
+        "gimmickId": "desk_g1",
+        "phaseAfterNice": "running",
+        "earlyTapIncremented": true,
+        "judgmentAfterSecondTap": {
+          "type": "early",
+          "gimmickId": null,
+          "gimmickName": null,
+          "label": "もうちょっと！",
+          "timeSec": 6.349999999999983,
+          "windowProgress": null
+        },
+        "rechargeRemaining": 0.3
+      }
+    },
+    "boldPerfectProposalDesk": {
+      "cleared": true,
+      "metrics": {
+        "courseId": "desk",
+        "score": 1000,
+        "starsCollected": 3,
+        "totalStars": 3,
+        "perfectCount": 3,
+        "niceCount": 0,
+        "earlyTapCount": 0,
+        "rechargeBlockedCount": 0,
+        "failCount": 0,
+        "failures": [],
+        "elapsedSec": 18.95,
+        "cleanRunTimeSec": 17.45,
+        "cameraSwitchCount": 0,
+        "cameraLog": [
+          {
+            "mode": "third",
+            "timeSec": 0,
+            "phase": "intro"
+          }
+        ],
+        "replayFrameCount": 522
+      }
+    },
+    "withCameraSwitchingDesk": {
+      "cleared": true,
+      "metrics": {
+        "courseId": "desk",
+        "score": 1000,
+        "starsCollected": 3,
+        "totalStars": 3,
+        "perfectCount": 3,
+        "niceCount": 0,
+        "earlyTapCount": 0,
+        "rechargeBlockedCount": 0,
+        "failCount": 0,
+        "failures": [],
+        "elapsedSec": 19.117,
+        "cleanRunTimeSec": 17.617,
+        "cameraSwitchCount": 4,
+        "cameraLog": [
+          {
+            "mode": "third",
+            "timeSec": 0,
+            "phase": "intro"
+          },
+          {
+            "mode": "first",
+            "timeSec": 4.383333333333323,
+            "phase": "running"
+          },
+          {
+            "mode": "side",
+            "timeSec": 7.966666666666644,
+            "phase": "running"
+          },
+          {
+            "mode": "overview",
+            "timeSec": 14.466666666666965,
+            "phase": "running"
+          },
+          {
+            "mode": "third",
+            "timeSec": 15.400000000000345,
+            "phase": "running"
+          }
+        ],
+        "replayFrameCount": 527
+      }
+    }
+  },
+  "mobilePortraitCourses": {
+    "desk": {
+      "cleared": true,
+      "stars": 3,
+      "perfect": 3,
+      "cleanRunTimeSec": 18.1,
+      "replayStartedInFirst": true
+    },
+    "breakfast": {
+      "cleared": true,
+      "stars": 3,
+      "perfect": 3,
+      "cleanRunTimeSec": 13.367,
+      "replayStartedInFirst": true
+    },
+    "bath": {
+      "cleared": true,
+      "stars": 3,
+      "perfect": 3,
+      "cleanRunTimeSec": 14.083,
+      "replayStartedInFirst": true
+    },
+    "deskFirstFov": 82
+  }
+}

@@ -1,0 +1,3382 @@
+{
+  "seed": 20261220,
+  "generatedAt": "2026-12-20T20:41:28.904Z",
+  "staticDiagnostics": [
+    {
+      "courseId": "desk",
+      "courseName": "べんきょうづくえ",
+      "timeToFirstGimmickRunSec": 5.3,
+      "timeToFirstGimmickWithIntroSec": 6.1,
+      "gimmicks": [
+        {
+          "id": "desk_g1",
+          "name": "ばねじょうぎ",
+          "baselineWindowSec": 0.966,
+          "tunedWindowSec": 0.966,
+          "tunedPerfectZone": [
+            0.38,
+            0.72
+          ],
+          "checkpointRunupSec": 1.488,
+          "triggersBreathInTuned": false
+        },
+        {
+          "id": "desk_g2",
+          "name": "けしごむ フリッパー",
+          "baselineWindowSec": 0.926,
+          "tunedWindowSec": 0.926,
+          "tunedPerfectZone": [
+            0.48,
+            0.86
+          ],
+          "checkpointRunupSec": 1.48,
+          "triggersBreathInTuned": false
+        },
+        {
+          "id": "desk_g3",
+          "name": "さんかくじょうぎ ばね",
+          "baselineWindowSec": 0.935,
+          "tunedWindowSec": 0.935,
+          "tunedPerfectZone": [
+            0.6,
+            1
+          ],
+          "checkpointRunupSec": 0.723,
+          "triggersBreathInTuned": true
+        }
+      ]
+    },
+    {
+      "courseId": "breakfast",
+      "courseName": "あさごはん テーブル",
+      "timeToFirstGimmickRunSec": 1.47,
+      "timeToFirstGimmickWithIntroSec": 2.27,
+      "gimmicks": [
+        {
+          "id": "bf_g1",
+          "name": "バターナイフ はねばし",
+          "baselineWindowSec": 0.938,
+          "tunedWindowSec": 0.955,
+          "tunedPerfectZone": [
+            0.38,
+            0.63
+          ],
+          "checkpointRunupSec": 1.127,
+          "triggersBreathInTuned": false
+        },
+        {
+          "id": "bf_g2",
+          "name": "しょくパン トランポリン",
+          "baselineWindowSec": 0.902,
+          "tunedWindowSec": 0.918,
+          "tunedPerfectZone": [
+            0.5,
+            0.82
+          ],
+          "checkpointRunupSec": 0.768,
+          "triggersBreathInTuned": true
+        },
+        {
+          "id": "bf_g3",
+          "name": "スプーン カタパルト",
+          "baselineWindowSec": 0.948,
+          "tunedWindowSec": 0.965,
+          "tunedPerfectZone": [
+            0.66,
+            1
+          ],
+          "checkpointRunupSec": 0.653,
+          "triggersBreathInTuned": true
+        }
+      ]
+    },
+    {
+      "courseId": "bath",
+      "courseName": "おふろば",
+      "timeToFirstGimmickRunSec": 1.74,
+      "timeToFirstGimmickWithIntroSec": 2.54,
+      "gimmicks": [
+        {
+          "id": "bath_g1",
+          "name": "あわあわ せっけんだい",
+          "baselineWindowSec": 0.912,
+          "tunedWindowSec": 0.964,
+          "tunedPerfectZone": [
+            0.38,
+            0.64
+          ],
+          "checkpointRunupSec": 1.119,
+          "triggersBreathInTuned": false
+        },
+        {
+          "id": "bath_g2",
+          "name": "アヒル ボート わたし",
+          "baselineWindowSec": 0.946,
+          "tunedWindowSec": 1.001,
+          "tunedPerfectZone": [
+            0.62,
+            0.96
+          ],
+          "checkpointRunupSec": 0.402,
+          "triggersBreathInTuned": true
+        },
+        {
+          "id": "bath_g3",
+          "name": "シャワー すいしゃ",
+          "baselineWindowSec": 0.961,
+          "tunedWindowSec": 1.017,
+          "tunedPerfectZone": [
+            0.68,
+            1
+          ],
+          "checkpointRunupSec": 0.235,
+          "triggersBreathInTuned": true
+        }
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "preset": "spec-baseline",
+      "courseId": "desk",
+      "modelId": "idle",
+      "modelLabel": "無操作",
+      "trials": 10,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "failRatePct": 100,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 6,
+      "topFailGimmick": "desk_g1(ばねじょうぎ): 60回",
+      "failByGimmick": {
+        "desk_g1(ばねじょうぎ)": 60
+      },
+      "failReasons": {
+        "missed_window": 60,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "desk",
+      "modelId": "spam_020s",
+      "modelLabel": "0.20s高速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 17.81,
+      "avgCleanRunTimeSec": 16.31,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 3,
+      "avgScore": 790,
+      "avgEarlyTaps": 76.59,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "desk",
+      "modelId": "spam_040s",
+      "modelLabel": "0.40s中速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 18.1,
+      "avgCleanRunTimeSec": 16.6,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 3,
+      "avgScore": 790,
+      "avgEarlyTaps": 37.28,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "desk",
+      "modelId": "spam_045s",
+      "modelLabel": "0.45s中速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 18.4,
+      "avgCleanRunTimeSec": 16.9,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 38,
+      "avgPerfectCount": 1.14,
+      "avgStars": 3,
+      "avgScore": 869.8,
+      "avgEarlyTaps": 33.87,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "desk",
+      "modelId": "spam_050s",
+      "modelLabel": "0.50s中速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 17.94,
+      "avgCleanRunTimeSec": 16.44,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 5,
+      "avgPerfectCount": 0.15,
+      "avgStars": 3,
+      "avgScore": 800.5,
+      "avgEarlyTaps": 29.55,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "desk",
+      "modelId": "single_early_recover",
+      "modelLabel": "単発早押し復帰",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 19.52,
+      "avgCleanRunTimeSec": 18.02,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 3,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "desk",
+      "modelId": "fixed_delay_050",
+      "modelLabel": "予告音固定ディレイ 0.50s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 19.02,
+      "avgCleanRunTimeSec": 17.52,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "desk",
+      "modelId": "fixed_delay_055",
+      "modelLabel": "予告音固定ディレイ 0.55s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 19.12,
+      "avgCleanRunTimeSec": 17.62,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "desk",
+      "modelId": "fixed_delay_060",
+      "modelLabel": "予告音固定ディレイ 0.60s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 19.27,
+      "avgCleanRunTimeSec": 17.77,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "desk",
+      "modelId": "fixed_delay_065",
+      "modelLabel": "予告音固定ディレイ 0.65s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 19.42,
+      "avgCleanRunTimeSec": 17.92,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "desk",
+      "modelId": "fixed_delay_070",
+      "modelLabel": "予告音固定ディレイ 0.70s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 19.57,
+      "avgCleanRunTimeSec": 18.07,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "desk",
+      "modelId": "fixed_delay_075",
+      "modelLabel": "予告音固定ディレイ 0.75s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 19.72,
+      "avgCleanRunTimeSec": 18.22,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "desk",
+      "modelId": "fixed_delay_080",
+      "modelLabel": "予告音固定ディレイ 0.80s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 19.87,
+      "avgCleanRunTimeSec": 18.37,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "desk",
+      "modelId": "beginner_child",
+      "modelLabel": "初心者（beginner_child）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 31,
+      "avgElapsedSec": 20.28,
+      "avgCleanRunTimeSec": 17.61,
+      "avgFails": 0.36,
+      "topFailGimmick": "desk_g2(けしごむ フリッパー): 14回",
+      "failByGimmick": {
+        "desk_g2(けしごむ フリッパー)": 14,
+        "desk_g3(さんかくじょうぎ ばね)": 10,
+        "desk_g1(ばねじょうぎ)": 12
+      },
+      "failReasons": {
+        "missed_window": 36,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 70.3,
+      "avgPerfectCount": 2.11,
+      "avgStars": 3,
+      "avgScore": 891.2,
+      "avgEarlyTaps": 0.64,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "desk",
+      "modelId": "safe_nice",
+      "modelLabel": "堅実安全（safe_nice）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 18.12,
+      "avgCleanRunTimeSec": 16.62,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 3,
+      "avgScore": 790,
+      "avgEarlyTaps": 0.11,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "desk",
+      "modelId": "late_perfect",
+      "modelLabel": "熟練大胆（late_perfect）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 8,
+      "avgElapsedSec": 19.89,
+      "avgCleanRunTimeSec": 18.12,
+      "avgFails": 0.08,
+      "topFailGimmick": "desk_g1(ばねじょうぎ): 5回",
+      "failByGimmick": {
+        "desk_g2(けしごむ フリッパー)": 2,
+        "desk_g3(さんかくじょうぎ ばね)": 1,
+        "desk_g1(ばねじょうぎ)": 5
+      },
+      "failReasons": {
+        "missed_window": 8,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 988,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "breakfast",
+      "modelId": "idle",
+      "modelLabel": "無操作",
+      "trials": 10,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "failRatePct": 100,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 7,
+      "topFailGimmick": "bf_g1(バターナイフ はねばし): 70回",
+      "failByGimmick": {
+        "bf_g1(バターナイフ はねばし)": 70
+      },
+      "failReasons": {
+        "missed_window": 70,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "breakfast",
+      "modelId": "spam_020s",
+      "modelLabel": "0.20s高速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 12.97,
+      "avgCleanRunTimeSec": 11.47,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 3,
+      "avgScore": 790,
+      "avgEarlyTaps": 52.37,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "breakfast",
+      "modelId": "spam_040s",
+      "modelLabel": "0.40s中速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 13.46,
+      "avgCleanRunTimeSec": 11.96,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 3,
+      "avgScore": 790,
+      "avgEarlyTaps": 25.69,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "breakfast",
+      "modelId": "spam_045s",
+      "modelLabel": "0.45s中速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 13.2,
+      "avgCleanRunTimeSec": 11.7,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 4.3,
+      "avgPerfectCount": 0.13,
+      "avgStars": 3,
+      "avgScore": 799.1,
+      "avgEarlyTaps": 22.33,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "breakfast",
+      "modelId": "spam_050s",
+      "modelLabel": "0.50s中速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 13.13,
+      "avgCleanRunTimeSec": 11.63,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 8.3,
+      "avgPerfectCount": 0.25,
+      "avgStars": 3,
+      "avgScore": 807.5,
+      "avgEarlyTaps": 19.93,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "breakfast",
+      "modelId": "single_early_recover",
+      "modelLabel": "単発早押し復帰",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 14.61,
+      "avgCleanRunTimeSec": 13.11,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 3,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "breakfast",
+      "modelId": "fixed_delay_050",
+      "modelLabel": "予告音固定ディレイ 0.50s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 14.15,
+      "avgCleanRunTimeSec": 12.65,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "breakfast",
+      "modelId": "fixed_delay_055",
+      "modelLabel": "予告音固定ディレイ 0.55s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 14.25,
+      "avgCleanRunTimeSec": 12.75,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "breakfast",
+      "modelId": "fixed_delay_060",
+      "modelLabel": "予告音固定ディレイ 0.60s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 14.4,
+      "avgCleanRunTimeSec": 12.9,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "breakfast",
+      "modelId": "fixed_delay_065",
+      "modelLabel": "予告音固定ディレイ 0.65s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 14.55,
+      "avgCleanRunTimeSec": 13.05,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "breakfast",
+      "modelId": "fixed_delay_070",
+      "modelLabel": "予告音固定ディレイ 0.70s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 14.7,
+      "avgCleanRunTimeSec": 13.2,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "breakfast",
+      "modelId": "fixed_delay_075",
+      "modelLabel": "予告音固定ディレイ 0.75s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 14.85,
+      "avgCleanRunTimeSec": 13.35,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "breakfast",
+      "modelId": "fixed_delay_080",
+      "modelLabel": "予告音固定ディレイ 0.80s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 15,
+      "avgCleanRunTimeSec": 13.5,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "breakfast",
+      "modelId": "beginner_child",
+      "modelLabel": "初心者（beginner_child）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 35,
+      "avgElapsedSec": 15.48,
+      "avgCleanRunTimeSec": 12.71,
+      "avgFails": 0.45,
+      "topFailGimmick": "bf_g1(バターナイフ はねばし): 19回",
+      "failByGimmick": {
+        "bf_g3(スプーン カタパルト)": 14,
+        "bf_g2(しょくパン トランポリン)": 12,
+        "bf_g1(バターナイフ はねばし)": 19
+      },
+      "failReasons": {
+        "missed_window": 45,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 68.3,
+      "avgPerfectCount": 2.05,
+      "avgStars": 3,
+      "avgScore": 881,
+      "avgEarlyTaps": 0.61,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "breakfast",
+      "modelId": "safe_nice",
+      "modelLabel": "堅実安全（safe_nice）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 13.22,
+      "avgCleanRunTimeSec": 11.72,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 3,
+      "avgScore": 790,
+      "avgEarlyTaps": 0.03,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "breakfast",
+      "modelId": "late_perfect",
+      "modelLabel": "熟練大胆（late_perfect）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 6,
+      "avgElapsedSec": 14.96,
+      "avgCleanRunTimeSec": 13.27,
+      "avgFails": 0.07,
+      "topFailGimmick": "bf_g3(スプーン カタパルト): 3回",
+      "failByGimmick": {
+        "bf_g1(バターナイフ はねばし)": 1,
+        "bf_g3(スプーン カタパルト)": 3,
+        "bf_g2(しょくパン トランポリン)": 3
+      },
+      "failReasons": {
+        "missed_window": 7,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 991,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "bath",
+      "modelId": "idle",
+      "modelLabel": "無操作",
+      "trials": 10,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "failRatePct": 100,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 7,
+      "topFailGimmick": "bath_g1(あわあわ せっけんだい): 70回",
+      "failByGimmick": {
+        "bath_g1(あわあわ せっけんだい)": 70
+      },
+      "failReasons": {
+        "missed_window": 70,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "bath",
+      "modelId": "spam_020s",
+      "modelLabel": "0.20s高速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 13.83,
+      "avgCleanRunTimeSec": 12.33,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 3,
+      "avgScore": 790,
+      "avgEarlyTaps": 56.73,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "bath",
+      "modelId": "spam_040s",
+      "modelLabel": "0.40s中速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 14.15,
+      "avgCleanRunTimeSec": 12.65,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 3,
+      "avgScore": 790,
+      "avgEarlyTaps": 27.49,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "bath",
+      "modelId": "spam_045s",
+      "modelLabel": "0.45s中速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 13.84,
+      "avgCleanRunTimeSec": 12.34,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 3.3,
+      "avgPerfectCount": 0.1,
+      "avgStars": 3,
+      "avgScore": 797,
+      "avgEarlyTaps": 23.85,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "bath",
+      "modelId": "spam_050s",
+      "modelLabel": "0.50s中速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 14.38,
+      "avgCleanRunTimeSec": 12.88,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 5.3,
+      "avgPerfectCount": 0.16,
+      "avgStars": 3,
+      "avgScore": 801.2,
+      "avgEarlyTaps": 22.51,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "bath",
+      "modelId": "single_early_recover",
+      "modelLabel": "単発早押し復帰",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 15.44,
+      "avgCleanRunTimeSec": 13.94,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 3,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "bath",
+      "modelId": "fixed_delay_050",
+      "modelLabel": "予告音固定ディレイ 0.50s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 14.9,
+      "avgCleanRunTimeSec": 13.4,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "bath",
+      "modelId": "fixed_delay_055",
+      "modelLabel": "予告音固定ディレイ 0.55s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 15,
+      "avgCleanRunTimeSec": 13.5,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "bath",
+      "modelId": "fixed_delay_060",
+      "modelLabel": "予告音固定ディレイ 0.60s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 15.15,
+      "avgCleanRunTimeSec": 13.65,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "bath",
+      "modelId": "fixed_delay_065",
+      "modelLabel": "予告音固定ディレイ 0.65s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 15.3,
+      "avgCleanRunTimeSec": 13.8,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "bath",
+      "modelId": "fixed_delay_070",
+      "modelLabel": "予告音固定ディレイ 0.70s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 15.45,
+      "avgCleanRunTimeSec": 13.95,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "bath",
+      "modelId": "fixed_delay_075",
+      "modelLabel": "予告音固定ディレイ 0.75s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 15.6,
+      "avgCleanRunTimeSec": 14.1,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "bath",
+      "modelId": "fixed_delay_080",
+      "modelLabel": "予告音固定ディレイ 0.80s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 15.75,
+      "avgCleanRunTimeSec": 14.25,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "bath",
+      "modelId": "beginner_child",
+      "modelLabel": "初心者（beginner_child）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 27,
+      "avgElapsedSec": 16.18,
+      "avgCleanRunTimeSec": 13.47,
+      "avgFails": 0.5,
+      "topFailGimmick": "bath_g3(シャワー すいしゃ): 24回",
+      "failByGimmick": {
+        "bath_g1(あわあわ せっけんだい)": 10,
+        "bath_g2(アヒル ボート わたし)": 16,
+        "bath_g3(シャワー すいしゃ)": 24
+      },
+      "failReasons": {
+        "missed_window": 50,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 66,
+      "avgPerfectCount": 1.98,
+      "avgStars": 3,
+      "avgScore": 888.1,
+      "avgEarlyTaps": 0.68,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "bath",
+      "modelId": "safe_nice",
+      "modelLabel": "堅実安全（safe_nice）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 13.99,
+      "avgCleanRunTimeSec": 12.49,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 3,
+      "avgScore": 790,
+      "avgEarlyTaps": 0.11,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "bath",
+      "modelId": "late_perfect",
+      "modelLabel": "熟練大胆（late_perfect）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 7,
+      "avgElapsedSec": 15.76,
+      "avgCleanRunTimeSec": 14.04,
+      "avgFails": 0.09,
+      "topFailGimmick": "bath_g3(シャワー すいしゃ): 5回",
+      "failByGimmick": {
+        "bath_g3(シャワー すいしゃ)": 5,
+        "bath_g1(あわあわ せっけんだい)": 2,
+        "bath_g2(アヒル ボート わたし)": 2
+      },
+      "failReasons": {
+        "missed_window": 9,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 989.5,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "desk",
+      "modelId": "idle",
+      "modelLabel": "無操作",
+      "trials": 10,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "failRatePct": 100,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 6,
+      "topFailGimmick": "desk_g1(ばねじょうぎ): 60回",
+      "failByGimmick": {
+        "desk_g1(ばねじょうぎ)": 60
+      },
+      "failReasons": {
+        "missed_window": 60,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "desk",
+      "modelId": "spam_020s",
+      "modelLabel": "0.20s高速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "failRatePct": 100,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 7,
+      "topFailGimmick": "desk_g1(ばねじょうぎ): 700回",
+      "failByGimmick": {
+        "desk_g1(ばねじょうぎ)": 700
+      },
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 700
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 8,
+      "avgRechargeBlocked": 103.68
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "desk",
+      "modelId": "spam_040s",
+      "modelLabel": "0.40s中速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "failRatePct": 100,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 7,
+      "topFailGimmick": "desk_g1(ばねじょうぎ): 700回",
+      "failByGimmick": {
+        "desk_g1(ばねじょうぎ)": 700
+      },
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 700
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 16,
+      "avgRechargeBlocked": 39.81
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "desk",
+      "modelId": "spam_045s",
+      "modelLabel": "0.45s中速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "failRatePct": 100,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 7,
+      "topFailGimmick": "desk_g1(ばねじょうぎ): 700回",
+      "failByGimmick": {
+        "desk_g1(ばねじょうぎ)": 700
+      },
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 700
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 16,
+      "avgRechargeBlocked": 33.64
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "desk",
+      "modelId": "spam_050s",
+      "modelLabel": "0.50s中速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "failRatePct": 100,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 7,
+      "topFailGimmick": "desk_g1(ばねじょうぎ): 700回",
+      "failByGimmick": {
+        "desk_g1(ばねじょうぎ)": 700
+      },
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 700
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 15.76,
+      "avgRechargeBlocked": 28.82
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "desk",
+      "modelId": "single_early_recover",
+      "modelLabel": "単発早押し復帰",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 17.27,
+      "avgCleanRunTimeSec": 15.77,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 3,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "desk",
+      "modelId": "fixed_delay_050",
+      "modelLabel": "予告音固定ディレイ 0.50s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 17.37,
+      "avgCleanRunTimeSec": 15.87,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 66.7,
+      "avgPerfectCount": 2,
+      "avgStars": 3,
+      "avgScore": 930,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "desk",
+      "modelId": "fixed_delay_055",
+      "modelLabel": "予告音固定ディレイ 0.55s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 17.47,
+      "avgCleanRunTimeSec": 15.97,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 66.7,
+      "avgPerfectCount": 2,
+      "avgStars": 3,
+      "avgScore": 930,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "desk",
+      "modelId": "fixed_delay_060",
+      "modelLabel": "予告音固定ディレイ 0.60s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 17.15,
+      "avgCleanRunTimeSec": 15.65,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "desk",
+      "modelId": "fixed_delay_065",
+      "modelLabel": "予告音固定ディレイ 0.65s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 17.3,
+      "avgCleanRunTimeSec": 15.8,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "desk",
+      "modelId": "fixed_delay_070",
+      "modelLabel": "予告音固定ディレイ 0.70s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 18.98,
+      "avgCleanRunTimeSec": 17.48,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 66.7,
+      "avgPerfectCount": 2,
+      "avgStars": 3,
+      "avgScore": 930,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "desk",
+      "modelId": "fixed_delay_075",
+      "modelLabel": "予告音固定ディレイ 0.75s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 19.13,
+      "avgCleanRunTimeSec": 17.63,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 66.7,
+      "avgPerfectCount": 2,
+      "avgStars": 3,
+      "avgScore": 930,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "desk",
+      "modelId": "fixed_delay_080",
+      "modelLabel": "予告音固定ディレイ 0.80s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 19.25,
+      "avgCleanRunTimeSec": 17.75,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 66.7,
+      "avgPerfectCount": 2,
+      "avgStars": 3,
+      "avgScore": 930,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "desk",
+      "modelId": "beginner_child",
+      "modelLabel": "初心者（beginner_child）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 31,
+      "avgElapsedSec": 19.52,
+      "avgCleanRunTimeSec": 16.83,
+      "avgFails": 0.36,
+      "topFailGimmick": "desk_g2(けしごむ フリッパー): 14回",
+      "failByGimmick": {
+        "desk_g2(けしごむ フリッパー)": 14,
+        "desk_g3(さんかくじょうぎ ばね)": 10,
+        "desk_g1(ばねじょうぎ)": 12
+      },
+      "failReasons": {
+        "missed_window": 36,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 47,
+      "avgPerfectCount": 1.41,
+      "avgStars": 3,
+      "avgScore": 842.2,
+      "avgEarlyTaps": 0.64,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "desk",
+      "modelId": "safe_nice",
+      "modelLabel": "堅実安全（safe_nice）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 18.52,
+      "avgCleanRunTimeSec": 17.02,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 3,
+      "avgScore": 790,
+      "avgEarlyTaps": 0.11,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "desk",
+      "modelId": "late_perfect",
+      "modelLabel": "熟練大胆（late_perfect）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 7,
+      "avgElapsedSec": 17.74,
+      "avgCleanRunTimeSec": 16.03,
+      "avgFails": 0.07,
+      "topFailGimmick": "desk_g3(さんかくじょうぎ ばね): 7回",
+      "failByGimmick": {
+        "desk_g3(さんかくじょうぎ ばね)": 7
+      },
+      "failReasons": {
+        "missed_window": 7,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 94.3,
+      "avgPerfectCount": 2.83,
+      "avgStars": 3,
+      "avgScore": 977.6,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "breakfast",
+      "modelId": "idle",
+      "modelLabel": "無操作",
+      "trials": 10,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "failRatePct": 100,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 7,
+      "topFailGimmick": "bf_g1(バターナイフ はねばし): 70回",
+      "failByGimmick": {
+        "bf_g1(バターナイフ はねばし)": 70
+      },
+      "failReasons": {
+        "missed_window": 70,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "breakfast",
+      "modelId": "spam_020s",
+      "modelLabel": "0.20s高速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "failRatePct": 100,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 9,
+      "topFailGimmick": "bf_g1(バターナイフ はねばし): 900回",
+      "failByGimmick": {
+        "bf_g1(バターナイフ はねばし)": 900
+      },
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 900
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 10,
+      "avgRechargeBlocked": 91.8
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "breakfast",
+      "modelId": "spam_040s",
+      "modelLabel": "0.40s中速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "failRatePct": 100,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 9,
+      "topFailGimmick": "bf_g1(バターナイフ はねばし): 900回",
+      "failByGimmick": {
+        "bf_g1(バターナイフ はねばし)": 900
+      },
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 900
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 19.72,
+      "avgRechargeBlocked": 31.22
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "breakfast",
+      "modelId": "spam_045s",
+      "modelLabel": "0.45s中速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "failRatePct": 100,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 9,
+      "topFailGimmick": "bf_g1(バターナイフ はねばし): 900回",
+      "failByGimmick": {
+        "bf_g1(バターナイフ はねばし)": 900
+      },
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 900
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 19.54,
+      "avgRechargeBlocked": 25.76
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "breakfast",
+      "modelId": "spam_050s",
+      "modelLabel": "0.50s中速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "failRatePct": 100,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 9,
+      "topFailGimmick": "bf_g1(バターナイフ はねばし): 900回",
+      "failByGimmick": {
+        "bf_g1(バターナイフ はねばし)": 900
+      },
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 900
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 19.33,
+      "avgRechargeBlocked": 21.31
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "breakfast",
+      "modelId": "single_early_recover",
+      "modelLabel": "単発早押し復帰",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 12.56,
+      "avgCleanRunTimeSec": 11.06,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 3,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "breakfast",
+      "modelId": "fixed_delay_050",
+      "modelLabel": "予告音固定ディレイ 0.50s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 12.7,
+      "avgCleanRunTimeSec": 11.2,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 66.7,
+      "avgPerfectCount": 2,
+      "avgStars": 3,
+      "avgScore": 930,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "breakfast",
+      "modelId": "fixed_delay_055",
+      "modelLabel": "予告音固定ディレイ 0.55s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 12.8,
+      "avgCleanRunTimeSec": 11.3,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 66.7,
+      "avgPerfectCount": 2,
+      "avgStars": 3,
+      "avgScore": 930,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "breakfast",
+      "modelId": "fixed_delay_060",
+      "modelLabel": "予告音固定ディレイ 0.60s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 13.68,
+      "avgCleanRunTimeSec": 12.18,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 33.3,
+      "avgPerfectCount": 1,
+      "avgStars": 3,
+      "avgScore": 860,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "breakfast",
+      "modelId": "fixed_delay_065",
+      "modelLabel": "予告音固定ディレイ 0.65s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 13.37,
+      "avgCleanRunTimeSec": 11.87,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 66.7,
+      "avgPerfectCount": 2,
+      "avgStars": 3,
+      "avgScore": 930,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "breakfast",
+      "modelId": "fixed_delay_070",
+      "modelLabel": "予告音固定ディレイ 0.70s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 13.52,
+      "avgCleanRunTimeSec": 12.02,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 66.7,
+      "avgPerfectCount": 2,
+      "avgStars": 3,
+      "avgScore": 930,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "breakfast",
+      "modelId": "fixed_delay_075",
+      "modelLabel": "予告音固定ディレイ 0.75s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 14.73,
+      "avgCleanRunTimeSec": 13.23,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 33.3,
+      "avgPerfectCount": 1,
+      "avgStars": 3,
+      "avgScore": 860,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "breakfast",
+      "modelId": "fixed_delay_080",
+      "modelLabel": "予告音固定ディレイ 0.80s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 14.78,
+      "avgCleanRunTimeSec": 13.28,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 33.3,
+      "avgPerfectCount": 1,
+      "avgStars": 3,
+      "avgScore": 860,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "breakfast",
+      "modelId": "beginner_child",
+      "modelLabel": "初心者（beginner_child）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 30,
+      "avgElapsedSec": 14.87,
+      "avgCleanRunTimeSec": 12.18,
+      "avgFails": 0.39,
+      "topFailGimmick": "bf_g1(バターナイフ はねばし): 18回",
+      "failByGimmick": {
+        "bf_g3(スプーン カタパルト)": 12,
+        "bf_g2(しょくパン トランポリン)": 9,
+        "bf_g1(バターナイフ はねばし)": 18
+      },
+      "failReasons": {
+        "missed_window": 39,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 39,
+      "avgPerfectCount": 1.17,
+      "avgStars": 3,
+      "avgScore": 826.9,
+      "avgEarlyTaps": 0.61,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "breakfast",
+      "modelId": "safe_nice",
+      "modelLabel": "堅実安全（safe_nice）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 13.63,
+      "avgCleanRunTimeSec": 12.13,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 3,
+      "avgScore": 790,
+      "avgEarlyTaps": 0.03,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "breakfast",
+      "modelId": "late_perfect",
+      "modelLabel": "熟練大胆（late_perfect）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 13,
+      "avgElapsedSec": 13.42,
+      "avgCleanRunTimeSec": 11.5,
+      "avgFails": 0.14,
+      "topFailGimmick": "bf_g3(スプーン カタパルト): 14回",
+      "failByGimmick": {
+        "bf_g3(スプーン カタパルト)": 14
+      },
+      "failReasons": {
+        "missed_window": 14,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 87,
+      "avgPerfectCount": 2.61,
+      "avgStars": 3,
+      "avgScore": 953.2,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "bath",
+      "modelId": "idle",
+      "modelLabel": "無操作",
+      "trials": 10,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "failRatePct": 100,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 7,
+      "topFailGimmick": "bath_g1(あわあわ せっけんだい): 70回",
+      "failByGimmick": {
+        "bath_g1(あわあわ せっけんだい)": 70
+      },
+      "failReasons": {
+        "missed_window": 70,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "bath",
+      "modelId": "spam_020s",
+      "modelLabel": "0.20s高速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "failRatePct": 100,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 9,
+      "topFailGimmick": "bath_g1(あわあわ せっけんだい): 900回",
+      "failByGimmick": {
+        "bath_g1(あわあわ せっけんだい)": 900
+      },
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 900
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 10,
+      "avgRechargeBlocked": 91.81
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "bath",
+      "modelId": "spam_040s",
+      "modelLabel": "0.40s中速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "failRatePct": 100,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 9,
+      "topFailGimmick": "bath_g1(あわあわ せっけんだい): 900回",
+      "failByGimmick": {
+        "bath_g1(あわあわ せっけんだい)": 900
+      },
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 900
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 18.59,
+      "avgRechargeBlocked": 32.35
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "bath",
+      "modelId": "spam_045s",
+      "modelLabel": "0.45s中速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "failRatePct": 100,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 9,
+      "topFailGimmick": "bath_g1(あわあわ せっけんだい): 900回",
+      "failByGimmick": {
+        "bath_g1(あわあわ せっけんだい)": 900
+      },
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 900
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 18.49,
+      "avgRechargeBlocked": 26.7
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "bath",
+      "modelId": "spam_050s",
+      "modelLabel": "0.50s中速連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "failRatePct": 100,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 9,
+      "topFailGimmick": "bath_g1(あわあわ せっけんだい): 900回",
+      "failByGimmick": {
+        "bath_g1(あわあわ せっけんだい)": 900
+      },
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 900
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 18.52,
+      "avgRechargeBlocked": 22.22
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "bath",
+      "modelId": "single_early_recover",
+      "modelLabel": "単発早押し復帰",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 13.53,
+      "avgCleanRunTimeSec": 12.03,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 3,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "bath",
+      "modelId": "fixed_delay_050",
+      "modelLabel": "予告音固定ディレイ 0.50s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 14.83,
+      "avgCleanRunTimeSec": 13.33,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 33.3,
+      "avgPerfectCount": 1,
+      "avgStars": 3,
+      "avgScore": 860,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "bath",
+      "modelId": "fixed_delay_055",
+      "modelLabel": "予告音固定ディレイ 0.55s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 14.93,
+      "avgCleanRunTimeSec": 13.43,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 33.3,
+      "avgPerfectCount": 1,
+      "avgStars": 3,
+      "avgScore": 860,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "bath",
+      "modelId": "fixed_delay_060",
+      "modelLabel": "予告音固定ディレイ 0.60s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 15.08,
+      "avgCleanRunTimeSec": 13.58,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 33.3,
+      "avgPerfectCount": 1,
+      "avgStars": 3,
+      "avgScore": 860,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "bath",
+      "modelId": "fixed_delay_065",
+      "modelLabel": "予告音固定ディレイ 0.65s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 15.05,
+      "avgCleanRunTimeSec": 13.55,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 33.3,
+      "avgPerfectCount": 1,
+      "avgStars": 3,
+      "avgScore": 860,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "bath",
+      "modelId": "fixed_delay_070",
+      "modelLabel": "予告音固定ディレイ 0.70s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 13.95,
+      "avgCleanRunTimeSec": 12.45,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 66.7,
+      "avgPerfectCount": 2,
+      "avgStars": 3,
+      "avgScore": 930,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "bath",
+      "modelId": "fixed_delay_075",
+      "modelLabel": "予告音固定ディレイ 0.75s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 14.1,
+      "avgCleanRunTimeSec": 12.6,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 66.7,
+      "avgPerfectCount": 2,
+      "avgStars": 3,
+      "avgScore": 930,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "bath",
+      "modelId": "fixed_delay_080",
+      "modelLabel": "予告音固定ディレイ 0.80s",
+      "trials": 10,
+      "clearCount": 10,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 14.23,
+      "avgCleanRunTimeSec": 12.73,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 66.7,
+      "avgPerfectCount": 2,
+      "avgStars": 3,
+      "avgScore": 930,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "bath",
+      "modelId": "beginner_child",
+      "modelLabel": "初心者（beginner_child）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 22,
+      "avgElapsedSec": 15.28,
+      "avgCleanRunTimeSec": 13.06,
+      "avgFails": 0.25,
+      "topFailGimmick": "bath_g1(あわあわ せっけんだい): 9回",
+      "failByGimmick": {
+        "bath_g1(あわあわ せっけんだい)": 9,
+        "bath_g2(アヒル ボート わたし)": 7,
+        "bath_g3(シャワー すいしゃ)": 9
+      },
+      "failReasons": {
+        "missed_window": 25,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 37.3,
+      "avgPerfectCount": 1.12,
+      "avgStars": 3,
+      "avgScore": 835.4,
+      "avgEarlyTaps": 0.65,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "bath",
+      "modelId": "safe_nice",
+      "modelLabel": "堅実安全（safe_nice）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 0,
+      "avgElapsedSec": 14.41,
+      "avgCleanRunTimeSec": 12.91,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 3,
+      "avgScore": 790,
+      "avgEarlyTaps": 0.11,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "tuned-default",
+      "courseId": "bath",
+      "modelId": "late_perfect",
+      "modelLabel": "熟練大胆（late_perfect）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "failRatePct": 19,
+      "avgElapsedSec": 14.44,
+      "avgCleanRunTimeSec": 12.21,
+      "avgFails": 0.27,
+      "topFailGimmick": "bath_g3(シャワー すいしゃ): 23回",
+      "failByGimmick": {
+        "bath_g3(シャワー すいしゃ)": 23,
+        "bath_g2(アヒル ボート わたし)": 4
+      },
+      "failReasons": {
+        "missed_window": 27,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 90,
+      "avgPerfectCount": 2.7,
+      "avgStars": 3,
+      "avgScore": 950.5,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    }
+  ],
+  "fineFixedDelayMaxPerfect": 7,
+  "fineFixedDelaySweep": [
+    {
+      "delaySec": 0.25,
+      "baselineTotalPerfect": 0,
+      "tunedTotalPerfect": 0,
+      "tunedByCourse": {
+        "desk": 0,
+        "breakfast": 0,
+        "bath": 0
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.26,
+      "baselineTotalPerfect": 0,
+      "tunedTotalPerfect": 0,
+      "tunedByCourse": {
+        "desk": 0,
+        "breakfast": 0,
+        "bath": 0
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.27,
+      "baselineTotalPerfect": 0,
+      "tunedTotalPerfect": 0,
+      "tunedByCourse": {
+        "desk": 0,
+        "breakfast": 0,
+        "bath": 0
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.28,
+      "baselineTotalPerfect": 0,
+      "tunedTotalPerfect": 0,
+      "tunedByCourse": {
+        "desk": 0,
+        "breakfast": 0,
+        "bath": 0
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.29,
+      "baselineTotalPerfect": 0,
+      "tunedTotalPerfect": 0,
+      "tunedByCourse": {
+        "desk": 0,
+        "breakfast": 0,
+        "bath": 0
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.3,
+      "baselineTotalPerfect": 0,
+      "tunedTotalPerfect": 0,
+      "tunedByCourse": {
+        "desk": 0,
+        "breakfast": 0,
+        "bath": 0
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.31,
+      "baselineTotalPerfect": 0,
+      "tunedTotalPerfect": 0,
+      "tunedByCourse": {
+        "desk": 0,
+        "breakfast": 0,
+        "bath": 0
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.32,
+      "baselineTotalPerfect": 0,
+      "tunedTotalPerfect": 0,
+      "tunedByCourse": {
+        "desk": 0,
+        "breakfast": 0,
+        "bath": 0
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.33,
+      "baselineTotalPerfect": 0,
+      "tunedTotalPerfect": 0,
+      "tunedByCourse": {
+        "desk": 0,
+        "breakfast": 0,
+        "bath": 0
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.34,
+      "baselineTotalPerfect": 0,
+      "tunedTotalPerfect": 1,
+      "tunedByCourse": {
+        "desk": 0,
+        "breakfast": 0,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.35,
+      "baselineTotalPerfect": 0,
+      "tunedTotalPerfect": 1,
+      "tunedByCourse": {
+        "desk": 0,
+        "breakfast": 0,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.36,
+      "baselineTotalPerfect": 0,
+      "tunedTotalPerfect": 3,
+      "tunedByCourse": {
+        "desk": 1,
+        "breakfast": 1,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.37,
+      "baselineTotalPerfect": 0,
+      "tunedTotalPerfect": 3,
+      "tunedByCourse": {
+        "desk": 1,
+        "breakfast": 1,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.38,
+      "baselineTotalPerfect": 0,
+      "tunedTotalPerfect": 3,
+      "tunedByCourse": {
+        "desk": 1,
+        "breakfast": 1,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.39,
+      "baselineTotalPerfect": 1,
+      "tunedTotalPerfect": 3,
+      "tunedByCourse": {
+        "desk": 1,
+        "breakfast": 1,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.4,
+      "baselineTotalPerfect": 3,
+      "tunedTotalPerfect": 3,
+      "tunedByCourse": {
+        "desk": 1,
+        "breakfast": 1,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.41,
+      "baselineTotalPerfect": 3,
+      "tunedTotalPerfect": 3,
+      "tunedByCourse": {
+        "desk": 1,
+        "breakfast": 1,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.42,
+      "baselineTotalPerfect": 6,
+      "tunedTotalPerfect": 3,
+      "tunedByCourse": {
+        "desk": 1,
+        "breakfast": 1,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.43,
+      "baselineTotalPerfect": 6,
+      "tunedTotalPerfect": 3,
+      "tunedByCourse": {
+        "desk": 1,
+        "breakfast": 1,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.44,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 4,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 1,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.45,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 5,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 2,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.46,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 5,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 2,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.47,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 5,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 2,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.48,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 5,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 2,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.49,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 5,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 2,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.5,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 5,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 2,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.51,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 5,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 2,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.52,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 5,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 2,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.53,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 5,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 2,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.54,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 5,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 2,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.55,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 5,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 2,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.56,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 5,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 2,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.57,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 6,
+      "tunedByCourse": {
+        "desk": 3,
+        "breakfast": 2,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.58,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 6,
+      "tunedByCourse": {
+        "desk": 3,
+        "breakfast": 2,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.59,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 5,
+      "tunedByCourse": {
+        "desk": 3,
+        "breakfast": 1,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.6,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 5,
+      "tunedByCourse": {
+        "desk": 3,
+        "breakfast": 1,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.61,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 4,
+      "tunedByCourse": {
+        "desk": 3,
+        "breakfast": 1,
+        "bath": 0
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.62,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 6,
+      "tunedByCourse": {
+        "desk": 3,
+        "breakfast": 2,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.63,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 6,
+      "tunedByCourse": {
+        "desk": 3,
+        "breakfast": 2,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.64,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 6,
+      "tunedByCourse": {
+        "desk": 3,
+        "breakfast": 2,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.65,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 6,
+      "tunedByCourse": {
+        "desk": 3,
+        "breakfast": 2,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.66,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 6,
+      "tunedByCourse": {
+        "desk": 3,
+        "breakfast": 2,
+        "bath": 1
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.67,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 7,
+      "tunedByCourse": {
+        "desk": 3,
+        "breakfast": 2,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.68,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 7,
+      "tunedByCourse": {
+        "desk": 3,
+        "breakfast": 2,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.69,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 6,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 2,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.7,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 6,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 2,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.71,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 6,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 2,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.72,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 6,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 2,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.73,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 6,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 2,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.74,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 5,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 1,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.75,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 5,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 1,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.76,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 5,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 1,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.77,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 5,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 1,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.78,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 5,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 1,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.79,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 5,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 1,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.8,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 5,
+      "tunedByCourse": {
+        "desk": 2,
+        "breakfast": 1,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.81,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 4,
+      "tunedByCourse": {
+        "desk": 1,
+        "breakfast": 1,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.82,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 4,
+      "tunedByCourse": {
+        "desk": 1,
+        "breakfast": 1,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.83,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 4,
+      "tunedByCourse": {
+        "desk": 1,
+        "breakfast": 1,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.84,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 4,
+      "tunedByCourse": {
+        "desk": 1,
+        "breakfast": 1,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.85,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 4,
+      "tunedByCourse": {
+        "desk": 1,
+        "breakfast": 1,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.86,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 4,
+      "tunedByCourse": {
+        "desk": 1,
+        "breakfast": 1,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.87,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 4,
+      "tunedByCourse": {
+        "desk": 1,
+        "breakfast": 1,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.88,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 4,
+      "tunedByCourse": {
+        "desk": 1,
+        "breakfast": 1,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.89,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 4,
+      "tunedByCourse": {
+        "desk": 1,
+        "breakfast": 1,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    },
+    {
+      "delaySec": 0.9,
+      "baselineTotalPerfect": 9,
+      "tunedTotalPerfect": 4,
+      "tunedByCourse": {
+        "desk": 1,
+        "breakfast": 1,
+        "bath": 2
+      },
+      "tunedAllCleared": true
+    }
+  ],
+  "slowSpamBoundary": [
+    {
+      "periodSec": 0.55,
+      "tunedClearRateByCourse": {
+        "desk": 0,
+        "breakfast": 0,
+        "bath": 0
+      }
+    },
+    {
+      "periodSec": 0.6,
+      "tunedClearRateByCourse": {
+        "desk": 46,
+        "breakfast": 100,
+        "bath": 100
+      }
+    },
+    {
+      "periodSec": 0.65,
+      "tunedClearRateByCourse": {
+        "desk": 79,
+        "breakfast": 100,
+        "bath": 100
+      }
+    },
+    {
+      "periodSec": 0.7,
+      "tunedClearRateByCourse": {
+        "desk": 100,
+        "breakfast": 100,
+        "bath": 100
+      }
+    }
+  ]
+}

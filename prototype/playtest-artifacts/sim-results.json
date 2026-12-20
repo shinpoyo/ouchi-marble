@@ -1,0 +1,1276 @@
+{
+  "seed": 20261220,
+  "generatedAt": "2026-12-20T06:40:06.839Z",
+  "staticDiagnostics": [
+    {
+      "courseId": "desk",
+      "courseName": "べんきょうづくえ",
+      "timeToFirstGimmickRunSec": 5.3,
+      "timeToFirstGimmickWithIntroSec": 6.1,
+      "gimmicks": [
+        {
+          "id": "desk_g1",
+          "name": "ばねじょうぎ",
+          "baselineWindowSec": 0.966,
+          "proposalWindowSec": 0.924,
+          "checkpointRunupSec": 1.488,
+          "triggersBreathInProposal": false
+        },
+        {
+          "id": "desk_g2",
+          "name": "けしごむ フリッパー",
+          "baselineWindowSec": 0.926,
+          "proposalWindowSec": 0.886,
+          "checkpointRunupSec": 1.48,
+          "triggersBreathInProposal": false
+        },
+        {
+          "id": "desk_g3",
+          "name": "さんかくじょうぎ ばね",
+          "baselineWindowSec": 0.935,
+          "proposalWindowSec": 0.894,
+          "checkpointRunupSec": 0.723,
+          "triggersBreathInProposal": true
+        }
+      ]
+    },
+    {
+      "courseId": "breakfast",
+      "courseName": "あさごはん テーブル",
+      "timeToFirstGimmickRunSec": 1.47,
+      "timeToFirstGimmickWithIntroSec": 2.27,
+      "gimmicks": [
+        {
+          "id": "bf_g1",
+          "name": "バターナイフ はねばし",
+          "baselineWindowSec": 0.938,
+          "proposalWindowSec": 0.946,
+          "checkpointRunupSec": 1.127,
+          "triggersBreathInProposal": false
+        },
+        {
+          "id": "bf_g2",
+          "name": "しょくパン トランポリン",
+          "baselineWindowSec": 0.902,
+          "proposalWindowSec": 0.91,
+          "checkpointRunupSec": 0.768,
+          "triggersBreathInProposal": false
+        },
+        {
+          "id": "bf_g3",
+          "name": "スプーン カタパルト",
+          "baselineWindowSec": 0.948,
+          "proposalWindowSec": 0.956,
+          "checkpointRunupSec": 0.653,
+          "triggersBreathInProposal": true
+        }
+      ]
+    },
+    {
+      "courseId": "bath",
+      "courseName": "おふろば",
+      "timeToFirstGimmickRunSec": 1.74,
+      "timeToFirstGimmickWithIntroSec": 2.54,
+      "gimmicks": [
+        {
+          "id": "bath_g1",
+          "name": "あわあわ せっけんだい",
+          "baselineWindowSec": 0.912,
+          "proposalWindowSec": 0.964,
+          "checkpointRunupSec": 1.119,
+          "triggersBreathInProposal": false
+        },
+        {
+          "id": "bath_g2",
+          "name": "アヒル ボート わたし",
+          "baselineWindowSec": 0.946,
+          "proposalWindowSec": 1.001,
+          "checkpointRunupSec": 0.402,
+          "triggersBreathInProposal": true
+        },
+        {
+          "id": "bath_g3",
+          "name": "シャワー すいしゃ",
+          "baselineWindowSec": 0.961,
+          "proposalWindowSec": 1.017,
+          "checkpointRunupSec": 0.235,
+          "triggersBreathInProposal": true
+        }
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "preset": "spec-baseline",
+      "courseId": "desk",
+      "modelId": "idle",
+      "modelLabel": "無操作",
+      "trials": 10,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 6,
+      "topFailGimmick": "desk_g1(ばねじょうぎ): 60回",
+      "failByGimmick": {
+        "desk_g1(ばねじょうぎ)": 60
+      },
+      "failReasons": {
+        "missed_window": 60,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "desk",
+      "modelId": "spam_02s",
+      "modelLabel": "0.2s連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 17.81,
+      "avgCleanRunTimeSec": 16.31,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 3,
+      "avgScore": 790,
+      "avgEarlyTaps": 76.63,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "desk",
+      "modelId": "single_early_recover",
+      "modelLabel": "単発早押し→復帰押し直し",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 19.26,
+      "avgCleanRunTimeSec": 17.76,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 3,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "desk",
+      "modelId": "beginner_child",
+      "modelLabel": "初心者（6〜7歳・揺らぎ＋遅延＋短助走負荷）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 20.3,
+      "avgCleanRunTimeSec": 17.61,
+      "avgFails": 0.38,
+      "topFailGimmick": "desk_g3(さんかくじょうぎ ばね): 15回",
+      "failByGimmick": {
+        "desk_g3(さんかくじょうぎ ばね)": 15,
+        "desk_g1(ばねじょうぎ)": 10,
+        "desk_g2(けしごむ フリッパー)": 13
+      },
+      "failReasons": {
+        "missed_window": 38,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 71,
+      "avgPerfectCount": 2.13,
+      "avgStars": 3,
+      "avgScore": 900.1,
+      "avgEarlyTaps": 0.67,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "desk",
+      "modelId": "steady_safe",
+      "modelLabel": "堅実安全（前半ナイス狙い）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 18.17,
+      "avgCleanRunTimeSec": 16.67,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0.3,
+      "avgPerfectCount": 0.01,
+      "avgStars": 3,
+      "avgScore": 790.7,
+      "avgEarlyTaps": 0.12,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "desk",
+      "modelId": "skilled_bold",
+      "modelLabel": "熟練大胆（後半ぴったんこ狙い）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 20.16,
+      "avgCleanRunTimeSec": 18.17,
+      "avgFails": 0.15,
+      "topFailGimmick": "desk_g2(けしごむ フリッパー): 6回",
+      "failByGimmick": {
+        "desk_g2(けしごむ フリッパー)": 6,
+        "desk_g1(ばねじょうぎ)": 5,
+        "desk_g3(さんかくじょうぎ ばね)": 4
+      },
+      "failReasons": {
+        "missed_window": 15,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 980.5,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "breakfast",
+      "modelId": "idle",
+      "modelLabel": "無操作",
+      "trials": 10,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 7,
+      "topFailGimmick": "bf_g1(バターナイフ はねばし): 70回",
+      "failByGimmick": {
+        "bf_g1(バターナイフ はねばし)": 70
+      },
+      "failReasons": {
+        "missed_window": 70,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "breakfast",
+      "modelId": "spam_02s",
+      "modelLabel": "0.2s連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 12.98,
+      "avgCleanRunTimeSec": 11.48,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 3,
+      "avgScore": 790,
+      "avgEarlyTaps": 52.43,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "breakfast",
+      "modelId": "single_early_recover",
+      "modelLabel": "単発早押し→復帰押し直し",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 14.38,
+      "avgCleanRunTimeSec": 12.88,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 3,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "breakfast",
+      "modelId": "beginner_child",
+      "modelLabel": "初心者（6〜7歳・揺らぎ＋遅延＋短助走負荷）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 15.24,
+      "avgCleanRunTimeSec": 12.56,
+      "avgFails": 0.42,
+      "topFailGimmick": "bf_g2(しょくパン トランポリン): 20回",
+      "failByGimmick": {
+        "bf_g3(スプーン カタパルト)": 9,
+        "bf_g2(しょくパン トランポリン)": 20,
+        "bf_g1(バターナイフ はねばし)": 13
+      },
+      "failReasons": {
+        "missed_window": 42,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 62,
+      "avgPerfectCount": 1.86,
+      "avgStars": 3,
+      "avgScore": 872.2,
+      "avgEarlyTaps": 0.59,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "breakfast",
+      "modelId": "steady_safe",
+      "modelLabel": "堅実安全（前半ナイス狙い）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 13.26,
+      "avgCleanRunTimeSec": 11.76,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0.3,
+      "avgPerfectCount": 0.01,
+      "avgStars": 3,
+      "avgScore": 790.7,
+      "avgEarlyTaps": 0.11,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "breakfast",
+      "modelId": "skilled_bold",
+      "modelLabel": "熟練大胆（後半ぴったんこ狙い）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 15.59,
+      "avgCleanRunTimeSec": 13.28,
+      "avgFails": 0.29,
+      "topFailGimmick": "bf_g2(しょくパン トランポリン): 12回",
+      "failByGimmick": {
+        "bf_g1(バターナイフ はねばし)": 9,
+        "bf_g2(しょくパン トランポリン)": 12,
+        "bf_g3(スプーン カタパルト)": 8
+      },
+      "failReasons": {
+        "missed_window": 29,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 959.5,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "bath",
+      "modelId": "idle",
+      "modelLabel": "無操作",
+      "trials": 10,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 7,
+      "topFailGimmick": "bath_g1(あわあわ せっけんだい): 70回",
+      "failByGimmick": {
+        "bath_g1(あわあわ せっけんだい)": 70
+      },
+      "failReasons": {
+        "missed_window": 70,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "bath",
+      "modelId": "spam_02s",
+      "modelLabel": "0.2s連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 13.83,
+      "avgCleanRunTimeSec": 12.33,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 3,
+      "avgScore": 790,
+      "avgEarlyTaps": 56.85,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "bath",
+      "modelId": "single_early_recover",
+      "modelLabel": "単発早押し→復帰押し直し",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 15.16,
+      "avgCleanRunTimeSec": 13.66,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 3,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "bath",
+      "modelId": "beginner_child",
+      "modelLabel": "初心者（6〜7歳・揺らぎ＋遅延＋短助走負荷）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 16.43,
+      "avgCleanRunTimeSec": 13.53,
+      "avgFails": 0.57,
+      "topFailGimmick": "bath_g3(シャワー すいしゃ): 26回",
+      "failByGimmick": {
+        "bath_g3(シャワー すいしゃ)": 26,
+        "bath_g1(あわあわ せっけんだい)": 14,
+        "bath_g2(アヒル ボート わたし)": 17
+      },
+      "failReasons": {
+        "missed_window": 57,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 71.7,
+      "avgPerfectCount": 2.15,
+      "avgStars": 3,
+      "avgScore": 892.5,
+      "avgEarlyTaps": 0.69,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "bath",
+      "modelId": "steady_safe",
+      "modelLabel": "堅実安全（前半ナイス狙い）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 14.06,
+      "avgCleanRunTimeSec": 12.56,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 3,
+      "avgScore": 790,
+      "avgEarlyTaps": 0.06,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "spec-baseline",
+      "courseId": "bath",
+      "modelId": "skilled_bold",
+      "modelLabel": "熟練大胆（後半ぴったんこ狙い）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 16.18,
+      "avgCleanRunTimeSec": 14.07,
+      "avgFails": 0.25,
+      "topFailGimmick": "bath_g3(シャワー すいしゃ): 11回",
+      "failByGimmick": {
+        "bath_g3(シャワー すいしゃ)": 11,
+        "bath_g1(あわあわ せっけんだい)": 6,
+        "bath_g2(アヒル ボート わたし)": 8
+      },
+      "failReasons": {
+        "missed_window": 25,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 970,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-balanced",
+      "courseId": "desk",
+      "modelId": "idle",
+      "modelLabel": "無操作",
+      "trials": 10,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 6,
+      "topFailGimmick": "desk_g1(ばねじょうぎ): 60回",
+      "failByGimmick": {
+        "desk_g1(ばねじょうぎ)": 60
+      },
+      "failReasons": {
+        "missed_window": 60,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-balanced",
+      "courseId": "desk",
+      "modelId": "spam_02s",
+      "modelLabel": "0.2s連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 7,
+      "topFailGimmick": "desk_g1(ばねじょうぎ): 700回",
+      "failByGimmick": {
+        "desk_g1(ばねじょうぎ)": 700
+      },
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 700
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 8,
+      "avgRechargeBlocked": 103.75
+    },
+    {
+      "preset": "proposal-balanced",
+      "courseId": "desk",
+      "modelId": "single_early_recover",
+      "modelLabel": "単発早押し→復帰押し直し",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 18.82,
+      "avgCleanRunTimeSec": 17.32,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 3,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-balanced",
+      "courseId": "desk",
+      "modelId": "beginner_child",
+      "modelLabel": "初心者（6〜7歳・揺らぎ＋遅延＋短助走負荷）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 21.04,
+      "avgCleanRunTimeSec": 17.8,
+      "avgFails": 0.53,
+      "topFailGimmick": "desk_g3(さんかくじょうぎ ばね): 21回",
+      "failByGimmick": {
+        "desk_g1(ばねじょうぎ)": 19,
+        "desk_g2(けしごむ フリッパー)": 13,
+        "desk_g3(さんかくじょうぎ ばね)": 21
+      },
+      "failReasons": {
+        "missed_window": 53,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 74,
+      "avgPerfectCount": 2.22,
+      "avgStars": 3,
+      "avgScore": 882.4,
+      "avgEarlyTaps": 0.65,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-balanced",
+      "courseId": "desk",
+      "modelId": "steady_safe",
+      "modelLabel": "堅実安全（前半ナイス狙い）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 20,
+      "avgCleanRunTimeSec": 18.5,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 3,
+      "avgScore": 790,
+      "avgEarlyTaps": 0.06,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-balanced",
+      "courseId": "desk",
+      "modelId": "skilled_bold",
+      "modelLabel": "熟練大胆（後半ぴったんこ狙い）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 19.88,
+      "avgCleanRunTimeSec": 17.68,
+      "avgFails": 0.21,
+      "topFailGimmick": "desk_g2(けしごむ フリッパー): 10回",
+      "failByGimmick": {
+        "desk_g2(けしごむ フリッパー)": 10,
+        "desk_g3(さんかくじょうぎ ばね)": 4,
+        "desk_g1(ばねじょうぎ)": 7
+      },
+      "failReasons": {
+        "missed_window": 21,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 971.5,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-balanced",
+      "courseId": "breakfast",
+      "modelId": "idle",
+      "modelLabel": "無操作",
+      "trials": 10,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 7,
+      "topFailGimmick": "bf_g1(バターナイフ はねばし): 70回",
+      "failByGimmick": {
+        "bf_g1(バターナイフ はねばし)": 70
+      },
+      "failReasons": {
+        "missed_window": 70,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-balanced",
+      "courseId": "breakfast",
+      "modelId": "spam_02s",
+      "modelLabel": "0.2s連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 9,
+      "topFailGimmick": "bf_g1(バターナイフ はねばし): 900回",
+      "failByGimmick": {
+        "bf_g1(バターナイフ はねばし)": 900
+      },
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 900
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 10,
+      "avgRechargeBlocked": 91.84
+    },
+    {
+      "preset": "proposal-balanced",
+      "courseId": "breakfast",
+      "modelId": "single_early_recover",
+      "modelLabel": "単発早押し→復帰押し直し",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 14.09,
+      "avgCleanRunTimeSec": 12.59,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 3,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-balanced",
+      "courseId": "breakfast",
+      "modelId": "beginner_child",
+      "modelLabel": "初心者（6〜7歳・揺らぎ＋遅延＋短助走負荷）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 15.86,
+      "avgCleanRunTimeSec": 13.07,
+      "avgFails": 0.44,
+      "topFailGimmick": "bf_g3(スプーン カタパルト): 15回",
+      "failByGimmick": {
+        "bf_g3(スプーン カタパルト)": 15,
+        "bf_g2(しょくパン トランポリン)": 14,
+        "bf_g1(バターナイフ はねばし)": 15
+      },
+      "failReasons": {
+        "missed_window": 44,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 65.7,
+      "avgPerfectCount": 1.97,
+      "avgStars": 3,
+      "avgScore": 875.4,
+      "avgEarlyTaps": 0.57,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-balanced",
+      "courseId": "breakfast",
+      "modelId": "steady_safe",
+      "modelLabel": "堅実安全（前半ナイス狙い）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 15.17,
+      "avgCleanRunTimeSec": 13.67,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0.7,
+      "avgPerfectCount": 0.02,
+      "avgStars": 3,
+      "avgScore": 791.4,
+      "avgEarlyTaps": 0.05,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-balanced",
+      "courseId": "breakfast",
+      "modelId": "skilled_bold",
+      "modelLabel": "熟練大胆（後半ぴったんこ狙い）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 14.91,
+      "avgCleanRunTimeSec": 12.97,
+      "avgFails": 0.15,
+      "topFailGimmick": "bf_g3(スプーン カタパルト): 6回",
+      "failByGimmick": {
+        "bf_g1(バターナイフ はねばし)": 5,
+        "bf_g2(しょくパン トランポリン)": 4,
+        "bf_g3(スプーン カタパルト)": 6
+      },
+      "failReasons": {
+        "missed_window": 15,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 983.5,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-balanced",
+      "courseId": "bath",
+      "modelId": "idle",
+      "modelLabel": "無操作",
+      "trials": 10,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 7,
+      "topFailGimmick": "bath_g1(あわあわ せっけんだい): 70回",
+      "failByGimmick": {
+        "bath_g1(あわあわ せっけんだい)": 70
+      },
+      "failReasons": {
+        "missed_window": 70,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-balanced",
+      "courseId": "bath",
+      "modelId": "spam_02s",
+      "modelLabel": "0.2s連打（位相ジッター）",
+      "trials": 100,
+      "clearCount": 0,
+      "clearRatePct": 0,
+      "avgElapsedSec": null,
+      "avgCleanRunTimeSec": null,
+      "avgFails": 9,
+      "topFailGimmick": "bath_g1(あわあわ せっけんだい): 900回",
+      "failByGimmick": {
+        "bath_g1(あわあわ せっけんだい)": 900
+      },
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 900
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 0,
+      "avgEarlyTaps": 10,
+      "avgRechargeBlocked": 91.87
+    },
+    {
+      "preset": "proposal-balanced",
+      "courseId": "bath",
+      "modelId": "single_early_recover",
+      "modelLabel": "単発早押し→復帰押し直し",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 14.89,
+      "avgCleanRunTimeSec": 13.39,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 1000,
+      "avgEarlyTaps": 3,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-balanced",
+      "courseId": "bath",
+      "modelId": "beginner_child",
+      "modelLabel": "初心者（6〜7歳・揺らぎ＋遅延＋短助走負荷）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 16.27,
+      "avgCleanRunTimeSec": 13.93,
+      "avgFails": 0.29,
+      "topFailGimmick": "bath_g1(あわあわ せっけんだい): 11回",
+      "failByGimmick": {
+        "bath_g2(アヒル ボート わたし)": 10,
+        "bath_g3(シャワー すいしゃ)": 8,
+        "bath_g1(あわあわ せっけんだい)": 11
+      },
+      "failReasons": {
+        "missed_window": 29,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 63.3,
+      "avgPerfectCount": 1.9,
+      "avgStars": 3,
+      "avgScore": 887,
+      "avgEarlyTaps": 0.48,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-balanced",
+      "courseId": "bath",
+      "modelId": "steady_safe",
+      "modelLabel": "堅実安全（前半ナイス狙い）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 16.13,
+      "avgCleanRunTimeSec": 14.63,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 3,
+      "avgScore": 790,
+      "avgEarlyTaps": 0.09,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-balanced",
+      "courseId": "bath",
+      "modelId": "skilled_bold",
+      "modelLabel": "熟練大胆（後半ぴったんこ狙い）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 15.99,
+      "avgCleanRunTimeSec": 13.75,
+      "avgFails": 0.26,
+      "topFailGimmick": "bath_g3(シャワー すいしゃ): 12回",
+      "failByGimmick": {
+        "bath_g3(シャワー すいしゃ)": 12,
+        "bath_g2(アヒル ボート わたし)": 7,
+        "bath_g1(あわあわ せっけんだい)": 7
+      },
+      "failReasons": {
+        "missed_window": 26,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 965.5,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    }
+  ],
+  "option4BRows": [
+    {
+      "preset": "proposal-4B",
+      "courseId": "desk",
+      "modelId": "beginner_child",
+      "modelLabel": "初心者（6〜7歳・揺らぎ＋遅延＋短助走負荷）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 20.8,
+      "avgCleanRunTimeSec": 17.83,
+      "avgFails": 0.45,
+      "topFailGimmick": "desk_g2(けしごむ フリッパー): 19回",
+      "failByGimmick": {
+        "desk_g3(さんかくじょうぎ ばね)": 17,
+        "desk_g2(けしごむ フリッパー)": 19,
+        "desk_g1(ばねじょうぎ)": 9
+      },
+      "failReasons": {
+        "missed_window": 45,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 67.3,
+      "avgPerfectCount": 2.02,
+      "avgStars": 2.02,
+      "avgScore": 776.4,
+      "avgEarlyTaps": 0.52,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-4B",
+      "courseId": "desk",
+      "modelId": "steady_safe",
+      "modelLabel": "堅実安全（前半ナイス狙い）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 20,
+      "avgCleanRunTimeSec": 18.5,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 0,
+      "avgScore": 490,
+      "avgEarlyTaps": 0.05,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-4B",
+      "courseId": "desk",
+      "modelId": "skilled_bold",
+      "modelLabel": "熟練大胆（後半ぴったんこ狙い）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 19.99,
+      "avgCleanRunTimeSec": 17.7,
+      "avgFails": 0.24,
+      "topFailGimmick": "desk_g1(ばねじょうぎ): 9回",
+      "failByGimmick": {
+        "desk_g1(ばねじょうぎ)": 9,
+        "desk_g2(けしごむ フリッパー)": 7,
+        "desk_g3(さんかくじょうぎ ばね)": 8
+      },
+      "failReasons": {
+        "missed_window": 24,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 965.5,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-4B",
+      "courseId": "breakfast",
+      "modelId": "beginner_child",
+      "modelLabel": "初心者（6〜7歳・揺らぎ＋遅延＋短助走負荷）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 15.67,
+      "avgCleanRunTimeSec": 13.07,
+      "avgFails": 0.38,
+      "topFailGimmick": "bf_g2(しょくパン トランポリン): 18回",
+      "failByGimmick": {
+        "bf_g2(しょくパン トランポリン)": 18,
+        "bf_g1(バターナイフ はねばし)": 12,
+        "bf_g3(スプーン カタパルト)": 8
+      },
+      "failReasons": {
+        "missed_window": 38,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 68,
+      "avgPerfectCount": 2.04,
+      "avgStars": 2.37,
+      "avgScore": 827.8,
+      "avgEarlyTaps": 0.51,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-4B",
+      "courseId": "breakfast",
+      "modelId": "steady_safe",
+      "modelLabel": "堅実安全（前半ナイス狙い）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 15.18,
+      "avgCleanRunTimeSec": 13.68,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0.3,
+      "avgPerfectCount": 0.01,
+      "avgStars": 1.01,
+      "avgScore": 591.7,
+      "avgEarlyTaps": 0.09,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-4B",
+      "courseId": "breakfast",
+      "modelId": "skilled_bold",
+      "modelLabel": "熟練大胆（後半ぴったんこ狙い）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 14.93,
+      "avgCleanRunTimeSec": 12.96,
+      "avgFails": 0.16,
+      "topFailGimmick": "bf_g3(スプーン カタパルト): 6回",
+      "failByGimmick": {
+        "bf_g3(スプーン カタパルト)": 6,
+        "bf_g2(しょくパン トランポリン)": 5,
+        "bf_g1(バターナイフ はねばし)": 5
+      },
+      "failReasons": {
+        "missed_window": 16,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 977.5,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-4B",
+      "courseId": "bath",
+      "modelId": "beginner_child",
+      "modelLabel": "初心者（6〜7歳・揺らぎ＋遅延＋短助走負荷）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 16.02,
+      "avgCleanRunTimeSec": 13.92,
+      "avgFails": 0.21,
+      "topFailGimmick": "bath_g3(シャワー すいしゃ): 8回",
+      "failByGimmick": {
+        "bath_g3(シャワー すいしゃ)": 8,
+        "bath_g1(あわあわ せっけんだい)": 8,
+        "bath_g2(アヒル ボート わたし)": 5
+      },
+      "failReasons": {
+        "missed_window": 21,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 61,
+      "avgPerfectCount": 1.83,
+      "avgStars": 2.66,
+      "avgScore": 855.6,
+      "avgEarlyTaps": 0.66,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-4B",
+      "courseId": "bath",
+      "modelId": "steady_safe",
+      "modelLabel": "堅実安全（前半ナイス狙い）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 16.13,
+      "avgCleanRunTimeSec": 14.63,
+      "avgFails": 0,
+      "topFailGimmick": "なし",
+      "failByGimmick": {},
+      "failReasons": {
+        "missed_window": 0,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 0,
+      "avgPerfectCount": 0,
+      "avgStars": 2,
+      "avgScore": 690,
+      "avgEarlyTaps": 0.12,
+      "avgRechargeBlocked": 0
+    },
+    {
+      "preset": "proposal-4B",
+      "courseId": "bath",
+      "modelId": "skilled_bold",
+      "modelLabel": "熟練大胆（後半ぴったんこ狙い）",
+      "trials": 100,
+      "clearCount": 100,
+      "clearRatePct": 100,
+      "avgElapsedSec": 15.79,
+      "avgCleanRunTimeSec": 13.77,
+      "avgFails": 0.18,
+      "topFailGimmick": "bath_g1(あわあわ せっけんだい): 7回",
+      "failByGimmick": {
+        "bath_g1(あわあわ せっけんだい)": 7,
+        "bath_g3(シャワー すいしゃ)": 7,
+        "bath_g2(アヒル ボート わたし)": 4
+      },
+      "failReasons": {
+        "missed_window": 18,
+        "recharge_locked_miss": 0
+      },
+      "perfectRatePct": 100,
+      "avgPerfectCount": 3,
+      "avgStars": 3,
+      "avgScore": 976,
+      "avgEarlyTaps": 0,
+      "avgRechargeBlocked": 0
+    }
+  ]
+}

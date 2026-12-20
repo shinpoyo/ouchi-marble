@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-portable/
+.tmp-portable-build/
+prototype/playtest-artifacts/screenshots/
+prototype/playtest-artifacts/screenshots-rev2/
+prototype/playtest-artifacts/screenshots-rev3/
+*.log
+.DS_Store
+Thumbs.db

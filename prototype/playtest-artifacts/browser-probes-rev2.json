@@ -1,0 +1,548 @@
+{
+  "generatedAt": "2026-12-20T07:48:37.579Z",
+  "defaultPresetDetected": "proposal-balanced",
+  "http404Urls": [],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "externalRequests": [],
+  "instantCameraProbe": {
+    "smoothCamera": false,
+    "beforePos": [
+      -8.8,
+      8.013,
+      7.9
+    ],
+    "expectedOverviewPos": [
+      0,
+      10.8,
+      21.5
+    ],
+    "at50msPos": [
+      0,
+      10.8,
+      21.5
+    ],
+    "at200msPos": [
+      0,
+      10.8,
+      21.5
+    ],
+    "at700msPos": [
+      0,
+      10.8,
+      21.5
+    ],
+    "distFromTargetAt50ms": 0,
+    "distFromTargetAt200ms": 0,
+    "distFromTargetAt700ms": 0
+  },
+  "cleanSpam02sBaseline": {
+    "cleared": true,
+    "preset": "spec-baseline",
+    "metrics": {
+      "courseId": "desk",
+      "score": 790,
+      "starsCollected": 3,
+      "totalStars": 3,
+      "perfectCount": 0,
+      "niceCount": 3,
+      "earlyTapCount": 106,
+      "rechargeBlockedCount": 0,
+      "failCount": 0,
+      "failures": [],
+      "elapsedSec": 17.533,
+      "cleanRunTimeSec": 16.033,
+      "cameraSwitchCount": 0,
+      "cameraLog": [
+        {
+          "mode": "third",
+          "timeSec": 0,
+          "phase": "intro"
+        }
+      ],
+      "replayFrameCount": 480
+    },
+    "lastFailure": null
+  },
+  "cleanSpam02sDefault": {
+    "cleared": false,
+    "preset": "proposal-balanced",
+    "metrics": {
+      "courseId": "desk",
+      "score": 0,
+      "starsCollected": 0,
+      "totalStars": 3,
+      "perfectCount": 0,
+      "niceCount": 0,
+      "earlyTapCount": 2,
+      "rechargeBlockedCount": 59,
+      "failCount": 2,
+      "failures": [
+        {
+          "gimmickId": "desk_g1",
+          "gimmickName": "ばねじょうぎ",
+          "segIndex": 1,
+          "timeSec": 7.133,
+          "reason": "recharge_locked_miss",
+          "reasonLabel": "はやく おしすぎたよ",
+          "catcherLabel": "ピンクけしごむ クッション"
+        },
+        {
+          "gimmickId": "desk_g1",
+          "gimmickName": "ばねじょうぎ",
+          "segIndex": 1,
+          "timeSec": 10.633,
+          "reason": "recharge_locked_miss",
+          "reasonLabel": "はやく おしすぎたよ",
+          "catcherLabel": "ピンクけしごむ クッション"
+        }
+      ],
+      "elapsedSec": 10.633,
+      "cleanRunTimeSec": 6.35,
+      "cameraSwitchCount": 0,
+      "cameraLog": [
+        {
+          "mode": "third",
+          "timeSec": 0,
+          "phase": "intro"
+        }
+      ],
+      "replayFrameCount": 190
+    },
+    "lastFailure": {
+      "gimmickId": "desk_g1",
+      "gimmickName": "ばねじょうぎ",
+      "segIndex": 1,
+      "timeSec": 10.633,
+      "reason": "recharge_locked_miss",
+      "reasonLabel": "はやく おしすぎたよ",
+      "catcherLabel": "ピンクけしごむ クッション"
+    }
+  },
+  "cleanSpam045sBaseline": {
+    "cleared": true,
+    "preset": "spec-baseline",
+    "metrics": {
+      "courseId": "desk",
+      "score": 790,
+      "starsCollected": 3,
+      "totalStars": 3,
+      "perfectCount": 0,
+      "niceCount": 3,
+      "earlyTapCount": 50,
+      "rechargeBlockedCount": 0,
+      "failCount": 0,
+      "failures": [],
+      "elapsedSec": 18.1,
+      "cleanRunTimeSec": 16.6,
+      "cameraSwitchCount": 0,
+      "cameraLog": [
+        {
+          "mode": "third",
+          "timeSec": 0,
+          "phase": "intro"
+        }
+      ],
+      "replayFrameCount": 497
+    },
+    "lastFailure": null
+  },
+  "cleanSpam045sDefault": {
+    "cleared": false,
+    "preset": "proposal-balanced",
+    "metrics": {
+      "courseId": "desk",
+      "score": 0,
+      "starsCollected": 0,
+      "totalStars": 3,
+      "perfectCount": 0,
+      "niceCount": 0,
+      "earlyTapCount": 3,
+      "rechargeBlockedCount": 29,
+      "failCount": 2,
+      "failures": [
+        {
+          "gimmickId": "desk_g1",
+          "gimmickName": "ばねじょうぎ",
+          "segIndex": 1,
+          "timeSec": 7.133,
+          "reason": "recharge_locked_miss",
+          "reasonLabel": "はやく おしすぎたよ",
+          "catcherLabel": "ピンクけしごむ クッション"
+        },
+        {
+          "gimmickId": "desk_g1",
+          "gimmickName": "ばねじょうぎ",
+          "segIndex": 1,
+          "timeSec": 10.633,
+          "reason": "recharge_locked_miss",
+          "reasonLabel": "はやく おしすぎたよ",
+          "catcherLabel": "ピンクけしごむ クッション"
+        }
+      ],
+      "elapsedSec": 10.9,
+      "cleanRunTimeSec": 6.35,
+      "cameraSwitchCount": 0,
+      "cameraLog": [
+        {
+          "mode": "third",
+          "timeSec": 0,
+          "phase": "intro"
+        }
+      ],
+      "replayFrameCount": 190
+    },
+    "lastFailure": {
+      "gimmickId": "desk_g1",
+      "gimmickName": "ばねじょうぎ",
+      "segIndex": 1,
+      "timeSec": 10.633,
+      "reason": "recharge_locked_miss",
+      "reasonLabel": "はやく おしすぎたよ",
+      "catcherLabel": "ピンクけしごむ クッション"
+    }
+  },
+  "singleEarlyTapRecoveryDefault": {
+    "cleared": true,
+    "metrics": {
+      "courseId": "desk",
+      "score": 1000,
+      "starsCollected": 3,
+      "totalStars": 3,
+      "perfectCount": 3,
+      "niceCount": 0,
+      "earlyTapCount": 3,
+      "rechargeBlockedCount": 0,
+      "failCount": 0,
+      "failures": [],
+      "elapsedSec": 16.817,
+      "cleanRunTimeSec": 15.317,
+      "cameraSwitchCount": 0,
+      "cameraLog": [
+        {
+          "mode": "third",
+          "timeSec": 0,
+          "phase": "intro"
+        }
+      ],
+      "replayFrameCount": 458
+    },
+    "details": [
+      {
+        "gimmickId": "desk_g1",
+        "phase": "early_tap",
+        "segT": 0.5959,
+        "judgment": "early",
+        "rechargeSec": 0.25
+      },
+      {
+        "gimmickId": "desk_g1",
+        "phase": "recover_tap",
+        "windowProgress": 0.4193052049205674,
+        "judgment": "perfect"
+      },
+      {
+        "gimmickId": "desk_g2",
+        "phase": "early_tap",
+        "segT": 0.7156,
+        "judgment": "early",
+        "rechargeSec": 0.25
+      },
+      {
+        "gimmickId": "desk_g2",
+        "phase": "recover_tap",
+        "windowProgress": 0.5012894334360086,
+        "judgment": "perfect"
+      },
+      {
+        "gimmickId": "desk_g3",
+        "phase": "early_tap",
+        "segT": 0.3965,
+        "judgment": "early",
+        "rechargeSec": 0.25
+      },
+      {
+        "gimmickId": "desk_g3",
+        "phase": "recover_tap",
+        "windowProgress": 0.63402091723974,
+        "judgment": "perfect"
+      }
+    ]
+  },
+  "doubleTapAfterNiceProbe": {
+    "defaultConfig": {
+      "firstJudgment": "nice",
+      "phaseAfterFirst": "gimmick_exit",
+      "earlyTapCountBefore": 0,
+      "earlyTapCountAfter": 0,
+      "earlyTapIncremented": false,
+      "judgmentAfterSecond": "nice",
+      "rechargeRemaining": 0,
+      "bannerText": "ナイス！"
+    },
+    "nullExitRunningPhaseGuard": {
+      "firstJudgment": "nice",
+      "phaseAfterFirst": "running",
+      "earlyTapCountBefore": 0,
+      "earlyTapCountAfter": 0,
+      "earlyTapIncremented": false,
+      "judgmentAfterSecond": "nice",
+      "rechargeRemaining": 0,
+      "bannerText": "ナイス！"
+    }
+  },
+  "timingRingAndPonGlowProbe": {
+    "allZonesMatchConfig": true,
+    "anyPonPerfectZoneClass": false,
+    "boxShadowIdenticalBetweenNormalAndPerfectZone": false,
+    "checks": [
+      {
+        "label": "desk_g1_before_perfect",
+        "courseId": "desk",
+        "gimmickId": "desk_g1",
+        "expectedZone": [
+          0.38,
+          0.72
+        ],
+        "perfectStartRatio": 0.38,
+        "perfectEndRatio": 0.72,
+        "windowProgress": 0.3125883310961645,
+        "isPerfectZone": false,
+        "classList": [
+          "pon-btn",
+          "is-now"
+        ],
+        "hasIsNow": true,
+        "hasIsPerfectZone": false,
+        "boxShadow": "rgba(62, 39, 35, 0.24) 0px 8px 20px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "ponSubText": "いま",
+        "ponSubRects": 1,
+        "ponMainText": "ぽん！",
+        "ponMainRects": 1
+      },
+      {
+        "label": "desk_g1_inside_perfect",
+        "courseId": "desk",
+        "gimmickId": "desk_g1",
+        "expectedZone": [
+          0.38,
+          0.72
+        ],
+        "perfectStartRatio": 0.38,
+        "perfectEndRatio": 0.72,
+        "windowProgress": 0.6030703968414605,
+        "isPerfectZone": true,
+        "classList": [
+          "pon-btn",
+          "is-now"
+        ],
+        "hasIsNow": true,
+        "hasIsPerfectZone": false,
+        "boxShadow": "rgba(255, 224, 130, 0.72) 0px 0px 0px 8px, rgba(255, 143, 0, 0.45) 0px 8px 24px 0px",
+        "ponSubText": "いま",
+        "ponSubRects": 1,
+        "ponMainText": "ぽん！",
+        "ponMainRects": 1
+      },
+      {
+        "label": "desk_g1_after_perfect_upper_bound",
+        "courseId": "desk",
+        "gimmickId": "desk_g1",
+        "expectedZone": [
+          0.38,
+          0.72
+        ],
+        "perfectStartRatio": 0.38,
+        "perfectEndRatio": 0.72,
+        "windowProgress": 0.9351074938548258,
+        "isPerfectZone": false,
+        "classList": [
+          "pon-btn",
+          "is-now"
+        ],
+        "hasIsNow": true,
+        "hasIsPerfectZone": false,
+        "boxShadow": "rgba(255, 224, 130, 0.72) 0px 0.000534399px 0.001336px 7.99947px, rgba(255, 143, 0, 0.45) 0px 7.99947px 23.9984px 0px",
+        "ponSubText": "いま",
+        "ponSubRects": 1,
+        "ponMainText": "ぽん！",
+        "ponMainRects": 1
+      },
+      {
+        "label": "desk_g3_before_perfect",
+        "courseId": "desk",
+        "gimmickId": "desk_g3",
+        "expectedZone": [
+          0.6,
+          1
+        ],
+        "perfectStartRatio": 0.6,
+        "perfectEndRatio": 1,
+        "windowProgress": 0.6057309760728145,
+        "isPerfectZone": true,
+        "classList": [
+          "pon-btn",
+          "is-now"
+        ],
+        "hasIsNow": true,
+        "hasIsPerfectZone": false,
+        "boxShadow": "rgba(255, 224, 130, 0.72) 0px 0px 0px 8px, rgba(255, 143, 0, 0.45) 0px 8px 24px 0px",
+        "ponSubText": "いま",
+        "ponSubRects": 1,
+        "ponMainText": "ぽん！",
+        "ponMainRects": 1
+      },
+      {
+        "label": "desk_g3_inside_perfect",
+        "courseId": "desk",
+        "gimmickId": "desk_g3",
+        "expectedZone": [
+          0.6,
+          1
+        ],
+        "perfectStartRatio": 0.6,
+        "perfectEndRatio": 1,
+        "windowProgress": 0.8028654880364072,
+        "isPerfectZone": true,
+        "classList": [
+          "pon-btn",
+          "is-now"
+        ],
+        "hasIsNow": true,
+        "hasIsPerfectZone": false,
+        "boxShadow": "rgba(255, 224, 130, 0.72) 0px 0px 0px 8px, rgba(255, 143, 0, 0.45) 0px 8px 24px 0px",
+        "ponSubText": "いま",
+        "ponSubRects": 1,
+        "ponMainText": "ぽん！",
+        "ponMainRects": 1
+      },
+      {
+        "label": "bf_g1_inside_perfect",
+        "courseId": "breakfast",
+        "gimmickId": "bf_g1",
+        "expectedZone": [
+          0.38,
+          0.63
+        ],
+        "perfectStartRatio": 0.38,
+        "perfectEndRatio": 0.63,
+        "windowProgress": 0.6381710611034336,
+        "isPerfectZone": false,
+        "classList": [
+          "pon-btn",
+          "is-now"
+        ],
+        "hasIsNow": true,
+        "hasIsPerfectZone": false,
+        "boxShadow": "rgba(255, 224, 130, 0.72) 0px 0px 0px 8px, rgba(255, 143, 0, 0.45) 0px 8px 24px 0px",
+        "ponSubText": "いま",
+        "ponSubRects": 1,
+        "ponMainText": "ぽん！",
+        "ponMainRects": 1
+      },
+      {
+        "label": "bf_g1_after_perfect_upper_bound",
+        "courseId": "breakfast",
+        "gimmickId": "bf_g1",
+        "expectedZone": [
+          0.38,
+          0.63
+        ],
+        "perfectStartRatio": 0.38,
+        "perfectEndRatio": 0.63,
+        "windowProgress": 0.7500000000000001,
+        "isPerfectZone": false,
+        "classList": [
+          "pon-btn",
+          "is-now"
+        ],
+        "hasIsNow": true,
+        "hasIsPerfectZone": false,
+        "boxShadow": "rgba(255, 224, 130, 0.72) 0px 0px 0px 8px, rgba(255, 143, 0, 0.45) 0px 8px 24px 0px",
+        "ponSubText": "いま",
+        "ponSubRects": 1,
+        "ponMainText": "ぽん！",
+        "ponMainRects": 1
+      },
+      {
+        "label": "bath_g3_before_perfect",
+        "courseId": "bath",
+        "gimmickId": "bath_g3",
+        "expectedZone": [
+          0.68,
+          1
+        ],
+        "perfectStartRatio": 0.68,
+        "perfectEndRatio": 1,
+        "windowProgress": 0.6772619651615084,
+        "isPerfectZone": false,
+        "classList": [
+          "pon-btn",
+          "is-now"
+        ],
+        "hasIsNow": true,
+        "hasIsPerfectZone": false,
+        "boxShadow": "rgba(255, 224, 130, 0.72) 0px 0px 0px 8px, rgba(255, 143, 0, 0.45) 0px 8px 24px 0px",
+        "ponSubText": "いま",
+        "ponSubRects": 1,
+        "ponMainText": "ぽん！",
+        "ponMainRects": 1
+      },
+      {
+        "label": "bath_g3_inside_perfect",
+        "courseId": "bath",
+        "gimmickId": "bath_g3",
+        "expectedZone": [
+          0.68,
+          1
+        ],
+        "perfectStartRatio": 0.68,
+        "perfectEndRatio": 1,
+        "windowProgress": 0.7999999999999999,
+        "isPerfectZone": true,
+        "classList": [
+          "pon-btn",
+          "is-now"
+        ],
+        "hasIsNow": true,
+        "hasIsPerfectZone": false,
+        "boxShadow": "rgba(255, 224, 130, 0.72) 0px 0px 0px 8px, rgba(255, 143, 0, 0.45) 0px 8px 24px 0px",
+        "ponSubText": "いま",
+        "ponSubRects": 1,
+        "ponMainText": "ぽん！",
+        "ponMainRects": 1
+      }
+    ]
+  },
+  "lateEdgeTapProbe": {
+    "segIndex": 1,
+    "segT": 1,
+    "activeGimmickAtPress": null,
+    "judgmentAtLateEdge": null
+  },
+  "portraitCourseNameTruncation": {
+    "desk": {
+      "text": "べんきょうづくえ",
+      "scrollWidth": 90,
+      "clientWidth": 90,
+      "truncated": false
+    },
+    "breakfast": {
+      "text": "あさごはん テーブル",
+      "scrollWidth": 110,
+      "clientWidth": 110,
+      "truncated": false
+    },
+    "bath": {
+      "text": "おふろば",
+      "scrollWidth": 66,
+      "clientWidth": 66,
+      "truncated": false
+    }
+  },
+  "localStorageFallbackInBrowser": {
+    "pageErrors": [],
+    "mutedToggledInMemory": true,
+    "enteredPlayOk": true
+  }
+}

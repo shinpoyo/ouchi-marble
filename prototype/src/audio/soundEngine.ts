@@ -1,0 +1,438 @@
+import type { GimmickSoundKind, SurfaceType } from '../types';
+
+/**
+ * Web Audio API による完全手続き合成サウンドエンジン（外部音声ファイルなし）
+ * 仕様書 6.2 準拠
+ */
+export class SoundEngine {
+  private ctx: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
+  private rollFilter: BiquadFilterNode | null = null;
+  private rollGain: GainNode | null = null;
+  private rollStarted = false;
+  private muted = false;
+  private ceramicChimeAcc = 0;
+  private silentPrimed = false;
+  private lifecycleBound = false;
+
+  constructor() {
+    this.bindLifecycleListeners();
+  }
+
+  public isMuted(): boolean {
+    return this.muted;
+  }
+
+  public setMuted(muted: boolean): void {
+    this.muted = muted;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(
+        muted ? 0 : 0.9,
+        this.ctx.currentTime,
+        0.015
+      );
+    }
+    if (muted) {
+      this.stopRolling();
+    }
+  }
+
+  public unlock(): void {
+    if (typeof window === 'undefined') return;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return;
+
+    try {
+      if (!this.ctx) {
+        this.ctx = new AudioCtx();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = this.muted ? 0 : 0.9;
+        this.masterGain.connect(this.ctx.destination);
+        this.initRollLoop();
+      }
+      const state = this.ctx.state as AudioContextState | 'interrupted';
+      if (state === 'suspended' || state === 'interrupted') {
+        void this.ctx.resume().catch(() => {
+          // ignore resume rejection before user gesture
+        });
+      }
+      if (!this.silentPrimed || state !== 'running') {
+        this.playSilentSample();
+      }
+    } catch {
+      // AudioContext非対応環境では無音のまま安全継続
+    }
+  }
+
+  /**
+   * iOS Safari 向け: ユーザー操作イベント内で同期的に無音1サンプルを再生してオーディオを解除
+   */
+  private playSilentSample(): void {
+    if (!this.ctx) return;
+    try {
+      const sampleRate = Math.min(Math.max(this.ctx.sampleRate || 22050, 8000), 48000);
+      const buf = this.ctx.createBuffer(1, 1, sampleRate);
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(this.ctx.destination);
+      src.start(0);
+      if (this.ctx.state === 'running') {
+        this.silentPrimed = true;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  public resumeIfPossible(): void {
+    if (!this.ctx) return;
+    try {
+      const state = this.ctx.state as AudioContextState | 'interrupted';
+      if (state === 'suspended' || state === 'interrupted') {
+        void this.ctx.resume().catch(() => {
+          // ignore
+        });
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  public onBackground(): void {
+    this.stopRolling(true);
+  }
+
+  public onForeground(): void {
+    this.resumeIfPossible();
+  }
+
+  private handleGestureUnlock = (): void => {
+    this.unlock();
+    if (this.ctx && this.ctx.state === 'running' && this.silentPrimed) {
+      this.unbindGestureUnlock();
+    }
+  };
+
+  private handleVisibilityChange = (): void => {
+    if (typeof document === 'undefined') return;
+    if (document.hidden) {
+      this.onBackground();
+    } else {
+      this.onForeground();
+    }
+  };
+
+  private handlePageShow = (): void => {
+    this.onForeground();
+  };
+
+  private bindLifecycleListeners(): void {
+    if (typeof window === 'undefined' || this.lifecycleBound) return;
+    this.lifecycleBound = true;
+    window.addEventListener('touchstart', this.handleGestureUnlock, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener('touchend', this.handleGestureUnlock, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener('pointerdown', this.handleGestureUnlock, {
+      capture: true,
+      passive: true,
+    });
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this.handleVisibilityChange);
+    }
+    window.addEventListener('pageshow', this.handlePageShow);
+  }
+
+  private unbindGestureUnlock(): void {
+    if (typeof window === 'undefined') return;
+    window.removeEventListener('touchstart', this.handleGestureUnlock, {
+      capture: true,
+    });
+    window.removeEventListener('touchend', this.handleGestureUnlock, {
+      capture: true,
+    });
+    window.removeEventListener('pointerdown', this.handleGestureUnlock, {
+      capture: true,
+    });
+  }
+
+  public dispose(): void {
+    this.stopRolling(true);
+    if (typeof window !== 'undefined' && this.lifecycleBound) {
+      this.unbindGestureUnlock();
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+      }
+      window.removeEventListener('pageshow', this.handlePageShow);
+      this.lifecycleBound = false;
+    }
+  }
+
+  private initRollLoop(): void {
+    if (!this.ctx || !this.masterGain || this.rollStarted) return;
+    try {
+      const sampleRate = this.ctx.sampleRate;
+      const len = sampleRate * 2;
+      const buf = this.ctx.createBuffer(1, len, sampleRate);
+      const data = buf.getChannelData(0);
+      // 簡易ピンクノイズ生成
+      let b0 = 0;
+      let b1 = 0;
+      let b2 = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + white * 0.029;
+        b1 = 0.985 * b1 + white * 0.032;
+        b2 = 0.95 * b2 + white * 0.048;
+        data[i] = (b0 + b1 + b2 + white * 0.08) * 1.4;
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+
+      this.rollFilter = this.ctx.createBiquadFilter();
+      this.rollFilter.type = 'lowpass';
+      this.rollFilter.frequency.value = 300;
+
+      this.rollGain = this.ctx.createGain();
+      this.rollGain.gain.value = 0;
+
+      src.connect(this.rollFilter);
+      this.rollFilter.connect(this.rollGain);
+      this.rollGain.connect(this.masterGain);
+      src.start();
+      this.rollStarted = true;
+    } catch {
+      // ignore
+    }
+  }
+
+  public updateRolling(surface: SurfaceType, speed: number, dt: number): void {
+    if (!this.ctx || !this.rollFilter || !this.rollGain || this.muted) {
+      return;
+    }
+    if (this.ctx.state !== 'running') return;
+
+    const now = this.ctx.currentTime;
+    const speedFactor = Math.min(1.4, Math.max(0, speed / 2.2));
+    if (surface === 'air' || speedFactor < 0.05) {
+      this.rollGain.gain.setTargetAtTime(0, now, 0.04);
+      return;
+    }
+
+    switch (surface) {
+      case 'wood':
+        this.rollFilter.type = 'lowpass';
+        this.rollFilter.frequency.setTargetAtTime(220 + speedFactor * 140, now, 0.05);
+        this.rollFilter.Q.value = 1.0;
+        this.rollGain.gain.setTargetAtTime(0.06 * speedFactor, now, 0.04);
+        break;
+      case 'paper':
+        this.rollFilter.type = 'lowpass';
+        this.rollFilter.frequency.setTargetAtTime(520, now, 0.05);
+        this.rollFilter.Q.value = 0.8;
+        this.rollGain.gain.setTargetAtTime(0.04 * speedFactor, now, 0.04);
+        break;
+      case 'ceramic':
+        this.rollFilter.type = 'bandpass';
+        this.rollFilter.frequency.setTargetAtTime(980, now, 0.05);
+        this.rollFilter.Q.value = 4.0;
+        this.rollGain.gain.setTargetAtTime(0.05 * speedFactor, now, 0.04);
+        this.stepChimeGrain(dt, 1480);
+        break;
+      case 'metal':
+        this.rollFilter.type = 'bandpass';
+        this.rollFilter.frequency.setTargetAtTime(1600, now, 0.05);
+        this.rollFilter.Q.value = 6.0;
+        this.rollGain.gain.setTargetAtTime(0.05 * speedFactor, now, 0.04);
+        this.stepChimeGrain(dt, 2100);
+        break;
+      case 'soap':
+        this.rollFilter.type = 'highpass';
+        this.rollFilter.frequency.setTargetAtTime(1400, now, 0.05);
+        this.rollFilter.Q.value = 1.0;
+        this.rollGain.gain.setTargetAtTime(0.045 * speedFactor, now, 0.04);
+        break;
+      case 'water':
+        this.rollFilter.type = 'bandpass';
+        this.rollFilter.frequency.setTargetAtTime(
+          650 + Math.sin(now * 9) * 140,
+          now,
+          0.05
+        );
+        this.rollFilter.Q.value = 1.6;
+        this.rollGain.gain.setTargetAtTime(0.06 * speedFactor, now, 0.04);
+        break;
+    }
+  }
+
+  private stepChimeGrain(dt: number, freq: number): void {
+    this.ceramicChimeAcc += dt;
+    if (this.ceramicChimeAcc >= 0.12) {
+      this.ceramicChimeAcc -= 0.12;
+      this.playTone('sine', freq + Math.random() * 140, freq, 0.03, 0.018);
+    }
+  }
+
+  public stopRolling(immediate = false): void {
+    if (!this.ctx || !this.rollGain) return;
+    const now = this.ctx.currentTime;
+    if (immediate) {
+      this.rollGain.gain.cancelScheduledValues(now);
+      this.rollGain.gain.setValueAtTime(0, now);
+    } else {
+      this.rollGain.gain.setTargetAtTime(0, now, 0.03);
+    }
+  }
+
+  public playStartIntro(): void {
+    this.playTone('sine', 523.25, 523.25, 0.09, 0.15, 0);
+    this.playTone('sine', 783.99, 783.99, 0.18, 0.18, 0.11);
+  }
+
+  public playGimmickWarning(): void {
+    this.playTone('sine', 659.25, 659.25, 0.06, 0.14);
+  }
+
+  public playGimmickSuccess(kind: GimmickSoundKind, isPerfect: boolean): void {
+    switch (kind) {
+      case 'spring':
+        this.playTone('square', 320, 680, 0.09, 0.11, 0);
+        this.playTone('sine', 523.25, 783.99, 0.14, 0.22, 0.04);
+        break;
+      case 'bounce':
+        this.playTone('triangle', 190, 560, 0.18, 0.22, 0);
+        this.playTone('sine', 880, 880, 0.12, 0.18, 0.08);
+        break;
+      case 'water':
+        this.playNoiseBurst(900, 0.11, 0.14, 0);
+        this.playTone('sine', 520, 860, 0.14, 0.16, 0.03);
+        break;
+      case 'duck':
+        this.playNoiseBurst(900, 0.1, 0.1, 0);
+        this.playTone('sawtooth', 520, 440, 0.08, 0.11, 0.02);
+        this.playTone('sawtooth', 520, 440, 0.08, 0.11, 0.12);
+        break;
+    }
+
+    if (isPerfect) {
+      this.playTone('sine', 1046.5, 1046.5, 0.055, 0.16, 0.06);
+      this.playTone('sine', 1318.5, 1318.5, 0.055, 0.16, 0.115);
+      this.playTone('sine', 1567.98, 1567.98, 0.085, 0.16, 0.17);
+    }
+  }
+
+  public playEarlyTap(): void {
+    this.playTone('triangle', 280, 240, 0.04, 0.1);
+  }
+
+  public playGentleRetry(isBath: boolean): void {
+    if (isBath) {
+      this.playTone('sine', 380, 210, 0.16, 0.15, 0);
+      this.playNoiseBurst(700, 0.09, 0.09, 0.03);
+    } else {
+      this.playTone('sine', 340, 210, 0.15, 0.15, 0);
+    }
+  }
+
+  public playStarCollect(): void {
+    this.playTone('sine', 880, 880, 0.07, 0.18, 0);
+    this.playTone('sine', 1174.66, 1174.66, 0.09, 0.18, 0.07);
+  }
+
+  public playGoalFanfare(): void {
+    // 金属空き缶「カラン！コロン！」
+    this.playTone('sine', 740, 720, 0.22, 0.14, 0);
+    this.playTone('sine', 1180, 1140, 0.2, 0.11, 0);
+    this.playTone('sine', 1920, 1850, 0.18, 0.08, 0);
+    // 明るい5音ファンファーレ C5-E5-G5-C6-E6
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+    notes.forEach((freq, i) => {
+      this.playTone('sine', freq, freq, i === 4 ? 0.22 : 0.11, 0.2, 0.16 + i * 0.1);
+    });
+  }
+
+  public playUiClick(): void {
+    this.playTone('sine', 600, 760, 0.045, 0.12);
+  }
+
+  private playTone(
+    type: OscillatorType,
+    startFreq: number,
+    endFreq: number,
+    durationSec: number,
+    gainVal: number,
+    delaySec = 0
+  ): void {
+    if (!this.ctx || !this.masterGain || this.muted) return;
+    if (this.ctx.state !== 'running') return;
+    try {
+      const now = this.ctx.currentTime + delaySec;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(startFreq, now);
+      if (endFreq !== startFreq) {
+        osc.frequency.exponentialRampToValueAtTime(
+          Math.max(20, endFreq),
+          now + durationSec
+        );
+      }
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(gainVal, now + Math.min(0.008, durationSec * 0.2));
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + durationSec + 0.02);
+    } catch {
+      // ignore
+    }
+  }
+
+  private playNoiseBurst(
+    centerFreq: number,
+    durationSec: number,
+    gainVal: number,
+    delaySec = 0
+  ): void {
+    if (!this.ctx || !this.masterGain || this.muted) return;
+    if (this.ctx.state !== 'running') return;
+    try {
+      const len = Math.max(1, Math.floor(this.ctx.sampleRate * durationSec));
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        ch[i] = Math.random() * 2 - 1;
+      }
+      const now = this.ctx.currentTime + delaySec;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(centerFreq, now);
+      filter.Q.value = 1.8;
+
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(gainVal, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+      src.start(now);
+      src.stop(now + durationSec + 0.02);
+    } catch {
+      // ignore
+    }
+  }
+}

@@ -1,0 +1,1624 @@
+:root {
+  --cream-bg: rgba(255, 253, 245, 0.94);
+  --cream-solid: #fffdf5;
+  --border-gold: #fbc02d;
+  --text-main: #3e2723;
+  --cam-active: #29b6f6;
+  --cam-active-border: #0288d1;
+  --pon-wait-bg: #fff3c4;
+  --pon-wait-border: #ffb300;
+  --pon-wait-text: #5d4037;
+  --retry-border: #4fc3f7;
+  --retry-text: #0277bd;
+  --shadow-soft: 0 4px 14px rgba(62, 39, 35, 0.16);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #fff8eb;
+  color: var(--text-main);
+  font-family:
+    'Hiragino Maru Gothic ProN',
+    'BIZ UDPGothic',
+    'Yu Gothic UI',
+    'Meiryo',
+    rounded-mplus-1c,
+    sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#app {
+  position: relative;
+}
+
+#canvas-container {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+#canvas-container canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.tap-ripple-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 9;
+}
+
+.canvas-tap-ripple {
+  position: absolute;
+  width: 68px;
+  height: 68px;
+  margin-left: -34px;
+  margin-top: -34px;
+  border-radius: 50%;
+  border: 4px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 0 14px rgba(41, 182, 246, 0.35);
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: canvas-tap-ripple-out 0.36s ease-out forwards;
+}
+
+.canvas-tap-ripple.tone-perfect {
+  border-color: #ffca28;
+  background: rgba(255, 213, 79, 0.32);
+  box-shadow: 0 0 20px rgba(255, 143, 0, 0.55);
+}
+
+.canvas-tap-ripple.tone-nice {
+  border-color: #fff176;
+  background: rgba(255, 241, 118, 0.28);
+  box-shadow: 0 0 16px rgba(251, 192, 45, 0.45);
+}
+
+.canvas-tap-ripple.tone-early {
+  border-color: #ffcc80;
+  background: rgba(255, 224, 178, 0.24);
+  box-shadow: 0 0 12px rgba(255, 167, 38, 0.35);
+}
+
+@keyframes canvas-tap-ripple-out {
+  0% {
+    transform: scale(0.32);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+#ui-root {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(12px + var(--safe-top)) calc(12px + var(--safe-right))
+    calc(12px + var(--safe-bottom)) calc(12px + var(--safe-left));
+  pointer-events: none;
+}
+
+button {
+  font-family: inherit;
+  color: var(--text-main);
+  cursor: pointer;
+  pointer-events: auto;
+  border: 2px solid var(--border-gold);
+  background: var(--cream-bg);
+  transition: transform 0.08s ease, box-shadow 0.12s ease;
+  touch-action: none;
+}
+
+button:active {
+  transform: scale(0.92);
+}
+
+button:focus-visible {
+  outline: 3px solid #0288d1;
+  outline-offset: 2px;
+}
+
+/* =========================================================================
+   共通 HUD ボタン（最小 56x56px, マージン最小 12px）
+   ========================================================================= */
+.hud-btn {
+  min-width: 56px;
+  min-height: 56px;
+  padding: 4px 8px;
+  border-radius: 16px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  box-shadow: var(--shadow-soft);
+}
+
+.hud-btn .btn-svg {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hud-btn .btn-svg svg {
+  width: 100%;
+  height: 100%;
+}
+
+.hud-btn .btn-txt {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.hud-btn.icon-only svg {
+  width: 28px;
+  height: 28px;
+}
+
+.hud-btn.cam-btn {
+  background: #ffffff;
+  border-color: #e0c988;
+  color: var(--text-main);
+}
+
+.hud-btn.cam-btn.is-active {
+  background: var(--cam-active);
+  border-color: var(--cam-active-border);
+  color: #ffffff;
+}
+
+.hud-btn.smooth-btn {
+  min-width: 68px;
+  font-size: 13px;
+  padding: 6px 10px;
+}
+
+/* =========================================================================
+   タイトル画面
+   ========================================================================= */
+.screen-title {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 253, 245, 0.72) 0%,
+    rgba(255, 253, 245, 0.25) 48%,
+    rgba(255, 253, 245, 0.78) 100%
+  );
+  padding: calc(16px + var(--safe-top)) calc(20px + var(--safe-right))
+    calc(16px + var(--safe-bottom)) calc(20px + var(--safe-left));
+  gap: 12px;
+}
+
+.title-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title-logo-box {
+  background: var(--cream-bg);
+  border: 3px solid var(--border-gold);
+  border-radius: 22px;
+  padding: 10px 20px;
+  box-shadow: var(--shadow-soft);
+  pointer-events: auto;
+}
+
+.app-title {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 32px);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.03em;
+  color: var(--text-main);
+  word-break: keep-all;
+}
+
+.title-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.app-subtitle {
+  margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #6d4c41;
+}
+
+.course-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+  max-width: 960px;
+  margin: auto;
+  pointer-events: none;
+}
+
+.course-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 14px;
+  min-height: 170px;
+  border-radius: 24px;
+  border: 3px solid var(--card-accent, #fbc02d);
+  background: var(--cream-bg);
+  box-shadow: 0 8px 20px rgba(62, 39, 35, 0.16);
+}
+
+.course-card:hover {
+  transform: translateY(-2px);
+}
+
+.cleared-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: #ff5252;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.card-thumb {
+  width: 96px;
+  height: 70px;
+  border-radius: 16px;
+  background: var(--card-bg, #fff8e1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+
+.card-thumb svg {
+  width: 100%;
+  height: 100%;
+}
+
+.card-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.card-name {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.card-stars {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.icon-star {
+  width: 24px;
+  height: 24px;
+}
+
+.icon-crown {
+  width: 17px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.card-best-perfect {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #5d4037;
+  background: #fff8e1;
+  border: 1.5px solid #ffd54f;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.card-best-perfect.is-perfect-all {
+  background: linear-gradient(135deg, #fff8e1 0%, #ffe082 100%);
+  border-color: #ff8f00;
+  color: #bf360c;
+}
+
+.card-best-time {
+  font-size: 13px;
+  font-weight: 700;
+  color: #6d4c41;
+  background: #fff3c4;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.title-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.title-cam-selector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  background: var(--cream-bg);
+  border: 2px solid var(--border-gold);
+  border-radius: 20px;
+  padding: 8px 14px;
+  box-shadow: var(--shadow-soft);
+  pointer-events: auto;
+}
+
+.title-cam-label {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.title-cam-buttons {
+  display: flex;
+  gap: 12px;
+}
+
+.portrait-hint {
+  display: none;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 253, 245, 0.94);
+  border: 2px solid #81d4fa;
+  color: #0277bd;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* =========================================================================
+   プレイ中 HUD
+   ========================================================================= */
+.hud-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.hud-top-left,
+.hud-top-right,
+.hud-cam-group,
+.hud-util-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hud-course-chip {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: var(--cream-bg);
+  border: 2px solid var(--border-gold);
+  box-shadow: var(--shadow-soft);
+}
+
+.hud-course-name {
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.hud-stars {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.hud-stars .icon-star {
+  width: 20px;
+  height: 20px;
+}
+
+.hud-progress-wrap {
+  flex: 1 1 160px;
+  max-width: 340px;
+  min-width: 100px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-radius: 18px;
+  background: var(--cream-bg);
+  border: 2px solid var(--border-gold);
+  box-shadow: var(--shadow-soft);
+}
+
+.progress-track {
+  position: relative;
+  flex: 1;
+  height: 12px;
+  border-radius: 999px;
+  background: #efe5cf;
+}
+
+.progress-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4fc3f7, #29b6f6);
+}
+
+.progress-marker {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: #fffdf5;
+  border: 2.5px solid #ffb300;
+}
+
+.progress-marker.is-active {
+  background: #ffca28;
+  transform: translate(-50%, -50%) scale(1.35);
+}
+
+.progress-marker.is-done {
+  background: #66bb6a;
+  border-color: #2e7d32;
+}
+
+.progress-marble {
+  position: absolute;
+  top: 50%;
+  left: 0%;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 35% 35%, #ffffff, #29b6f6 65%, #0277bd);
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+}
+
+.progress-can {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+.progress-can svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* 一時バナー */
+.hud-banner {
+  align-self: center;
+  margin-top: 8px;
+  padding: 10px 24px;
+  border-radius: 999px;
+  font-size: clamp(20px, 2.8vw, 28px);
+  font-weight: 800;
+  background: var(--cream-bg);
+  border: 3px solid var(--border-gold);
+  box-shadow: 0 6px 18px rgba(62, 39, 35, 0.2);
+  animation: pop-in 0.16s ease-out;
+}
+
+.hud-banner.is-hidden {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.hud-banner.tone-perfect {
+  background: linear-gradient(135deg, #fff8e1, #ffe082);
+  border-color: #ff8f00;
+  color: #e65100;
+}
+
+.hud-banner.tone-nice {
+  background: #fffde7;
+  border-color: #fbc02d;
+  color: #5d4037;
+}
+
+.hud-banner.tone-early {
+  background: #fffdf5;
+  border-color: #ffb74d;
+  color: #6d4c41;
+}
+
+.hud-banner.tone-retry {
+  background: var(--cream-solid);
+  border-color: var(--retry-border);
+  color: var(--retry-text);
+}
+
+@keyframes pop-in {
+  0% {
+    transform: scale(0.76);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* 下部大型「ぽん！」ボタン */
+.hud-bottom {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding-bottom: 4px;
+}
+
+.pon-btn {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  border: 4px solid var(--pon-wait-border);
+  background: var(--pon-wait-bg);
+  color: var(--pon-wait-text);
+  font-size: 20px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.15;
+  padding: 6px;
+  box-shadow: 0 8px 20px rgba(62, 39, 35, 0.24);
+  overflow: visible;
+}
+
+.pon-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  line-height: 1.1;
+}
+
+.pon-line-sub {
+  font-size: 0.72em;
+  line-height: 1.05;
+}
+
+.pon-line-main {
+  font-size: 1.02em;
+  line-height: 1.05;
+}
+
+.pon-btn.is-now {
+  background: linear-gradient(180deg, #ffca28 0%, #ff8f00 100%);
+  border-color: #fff8e1;
+  color: #3e2723;
+  box-shadow:
+    0 0 0 8px rgba(255, 224, 130, 0.72),
+    0 8px 24px rgba(255, 143, 0, 0.45);
+  animation: pon-pulse 0.45s ease-in-out infinite alternate;
+}
+
+.pon-btn.is-recharging {
+  transform: scale(0.86);
+  background: #ece7da;
+  border-color: #bcaaa4;
+  color: #795548;
+  font-size: 15px;
+}
+
+.pon-ripple {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 4px solid #ffd54f;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pon-btn.is-tapped .pon-ripple {
+  animation: pon-ripple-out 0.3s ease-out;
+}
+
+@keyframes pon-pulse {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.09);
+  }
+}
+
+@keyframes pon-ripple-out {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+/* =========================================================================
+   ゴール（はなまる）画面
+   ========================================================================= */
+.screen-goal {
+  align-items: center;
+  justify-content: center;
+  background: rgba(62, 39, 35, 0.24);
+}
+
+.goal-card {
+  width: min(560px, 94vw);
+  background: var(--cream-bg);
+  border: 4px solid var(--border-gold);
+  border-radius: 28px;
+  padding: 20px 22px;
+  box-shadow: 0 14px 36px rgba(62, 39, 35, 0.28);
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.goal-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.goal-hanamaru {
+  width: 108px;
+  height: 108px;
+  flex-shrink: 0;
+}
+
+.hanamaru-svg {
+  width: 100%;
+  height: 100%;
+  animation: hanamaru-stamp 0.42s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+}
+
+@keyframes hanamaru-stamp {
+  0% {
+    transform: scale(1.8) rotate(-14deg);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+.goal-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.goal-title {
+  font-size: clamp(24px, 3.6vw, 32px);
+  font-weight: 900;
+  color: #e53935;
+}
+
+.goal-new-best-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fff8e1 0%, #ffd54f 100%);
+  border: 2px solid #ff8f00;
+  color: #bf360c;
+  font-size: 15px;
+  font-weight: 900;
+  box-shadow: 0 3px 10px rgba(255, 143, 0, 0.3);
+  animation: pop-in 0.3s ease-out;
+}
+
+.goal-course-name {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.goal-stars {
+  display: flex;
+  gap: 6px;
+}
+
+.goal-stars .icon-star {
+  width: 34px;
+  height: 34px;
+}
+
+.goal-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.stat-pill {
+  background: #fff3c4;
+  border: 2px solid #ffd54f;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.stat-pill.is-improved {
+  background: linear-gradient(135deg, #fff8e1 0%, #ffe082 100%);
+  border-color: #ff8f00;
+  color: #bf360c;
+}
+
+.goal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.goal-sub-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.goal-btn {
+  min-height: 56px;
+  min-width: 56px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  font-size: 16px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: var(--shadow-soft);
+}
+
+.goal-btn .btn-svg {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+}
+
+.goal-btn.is-primary {
+  width: 100%;
+  min-height: 60px;
+  background: linear-gradient(180deg, #4fc3f7 0%, #29b6f6 100%);
+  border-color: #0288d1;
+  color: #ffffff;
+  font-size: 19px;
+}
+
+.goal-btn.is-next {
+  background: linear-gradient(180deg, #ffe082 0%, #ffca28 100%);
+  border-color: #f57f17;
+}
+
+/* =========================================================================
+   リプレイ画面
+   ========================================================================= */
+.replay-badge {
+  min-height: 56px;
+  padding: 0 16px;
+  border-radius: 16px;
+  background: #29b6f6;
+  border: 2px solid #0288d1;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  box-shadow: var(--shadow-soft);
+  white-space: nowrap;
+}
+
+.replay-bottom {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 6px;
+}
+
+.replay-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.replay-bottom .goal-btn,
+.replay-bottom .goal-btn.is-primary {
+  width: auto;
+  flex: 0 0 auto;
+  min-width: 152px;
+  max-width: 240px;
+  min-height: 56px;
+  padding: 10px 22px;
+  font-size: 17px;
+  white-space: nowrap;
+}
+
+/* =========================================================================
+   スマホ横（高さ 500px 以下・844x390 / 小型 iPhone SE 横 667x375 対応）
+   両手親指ドック: 左下=4視点, 右下=ぽん！, 上部スリム1行で中央3D視界を大きく開放
+   ========================================================================= */
+@media (max-height: 500px) and (orientation: landscape) {
+  .screen {
+    padding: calc(6px + var(--safe-top))
+      max(10px, calc(6px + var(--safe-right)))
+      max(6px, var(--safe-bottom))
+      max(10px, calc(6px + var(--safe-left)));
+  }
+
+  /* プレイ画面上部: スリム1行 */
+  .screen-play .hud-top {
+    align-items: center;
+    gap: 10px;
+  }
+
+  .screen-play .hud-top-left {
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .hud-course-chip {
+    min-height: 52px;
+    padding: 3px 9px;
+    gap: 1px;
+    border-radius: 14px;
+  }
+
+  .hud-course-name {
+    font-size: 12px;
+  }
+
+  .hud-stars .icon-star {
+    width: 16px;
+    height: 16px;
+  }
+
+  .screen-play .hud-progress-wrap {
+    flex: 1 1 110px;
+    max-width: 320px;
+    min-width: 84px;
+    height: 46px;
+    padding: 0 10px;
+    border-radius: 14px;
+  }
+
+  .screen-play .hud-util-group {
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .hud-btn.smooth-btn {
+    min-width: 64px;
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+
+  /* プレイ画面下部: 両手親指ドック */
+  .screen-play .hud-bottom {
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    padding-bottom: 2px;
+  }
+
+  .screen-play .hud-bottom .hud-cam-group {
+    gap: 12px;
+  }
+
+  .pon-btn {
+    width: 80px;
+    height: 80px;
+    font-size: 17px;
+  }
+
+  .hud-banner {
+    margin-top: 4px;
+    margin-bottom: auto;
+    padding: 5px 16px;
+    font-size: 17px;
+  }
+
+  /* タイトル画面（375px高でもスクロール不要） */
+  .screen-title {
+    padding: calc(6px + var(--safe-top))
+      max(12px, calc(8px + var(--safe-right)))
+      max(6px, var(--safe-bottom))
+      max(12px, calc(8px + var(--safe-left)));
+    gap: 6px;
+  }
+
+  .title-logo-box {
+    padding: 5px 14px;
+    border-width: 2.5px;
+    border-radius: 16px;
+  }
+
+  .app-title {
+    font-size: 18px;
+    line-height: 1.2;
+  }
+
+  .app-subtitle {
+    margin-top: 2px;
+    font-size: 12px;
+  }
+
+  .course-cards {
+    gap: 12px;
+  }
+
+  .course-card {
+    min-height: 108px;
+    padding: 8px 8px;
+    gap: 4px;
+    border-radius: 18px;
+  }
+
+  .cleared-badge {
+    top: 6px;
+    right: 6px;
+    font-size: 11px;
+    padding: 2px 7px;
+  }
+
+  .card-thumb {
+    width: 54px;
+    height: 38px;
+    padding: 4px;
+    border-radius: 12px;
+  }
+
+  .card-body {
+    gap: 3px;
+  }
+
+  .card-name {
+    font-size: 14px;
+  }
+
+  .card-meta {
+    gap: 4px;
+  }
+
+  .card-best-perfect,
+  .card-best-time {
+    font-size: 11px;
+    padding: 1px 6px;
+  }
+
+  .card-stars .icon-star {
+    width: 17px;
+    height: 17px;
+  }
+
+  .title-cam-selector {
+    padding: 5px 12px;
+    gap: 10px;
+    border-radius: 16px;
+  }
+
+  .title-cam-label {
+    font-size: 13px;
+  }
+
+  /* ゴール画面（375px高・ベスト更新バッジ込みでもスクロール不要） */
+  .goal-card {
+    width: min(600px, calc(100vw - 24px - var(--safe-left) - var(--safe-right)));
+    padding: 10px 14px;
+    gap: 8px;
+    border-radius: 22px;
+    border-width: 3px;
+  }
+
+  .goal-top {
+    gap: 12px;
+  }
+
+  .goal-hanamaru {
+    width: 64px;
+    height: 64px;
+  }
+
+  .goal-heading {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+  }
+
+  .goal-title {
+    font-size: 20px;
+    line-height: 1.15;
+  }
+
+  .goal-new-best-badge {
+    font-size: 12px;
+    padding: 2px 9px;
+  }
+
+  .goal-course-name {
+    font-size: 15px;
+  }
+
+  .goal-stars .icon-star {
+    width: 22px;
+    height: 22px;
+  }
+
+  .goal-stats {
+    gap: 6px;
+  }
+
+  .stat-pill {
+    font-size: 13px;
+    padding: 3px 10px;
+  }
+
+  .goal-actions {
+    gap: 12px;
+  }
+
+  .goal-sub-actions {
+    gap: 12px;
+  }
+
+  .goal-btn {
+    min-height: 56px;
+    padding: 6px 10px;
+    font-size: 15px;
+    border-radius: 14px;
+  }
+
+  .goal-btn.is-primary {
+    min-height: 56px;
+    font-size: 17px;
+  }
+
+  /* リプレイ画面: 上部スリム1行＋下部左右（左=4視点, 右=操作2ボタン） */
+  .screen-replay .hud-top {
+    align-items: center;
+    gap: 10px;
+  }
+
+  .screen-replay .replay-top-right {
+    display: none;
+  }
+
+  .screen-replay .replay-badge {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 14px;
+    border-radius: 14px;
+  }
+
+  .screen-replay .hud-progress-wrap {
+    max-width: none;
+    height: 44px;
+    border-radius: 14px;
+  }
+
+  .screen-replay .replay-bottom {
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    padding-bottom: 2px;
+  }
+
+  .screen-replay .replay-actions {
+    gap: 12px;
+  }
+
+  .screen-replay .replay-bottom .goal-btn,
+  .screen-replay .replay-bottom .goal-btn.is-primary {
+    min-width: 82px;
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+}
+
+/* 超小型スマホ横（iPhone SE 横 667x375 等）の微調整 */
+@media (max-height: 500px) and (max-width: 720px) and (orientation: landscape) {
+  .pon-btn {
+    width: 76px;
+    height: 76px;
+    font-size: 16px;
+  }
+
+  .screen-replay .replay-bottom .goal-btn,
+  .screen-replay .replay-bottom .goal-btn.is-primary {
+    min-width: 74px;
+    padding: 8px 12px;
+    font-size: 13.5px;
+  }
+}
+
+/* =========================================================================
+   スマホ縦（390x844 / 小型 iPhone SE 縦 375x667 対応）
+   片手親指ゾーン: 上部スリム2段, 下部に ぽん！(88-90px)＋4視点横1列
+   ========================================================================= */
+@media (max-width: 820px) and (orientation: portrait),
+  (max-width: 640px) and (min-height: 501px) {
+  .screen {
+    padding: calc(8px + var(--safe-top)) calc(8px + var(--safe-right))
+      calc(10px + var(--safe-bottom)) calc(8px + var(--safe-left));
+  }
+
+  .portrait-hint {
+    display: block;
+    font-size: 13px;
+    padding: 4px 12px;
+  }
+
+  /* タイトル画面 */
+  .screen-title {
+    padding: calc(10px + var(--safe-top)) calc(10px + var(--safe-right))
+      calc(10px + var(--safe-bottom)) calc(10px + var(--safe-left));
+    gap: 8px;
+  }
+
+  .title-logo-box {
+    padding: 8px 14px;
+    border-radius: 18px;
+  }
+
+  .app-title {
+    font-size: 19px;
+  }
+
+  .app-subtitle {
+    margin-top: 2px;
+    font-size: 13px;
+  }
+
+  .course-cards {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .course-card {
+    flex-direction: row;
+    justify-content: flex-start;
+    min-height: 82px;
+    padding: 8px 12px;
+    gap: 12px;
+    border-radius: 20px;
+  }
+
+  .cleared-badge {
+    top: 8px;
+    right: 8px;
+    font-size: 11px;
+    padding: 2px 8px;
+  }
+
+  .card-thumb {
+    width: 64px;
+    height: 48px;
+    flex-shrink: 0;
+  }
+
+  .card-body {
+    align-items: flex-start;
+    gap: 4px;
+    flex: 1;
+  }
+
+  .card-name {
+    font-size: 16px;
+    text-align: left;
+  }
+
+  .card-meta {
+    justify-content: flex-start;
+    gap: 5px;
+  }
+
+  .card-stars .icon-star {
+    width: 20px;
+    height: 20px;
+  }
+
+  .card-best-perfect,
+  .card-best-time {
+    font-size: 12px;
+    padding: 1px 7px;
+  }
+
+  .title-cam-selector {
+    width: 100%;
+    padding: 8px 10px;
+    gap: 8px;
+    border-radius: 18px;
+  }
+
+  .title-cam-label {
+    font-size: 14px;
+  }
+
+  .title-cam-buttons {
+    width: 100%;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  /* プレイ画面上部: 2段スリム構成 */
+  .screen-play .hud-top {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .screen-play .hud-top-left {
+    order: 1;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .screen-play .hud-course-chip {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 52px;
+    padding: 4px 7px;
+    gap: 2px;
+    border-radius: 14px;
+  }
+
+  .screen-play .hud-course-name {
+    font-size: 12px;
+    letter-spacing: -0.02em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .screen-play .hud-stars .icon-star {
+    width: 17px;
+    height: 17px;
+  }
+
+  .screen-play .hud-util-group {
+    order: 2;
+    flex-shrink: 0;
+    gap: 12px;
+  }
+
+  .screen-play .hud-btn.smooth-btn {
+    min-width: 62px;
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+
+  .screen-play .hud-progress-wrap {
+    order: 3;
+    flex: 1 0 100%;
+    max-width: none;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 14px;
+  }
+
+  .screen-play .progress-track {
+    height: 10px;
+  }
+
+  .screen-play .progress-marble {
+    width: 16px;
+    height: 16px;
+  }
+
+  .screen-play .progress-can {
+    width: 22px;
+    height: 22px;
+  }
+
+  .hud-banner {
+    margin-top: 8px;
+    margin-bottom: auto;
+    padding: 8px 18px;
+    font-size: 20px;
+  }
+
+  /* プレイ画面下部: 片手親指ゾーン（ぽん！ + 4視点ボタン横1列） */
+  .screen-play .hud-bottom {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 18px;
+    padding-bottom: 2px;
+  }
+
+  .screen-play .pon-btn {
+    order: 1;
+    width: 90px;
+    height: 90px;
+    font-size: 19px;
+  }
+
+  .screen-play .hud-bottom .hud-cam-group {
+    order: 2;
+    width: 100%;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .screen-play .hud-bottom .hud-cam-group .cam-btn,
+  .screen-replay .replay-bottom .hud-cam-group .cam-btn {
+    flex: 0 1 68px;
+    min-width: 56px;
+    min-height: 56px;
+    padding: 4px 6px;
+  }
+
+  /* ゴール画面 */
+  .goal-card {
+    width: min(560px, calc(100vw - 16px - var(--safe-left) - var(--safe-right)));
+    padding: 14px 16px;
+    gap: 10px;
+    border-radius: 24px;
+  }
+
+  .goal-top {
+    flex-direction: column;
+    text-align: center;
+    gap: 8px;
+  }
+
+  .goal-hanamaru {
+    width: 76px;
+    height: 76px;
+  }
+
+  .goal-heading {
+    align-items: center;
+    gap: 4px;
+  }
+
+  .goal-title {
+    font-size: 22px;
+  }
+
+  .goal-new-best-badge {
+    align-self: center;
+    font-size: 13px;
+    padding: 3px 10px;
+  }
+
+  .goal-course-name {
+    font-size: 16px;
+  }
+
+  .goal-stars {
+    justify-content: center;
+  }
+
+  .goal-stars .icon-star {
+    width: 28px;
+    height: 28px;
+  }
+
+  .goal-stats {
+    gap: 8px;
+  }
+
+  .stat-pill {
+    font-size: 14px;
+    padding: 4px 11px;
+  }
+
+  .goal-actions {
+    gap: 12px;
+  }
+
+  .goal-sub-actions {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  /* リプレイ画面: 上部スリム1行＋下部片手親指ゾーン */
+  .screen-replay .hud-top {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .screen-replay .replay-top-right {
+    display: none;
+  }
+
+  .screen-replay .replay-badge {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 13px;
+    border-radius: 14px;
+  }
+
+  .screen-replay .hud-progress-wrap {
+    flex: 1 1 auto;
+    max-width: none;
+    height: 44px;
+    padding: 0 10px;
+    border-radius: 14px;
+  }
+
+  .screen-replay .replay-bottom {
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 2px;
+  }
+
+  .screen-replay .replay-actions {
+    order: 1;
+    width: 100%;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .screen-replay .replay-bottom .hud-cam-group {
+    order: 2;
+    width: 100%;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .screen-replay .replay-bottom .goal-btn,
+  .screen-replay .replay-bottom .goal-btn.is-primary {
+    min-width: 112px;
+    padding: 10px 16px;
+    font-size: 15px;
+  }
+}
+
+/* 超小型スマホ縦（iPhone SE 縦 375x667 等）の微調整 */
+@media (max-width: 385px) and (orientation: portrait) {
+  .app-title {
+    font-size: 18px;
+  }
+
+  .screen-play .hud-course-name {
+    font-size: 11.5px;
+  }
+
+  .screen-replay .replay-bottom .goal-btn,
+  .screen-replay .replay-bottom .goal-btn.is-primary {
+    min-width: 100px;
+    padding: 10px 14px;
+    font-size: 14.5px;
+  }
+}
+
+@media (max-width: 820px) and (max-height: 700px) and (orientation: portrait) {
+  .title-logo-box {
+    padding: 6px 12px;
+  }
+
+  .course-card {
+    min-height: 74px;
+    padding: 7px 10px;
+  }
+
+  .screen-play .pon-btn {
+    width: 88px;
+    height: 88px;
+    font-size: 18px;
+  }
+
+  .goal-card {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+
+  .goal-hanamaru {
+    width: 64px;
+    height: 64px;
+  }
+
+  .goal-title {
+    font-size: 20px;
+  }
+
+  .goal-stars .icon-star {
+    width: 24px;
+    height: 24px;
+  }
+
+  .goal-btn.is-primary {
+    min-height: 56px;
+    font-size: 17px;
+  }
+}

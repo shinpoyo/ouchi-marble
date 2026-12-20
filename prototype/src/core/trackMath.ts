@@ -1,0 +1,290 @@
+import type {
+  BalanceConfig,
+  CourseDef,
+  GimmickDef,
+  MutableVec3,
+  SegmentDef,
+  Vec3,
+} from '../types';
+
+const DEG2RAD = Math.PI / 180;
+
+export function clamp(v: number, min: number, max: number): number {
+  return v < min ? min : v > max ? max : v;
+}
+
+export function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+export function dist3(a: Vec3, b: Vec3): number {
+  const dx = a[0] - b[0];
+  const dy = a[1] - b[1];
+  const dz = a[2] - b[2];
+  return Math.hypot(dx, dy, dz);
+}
+
+export function normalize3(v: Vec3): MutableVec3 {
+  const len = Math.hypot(v[0], v[1], v[2]);
+  if (len < 1e-6) return [1, 0, 0];
+  return [v[0] / len, v[1] / len, v[2] / len];
+}
+
+export function evaluateSegment(
+  seg: SegmentDef,
+  rawT: number,
+  jumpLiftScale = 1.0
+): MutableVec3 {
+  const t = clamp(rawT, 0, 1);
+  switch (seg.kind) {
+    case 'line':
+      return [
+        lerp(seg.from[0], seg.to[0], t),
+        lerp(seg.from[1], seg.to[1], t),
+        lerp(seg.from[2], seg.to[2], t),
+      ];
+    case 'arcXZ': {
+      const theta = lerp(seg.angleStartDeg, seg.angleEndDeg, t) * DEG2RAD;
+      return [
+        seg.center[0] + seg.radius * Math.cos(theta),
+        lerp(seg.yStart, seg.yEnd, t),
+        seg.center[1] + seg.radius * Math.sin(theta),
+      ];
+    }
+    case 'arcXY': {
+      const theta = lerp(seg.angleStartDeg, seg.angleEndDeg, t) * DEG2RAD;
+      return [
+        seg.center[0] + seg.radius * Math.cos(theta),
+        seg.center[1] + seg.radius * Math.sin(theta),
+        seg.z,
+      ];
+    }
+    case 'jump': {
+      const lift = seg.jumpLift * jumpLiftScale;
+      return [
+        lerp(seg.from[0], seg.to[0], t),
+        lerp(seg.from[1], seg.to[1], t) + 4 * lift * t * (1 - t),
+        lerp(seg.from[2], seg.to[2], t),
+      ];
+    }
+    case 'ferry': {
+      return [
+        lerp(seg.from[0], seg.to[0], t),
+        lerp(seg.from[1], seg.to[1], t) +
+          Math.sin(t * Math.PI * seg.bobFreq) * seg.bobAmp,
+        lerp(seg.from[2], seg.to[2], t),
+      ];
+    }
+  }
+}
+
+export function evaluateSegmentTangent(
+  seg: SegmentDef,
+  rawT: number,
+  jumpLiftScale = 1.0
+): MutableVec3 {
+  const t = clamp(rawT, 0, 1);
+  const eps = 0.002;
+  const t0 = clamp(t - eps, 0, 1);
+  const t1 = clamp(t + eps, 0, 1);
+  const p0 = evaluateSegment(seg, t0, jumpLiftScale);
+  const p1 = evaluateSegment(seg, t1, jumpLiftScale);
+  const dx = p1[0] - p0[0];
+  const dy = p1[1] - p0[1];
+  const dz = p1[2] - p0[2];
+  const len = Math.hypot(dx, dy, dz);
+  if (len < 1e-6) {
+    return [1, 0, 0];
+  }
+  return [dx / len, dy / len, dz / len];
+}
+
+export function evaluateHorizontalTangent(
+  seg: SegmentDef,
+  rawT: number,
+  fallback: Vec3 = [1, 0, 0]
+): MutableVec3 {
+  const tan = evaluateSegmentTangent(seg, rawT);
+  const hLen = Math.hypot(tan[0], tan[2]);
+  if (hLen < 1e-4) {
+    const fLen = Math.hypot(fallback[0], fallback[2]);
+    if (fLen < 1e-4) return [1, 0, 0];
+    return [fallback[0] / fLen, 0, fallback[2] / fLen];
+  }
+  return [tan[0] / hLen, 0, tan[2] / hLen];
+}
+
+export function getSegmentLength(seg: SegmentDef): number {
+  switch (seg.kind) {
+    case 'line':
+      return dist3(seg.from, seg.to);
+    case 'arcXZ': {
+      const dTheta = Math.abs(seg.angleEndDeg - seg.angleStartDeg) * DEG2RAD;
+      return Math.hypot(seg.radius * dTheta, seg.yEnd - seg.yStart);
+    }
+    case 'arcXY': {
+      const dTheta = Math.abs(seg.angleEndDeg - seg.angleStartDeg) * DEG2RAD;
+      return seg.radius * dTheta;
+    }
+    case 'jump':
+    case 'ferry': {
+      const steps = 24;
+      let total = 0;
+      let prev = evaluateSegment(seg, 0);
+      for (let i = 1; i <= steps; i++) {
+        const cur = evaluateSegment(seg, i / steps);
+        total += dist3(prev, cur);
+        prev = cur;
+      }
+      return Math.max(total, 0.01);
+    }
+  }
+}
+
+export function getSegmentBaseSpeed(seg: SegmentDef): number {
+  switch (seg.kind) {
+    case 'line':
+    case 'arcXZ':
+    case 'arcXY':
+      return seg.speed;
+    case 'jump':
+    case 'ferry':
+      return getSegmentLength(seg) / Math.max(seg.durationSec, 0.05);
+  }
+}
+
+export function evaluateMissArc(
+  from: Vec3,
+  to: Vec3,
+  lift: number,
+  rawT: number
+): MutableVec3 {
+  const t = clamp(rawT, 0, 1);
+  return [
+    lerp(from[0], to[0], t),
+    lerp(from[1], to[1], t) + 4 * lift * t * (1 - t),
+    lerp(from[2], to[2], t),
+  ];
+}
+
+/**
+ * 減速ランプ（decelDurationSec）を考慮して、ギミック判定区間 [triggerStartT, triggerEndT] の
+ * 実猶予時間（秒）を計算する。
+ */
+export function computeGimmickWindowSec(
+  course: CourseDef,
+  gimmick: GimmickDef,
+  config: Pick<BalanceConfig, 'decelDurationSec' | 'courseApproachScale'>
+): number {
+  const seg = course.segments[gimmick.segIndex];
+  const segLen = getSegmentLength(seg);
+  const baseSpeed = getSegmentBaseSpeed(seg);
+  const scale = config.courseApproachScale[course.id] ?? 1.0;
+  const targetSpeed = gimmick.approachSpeed * scale;
+  const windowDist = (gimmick.triggerEndT - gimmick.triggerStartT) * segLen;
+
+  const decelSec = Math.max(0, config.decelDurationSec);
+  const avgDecelSpeed = (baseSpeed + targetSpeed) * 0.5;
+  const decelDist = avgDecelSpeed * decelSec;
+
+  if (windowDist <= decelDist && decelSec > 0) {
+    // 減速完了前に窓が終わるケースを厳密解で算出
+    const a = (targetSpeed - baseSpeed) / decelSec;
+    if (Math.abs(a) < 1e-6) {
+      return windowDist / Math.max(baseSpeed, 0.01);
+    }
+    const disc = baseSpeed * baseSpeed + 2 * a * windowDist;
+    return (-baseSpeed + Math.sqrt(Math.max(0, disc))) / a;
+  }
+
+  const remainingDist = Math.max(0, windowDist - decelDist);
+  return decelSec + remainingDist / Math.max(targetSpeed, 0.01);
+}
+
+/**
+ * チェックポイント復帰位置 (checkpointSegIndex, checkpointT) から
+ * 判定開始点 (segIndex, triggerStartT) までの助走時間（秒）を算出する。
+ */
+export function computeCheckpointRunupSec(
+  course: CourseDef,
+  gimmick: GimmickDef
+): number {
+  if (gimmick.checkpointSegIndex !== gimmick.segIndex) {
+    return 1.0;
+  }
+  const seg = course.segments[gimmick.segIndex];
+  const segLen = getSegmentLength(seg);
+  const baseSpeed = getSegmentBaseSpeed(seg);
+  const runupT = Math.max(0, gimmick.triggerStartT - gimmick.checkpointT);
+  return (runupT * segLen) / Math.max(baseSpeed, 0.01);
+}
+
+export function getCourseTotalLength(course: CourseDef): number {
+  let sum = 0;
+  for (const seg of course.segments) {
+    sum += getSegmentLength(seg);
+  }
+  return Math.max(sum, 0.01);
+}
+
+export function computeCourseProgressRatio(
+  course: CourseDef,
+  segIndex: number,
+  segT: number
+): number {
+  const total = getCourseTotalLength(course);
+  let acc = 0;
+  for (let i = 0; i < course.segments.length; i++) {
+    const len = getSegmentLength(course.segments[i]);
+    if (i < segIndex) {
+      acc += len;
+    } else if (i === segIndex) {
+      acc += len * clamp(segT, 0, 1);
+      break;
+    }
+  }
+  return clamp(acc / total, 0, 1);
+}
+
+export function getGimmickMarkerRatios(course: CourseDef): number[] {
+  return course.gimmicks.map((g) =>
+    computeCourseProgressRatio(course, g.segIndex, g.triggerEndT)
+  );
+}
+
+/**
+ * 現在位置からセグメントを跨いで lookAheadDist 分先の軌道座標をサンプリングする。
+ * めせんカメラのスムーズな前方注視に使用する。
+ */
+export function sampleLookAhead(
+  course: CourseDef,
+  segIndex: number,
+  segT: number,
+  lookAheadDist: number
+): MutableVec3 {
+  let idx = clamp(segIndex, 0, course.segments.length - 1);
+  let t = clamp(segT, 0, 1);
+  let rem = Math.max(0, lookAheadDist);
+
+  while (idx < course.segments.length) {
+    const seg = course.segments[idx];
+    const len = Math.max(getSegmentLength(seg), 0.01);
+    const remainSegDist = (1 - t) * len;
+    if (rem <= remainSegDist) {
+      const targetT = clamp(t + rem / len, 0, 1);
+      return evaluateSegment(seg, targetT);
+    }
+    rem -= remainSegDist;
+    idx += 1;
+    t = 0;
+  }
+
+  const lastSeg = course.segments[course.segments.length - 1];
+  const endPos = evaluateSegment(lastSeg, 1);
+  const endTan = evaluateSegmentTangent(lastSeg, 1);
+  return [
+    endPos[0] + endTan[0] * rem,
+    endPos[1] + endTan[1] * rem,
+    endPos[2] + endTan[2] * rem,
+  ];
+}
