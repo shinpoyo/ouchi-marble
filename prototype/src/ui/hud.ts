@@ -6,7 +6,6 @@ import {
   getBackIconSvg,
   getCameraIconSvg,
   getCourseIconSvg,
-  getCrownSvg,
   getGoalCanIconSvg,
   getHanamaruSvg,
   getMarbleCountIconSvg,
@@ -70,14 +69,9 @@ function bindInstantTap(el: HTMLElement, handler: () => void): void {
   });
 }
 
-export interface HudOptions {
-  onPonTap?: () => void;
-}
-
 export class HudController {
   private root: HTMLElement;
   private engine: GameEngine;
-  private onPonTap: () => void;
   private currentScreen: ScreenId | null = null;
   private currentCourseForMarkers: CourseId | null = null;
 
@@ -88,11 +82,9 @@ export class HudController {
   private playBottomBar: HTMLElement | null = null;
   private playProgressMarble: HTMLElement | null = null;
   private playProgressFill: HTMLElement | null = null;
-  private playMarkerEls: HTMLElement[] = [];
+  private playMarkerEls: { el: HTMLElement; ratio: number }[] = [];
   private playStarsEl: HTMLElement | null = null;
   private playBannerEl: HTMLElement | null = null;
-  private playPonBtn: HTMLButtonElement | null = null;
-  private playPonLabel: HTMLElement | null = null;
   private playSmoothBtn: HTMLButtonElement | null = null;
   private playMuteBtn: HTMLButtonElement | null = null;
   private playCamBtns = new Map<CameraMode, HTMLButtonElement>();
@@ -107,10 +99,9 @@ export class HudController {
   private replayProgressMarble: HTMLElement | null = null;
   private replayCamBtns = new Map<CameraMode, HTMLButtonElement>();
 
-  constructor(root: HTMLElement, engine: GameEngine, options: HudOptions = {}) {
+  constructor(root: HTMLElement, engine: GameEngine) {
     this.root = root;
     this.engine = engine;
-    this.onPonTap = options.onPonTap ?? (() => this.engine.pressPon());
     if (typeof window !== 'undefined') {
       window.addEventListener('resize', this.handleViewportChange);
       window.addEventListener('orientationchange', this.handleViewportChange);
@@ -279,30 +270,13 @@ export class HudController {
       card.style.setProperty('--card-accent', course.accentColor);
       card.style.setProperty('--card-bg', course.cardBg);
 
-      const starsHtml = [0, 1, 2]
-        .map((i) => getStarSvg(i < rec.bestStars))
-        .join('');
-      const badgeHtml = rec.cleared
-        ? `<span class="cleared-badge" data-testid="cleared-badge-${id}">${UI_STRINGS.title_cleared_badge}</span>`
-        : '';
-      const perfectHtml =
-        rec.cleared || rec.bestPerfect > 0
-          ? `<span class="card-best-perfect ${rec.bestPerfect >= 3 ? 'is-perfect-all' : ''}" data-testid="card-perfect-${id}">${rec.bestPerfect >= 3 ? getCrownSvg() : ''}<span>${formatTemplate(UI_STRINGS.title_best_perfect, { n: rec.bestPerfect })}</span></span>`
-          : '';
-      const timeHtml =
-        rec.bestTimeSec !== null
-          ? `<span class="card-best-time">${formatTemplate(UI_STRINGS.title_best_time, { sec: rec.bestTimeSec.toFixed(1) })}</span>`
-          : '';
-
       card.innerHTML = `
-        ${badgeHtml}
+        ${rec.cleared ? `<span class="cleared-badge">${UI_STRINGS.title_cleared_badge}</span>` : ''}
         <div class="card-thumb">${getCourseIconSvg(id)}</div>
         <div class="card-body">
           <div class="card-name">${course.name}</div>
           <div class="card-meta">
-            <span class="card-stars" data-testid="card-stars-${id}">${starsHtml}</span>
-            ${perfectHtml}
-            ${timeHtml}
+            <span class="card-highlight">${course.highlight}</span>
           </div>
         </div>
       `;
@@ -459,7 +433,7 @@ export class HudController {
     track.appendChild(fill);
     this.playProgressFill = fill;
 
-    // しかけ3点の丸印
+    // ジャンプとしかけの位置
     this.playMarkerEls = [];
     const markerRatios = getGimmickMarkerRatios(course);
     markerRatios.forEach((ratio, idx) => {
@@ -468,7 +442,7 @@ export class HudController {
       m.dataset.testid = `progress-marker-${idx}`;
       m.style.left = `${Math.round(ratio * 100)}%`;
       track.appendChild(m);
-      this.playMarkerEls.push(m);
+      this.playMarkerEls.push({ el: m, ratio });
     });
 
     // ビー玉アイコン
@@ -538,26 +512,9 @@ export class HudController {
     wrap.appendChild(bannerEl);
     this.playBannerEl = bannerEl;
 
-    // 下部: 大型「ぽん！」アクションボタン（スマホ時は視点4ボタンも親指ドックへ移動）
     const bottomBar = document.createElement('div');
     bottomBar.className = 'hud-bottom';
     this.playBottomBar = bottomBar;
-
-    const ponBtn = document.createElement('button');
-    ponBtn.type = 'button';
-    ponBtn.className = 'pon-btn';
-    ponBtn.dataset.testid = 'btn-pon';
-    ponBtn.setAttribute('aria-label', UI_STRINGS.aria_pon_button);
-    ponBtn.innerHTML = `<span class="pon-ripple"></span><span class="pon-label">${UI_STRINGS.btn_pon_wait}</span>`;
-    bindInstantTap(ponBtn, () => {
-      ponBtn.classList.remove('is-tapped');
-      void ponBtn.offsetWidth;
-      ponBtn.classList.add('is-tapped');
-      this.onPonTap();
-    });
-    bottomBar.appendChild(ponBtn);
-    this.playPonBtn = ponBtn;
-    this.playPonLabel = ponBtn.querySelector('.pon-label');
 
     wrap.appendChild(bottomBar);
     this.root.appendChild(wrap);
@@ -570,13 +527,8 @@ export class HudController {
     if (this.playProgressMarble) this.playProgressMarble.style.left = pct;
 
     // しかけマーカーの進行状態
-    const course = COURSES[snap.courseId];
-    this.playMarkerEls.forEach((el, idx) => {
-      const g = course.gimmicks[idx];
-      const active = snap.activeGimmick?.id === g.id;
-      const done = snap.metrics.perfectCount + snap.metrics.niceCount > idx;
-      el.classList.toggle('is-active', active);
-      el.classList.toggle('is-done', done);
+    this.playMarkerEls.forEach(({ el, ratio }) => {
+      el.classList.toggle('is-done', snap.progressRatio >= ratio);
     });
 
     // スター表示
@@ -623,28 +575,6 @@ export class HudController {
       }
     }
 
-    // ぽん！ボタンの状態（待機 / いま ぽん！ / ばね戻りリチャージ中）
-    // ※ぴったんこ帯の判別は3D収縮リングへ視線誘導するため、ボタン側の2段階外光強調は行わない
-    if (this.playPonBtn && this.playPonLabel) {
-      const isRecharging = snap.earlyRechargeRemainingSec > 0;
-      const isNow = snap.activeGimmick !== null && !isRecharging;
-
-      this.playPonBtn.classList.toggle('is-now', isNow);
-      this.playPonBtn.classList.toggle('is-recharging', isRecharging);
-
-      const nextState = isRecharging ? 'recharge' : isNow ? 'now' : 'wait';
-      if (this.playPonLabel.dataset.ponState !== nextState) {
-        this.playPonLabel.dataset.ponState = nextState;
-        if (nextState === 'now') {
-          const [sub, main] = UI_STRINGS.btn_pon_now.split(' ');
-          this.playPonLabel.innerHTML = `<span class="pon-line-sub">${sub}</span><span class="pon-line-main">${main}</span>`;
-        } else if (nextState === 'recharge') {
-          this.playPonLabel.textContent = UI_STRINGS.btn_pon_recharge;
-        } else {
-          this.playPonLabel.textContent = UI_STRINGS.btn_pon_wait;
-        }
-      }
-    }
   }
 
   // =========================================================================
@@ -662,30 +592,17 @@ export class HudController {
     const starsHtml = [0, 1, 2]
       .map((i) => getStarSvg(i < m.starsCollected))
       .join('');
-    const failText =
-      m.failCount === 0
-        ? UI_STRINGS.goal_nomiss
-        : formatTemplate(UI_STRINGS.goal_fails, { n: m.failCount });
-    const bestUpdate = snap.lastGoalBestUpdate;
-    const newBestHtml = bestUpdate?.anyBestUpdated
-      ? `<div class="goal-new-best-badge" data-testid="goal-new-best">${getCrownSvg()}<span>${UI_STRINGS.goal_new_best}</span></div>`
-      : '';
-
     card.innerHTML = `
       <div class="goal-top">
         <div class="goal-hanamaru" data-testid="goal-hanamaru">${getHanamaruSvg()}</div>
         <div class="goal-heading">
           <div class="goal-title">${UI_STRINGS.goal_title}</div>
-          ${newBestHtml}
           <div class="goal-course-name">${getCourseName(snap.courseId)}</div>
           <div class="goal-stars" data-testid="goal-stars">${starsHtml}</div>
         </div>
       </div>
       <div class="goal-stats">
-        <span class="stat-pill ${bestUpdate?.timeImproved ? 'is-improved' : ''}" data-testid="goal-time">${formatTemplate(UI_STRINGS.goal_time, { sec: m.cleanRunTimeSec.toFixed(1) })}</span>
-        <span class="stat-pill ${bestUpdate?.perfectImproved ? 'is-improved' : ''}" data-testid="goal-perfect">${formatTemplate(UI_STRINGS.goal_perfect, { n: m.perfectCount })}</span>
-        <span class="stat-pill ${bestUpdate?.scoreImproved ? 'is-improved' : ''}" data-testid="goal-score">${formatTemplate(UI_STRINGS.goal_score, { score: m.score })}</span>
-        <span class="stat-pill" data-testid="goal-fails">${failText}</span>
+        <span class="stat-pill" data-testid="goal-time">${formatTemplate(UI_STRINGS.goal_time, { sec: m.cleanRunTimeSec.toFixed(1) })}</span>
       </div>
     `;
 

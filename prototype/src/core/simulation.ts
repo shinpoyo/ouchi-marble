@@ -1,6 +1,5 @@
 import { cloneBalanceConfig, DEFAULT_BALANCE_CONFIG } from '../balanceConfig';
 import type {
-  ActiveGimmickInfo,
   BalanceConfig,
   CameraLogEntry,
   CameraMode,
@@ -8,11 +7,8 @@ import type {
   CourseDef,
   CourseId,
   ExtraMarblePose,
-  FailureEvent,
-  FailReason,
   GamePhase,
   GimmickDef,
-  JudgmentEvent,
   MarbleCount,
   MutableVec3,
   MutableVec4,
@@ -22,14 +18,12 @@ import type {
   SurfaceType,
   Vec3,
 } from '../types';
-import { UI_STRINGS } from '../ui/strings';
 import { getCourse } from './courses';
 import { isRapierReady } from './physicsRuntime';
 import { PHYSICS_GRAVITY, PhysicsCourseWorld } from './physicsWorld';
 import {
   clamp,
   computeBallisticVelocity,
-  computeCheckpointRunupSec,
   computeCourseProgressRatio,
   computeSegmentFrame,
   dist3,
@@ -44,22 +38,7 @@ import {
 export type SimEvent =
   | { type: 'intro_start'; courseId: CourseId }
   | { type: 'run_start'; courseId: CourseId }
-  | { type: 'gimmick_enter'; gimmick: GimmickDef; pos: MutableVec3 }
-  | {
-      type: 'gimmick_success';
-      gimmick: GimmickDef;
-      judgment: 'perfect' | 'nice';
-      pos: MutableVec3;
-    }
-  | { type: 'early_tap'; rechargeBlocked: boolean; pos: MutableVec3 }
-  | {
-      type: 'gimmick_miss';
-      gimmick: GimmickDef;
-      reason: FailReason;
-      pos: MutableVec3;
-    }
-  | { type: 'miss_landed'; gimmick: GimmickDef; pos: MutableVec3 }
-  | { type: 'checkpoint_respawn'; gimmick: GimmickDef; pos: MutableVec3 }
+  | { type: 'gimmick_triggered'; gimmick: GimmickDef; pos: MutableVec3 }
   | { type: 'star_collected'; star: StarDef; starIndex: number }
   | { type: 'collision'; impact: CollisionImpactEvent }
   | { type: 'goal_reached'; pos: MutableVec3 }
@@ -72,13 +51,6 @@ const STUCK_SPEED_THRESHOLD = 0.12;
 const STUCK_RECOVERY_SEC = 2.0;
 const OUT_OF_BOUNDS_Y = -1.5;
 const CAN_SETTLE_DURATION_SEC = 0.38;
-
-interface CheckpointSnapshot {
-  replayLength: number;
-  cleanRunTimeSec: number;
-  collectedStars: boolean[];
-  gimmickAnim: Record<string, number>;
-}
 
 function nlerpQuat(a: MutableVec4, b: MutableVec4, alpha: number): MutableVec4 {
   let bx = b[0];
@@ -132,17 +104,9 @@ export class MarbleSimulation {
   public elapsedSec = 0;
   public cleanRunTimeSec = 0;
 
-  // ギミック進行管理
-  private activeGimmickEnteredId: string | null = null;
-  private gimmickDecelElapsed = 0;
-  private gimmickSucceededIds = new Set<string>();
-  private gimmickSucceededPerfectIds = new Set<string>();
+  private triggered = new Set<string>();
   private gimmickAnimProgress: Record<string, number> = {};
   private gimmickAnimActive = new Set<string>();
-
-  // 成功後のアプローチ抜け用（物理速度制御で発射端へ送り出す）
-  private exitDurationSec = 0.12;
-  private exitElapsedSec = 0;
 
   // ジャンプ・可動ギミック・空き缶ゴール状態
   private jumpElapsedSec = 0;
@@ -156,33 +120,10 @@ export class MarbleSimulation {
   private wheelDurationSec = 2.6;
   private canEntered = false;
   private canSettleElapsedSec = 0;
-
-  // 失敗落下用（本物の物理落下＋受け皿バウンド）
-  private missGimmick: GimmickDef | null = null;
   private stuckElapsedSec = 0;
-
-  // 次セグメント用の速度・ジャンプ補正
-  private nextSegTimeScale = 1.0;
-  private nextSegJumpLiftScale = 1.0;
-  private curSegTimeScale = 1.0;
-  private curSegJumpLiftScale = 1.0;
-  private perfectBoostActive = false;
-
-  // 早押しリチャージ（単発救済＋連続早押し延長）
-  public earlyRechargeRemainingSec = 0;
-  private earlyTapStreak = 0;
-  private lastEarlyTapElapsedSec: number | null = null;
-  private rechargeBlockedDuringWindow = false;
 
   // スター・メトリクス
   public collectedStars: boolean[] = [];
-  public perfectCount = 0;
-  public niceCount = 0;
-  public earlyTapCount = 0;
-  public rechargeBlockedCount = 0;
-  public failures: FailureEvent[] = [];
-  public lastJudgment: JudgmentEvent | null = null;
-  public lastFailure: FailureEvent | null = null;
   public cameraSwitchCount = 0;
   public cameraLog: CameraLogEntry[] = [];
 
@@ -193,7 +134,6 @@ export class MarbleSimulation {
   public replayPlayTime = 0;
   public replayDuration = 0;
   private replayLastFrameIndex = 0;
-  private checkpointSnapshots: Record<string, CheckpointSnapshot> = {};
 
   // イベントキュー
   private pendingEvents: SimEvent[] = [];
@@ -266,18 +206,13 @@ export class MarbleSimulation {
     this.elapsedSec = 0;
     this.cleanRunTimeSec = 0;
 
-    this.activeGimmickEnteredId = null;
-    this.gimmickDecelElapsed = 0;
-    this.gimmickSucceededIds.clear();
-    this.gimmickSucceededPerfectIds.clear();
+    this.triggered.clear();
     this.gimmickAnimProgress = {};
     this.gimmickAnimActive.clear();
     for (const g of this.course.gimmicks) {
       this.gimmickAnimProgress[g.id] = 0;
     }
 
-    this.exitDurationSec = 0.12;
-    this.exitElapsedSec = 0;
     this.jumpElapsedSec = 0;
     this.jumpExpectedDurationSec = 1.0;
     this.extraJumpPending = [];
@@ -285,28 +220,9 @@ export class MarbleSimulation {
     this.wheelElapsedSec = 0;
     this.canEntered = false;
     this.canSettleElapsedSec = 0;
-    this.missGimmick = null;
     this.stuckElapsedSec = 0;
 
-    this.nextSegTimeScale = 1.0;
-    this.nextSegJumpLiftScale = 1.0;
-    this.curSegTimeScale = 1.0;
-    this.curSegJumpLiftScale = 1.0;
-    this.perfectBoostActive = false;
-
-    this.earlyRechargeRemainingSec = 0;
-    this.earlyTapStreak = 0;
-    this.lastEarlyTapElapsedSec = null;
-    this.rechargeBlockedDuringWindow = false;
-
     this.collectedStars = this.course.stars.map(() => false);
-    this.perfectCount = 0;
-    this.niceCount = 0;
-    this.earlyTapCount = 0;
-    this.rechargeBlockedCount = 0;
-    this.failures = [];
-    this.lastJudgment = null;
-    this.lastFailure = null;
     this.cameraSwitchCount = 0;
     this.cameraLog = [];
 
@@ -316,7 +232,6 @@ export class MarbleSimulation {
     this.replayPlayTime = 0;
     this.replayDuration = 0;
     this.replayLastFrameIndex = 0;
-    this.checkpointSnapshots = {};
     this.pendingEvents = [];
 
     this.marbleSpeed = 0;
@@ -389,51 +304,6 @@ export class MarbleSimulation {
     return { ...this.gimmickAnimProgress };
   }
 
-  public getPerfectZoneForGimmick(gimmickId: string): readonly [number, number] {
-    const custom = this.config.gimmickPerfectZones?.[gimmickId];
-    if (custom) {
-      const start = clamp(custom[0], 0, 1);
-      const end = clamp(Math.max(start, custom[1]), 0, 1);
-      return [start, end];
-    }
-    return [clamp(this.config.perfectThresholdRatio, 0, 1), 1.0];
-  }
-
-  /**
-   * 現在タイミング判定ウィンドウ内にあるギミック情報（未成功時のみ）
-   */
-  public getActiveGimmickInfo(): ActiveGimmickInfo | null {
-    if (this.phase !== 'running') return null;
-    const g = this.getGimmickForSegment(this.segIndex);
-    if (!g) return null;
-    if (this.gimmickSucceededIds.has(g.id)) return null;
-    if (this.segT < g.triggerStartT || this.segT > g.triggerEndT) return null;
-
-    const windowProgress = clamp(
-      (this.segT - g.triggerStartT) /
-        Math.max(g.triggerEndT - g.triggerStartT, 1e-4),
-      0,
-      1
-    );
-    const [perfectStartRatio, perfectEndRatio] = this.getPerfectZoneForGimmick(
-      g.id
-    );
-    const seg = this.course.segments[g.segIndex];
-    const triggerPos = evaluateSegment(seg, g.triggerEndT);
-    return {
-      id: g.id,
-      name: g.name,
-      segIndex: g.segIndex,
-      windowProgress,
-      perfectStartRatio,
-      perfectEndRatio,
-      isPerfectZone:
-        windowProgress >= perfectStartRatio &&
-        windowProgress <= perfectEndRatio,
-      triggerPos,
-    };
-  }
-
   public getProgressRatio(): number {
     if (this.phase === 'replay') {
       if (this.replayDuration <= 0) return 0;
@@ -443,202 +313,17 @@ export class MarbleSimulation {
     return computeCourseProgressRatio(this.course, this.segIndex, this.segT);
   }
 
-  public computeScore(): number {
-    const s = this.config.scoring;
-    const stars = this.collectedStars.filter(Boolean).length;
-    const isGoal =
-      this.phase === 'goal' ||
-      this.phase === 'goal_delay' ||
-      this.phase === 'replay';
-    const base =
-      stars * s.starPoints +
-      this.perfectCount * s.perfectPoints +
-      this.niceCount * s.nicePoints;
-    if (!isGoal) return base;
-    const noMiss = this.failures.length === 0 ? s.noMissBonus : 0;
-    return base + s.goalBonus + noMiss;
-  }
-
   public getMetrics(): RunMetrics {
     return {
       courseId: this.course.id,
-      score: this.computeScore(),
       starsCollected: this.collectedStars.filter(Boolean).length,
       totalStars: this.course.stars.length,
-      perfectCount: this.perfectCount,
-      niceCount: this.niceCount,
-      earlyTapCount: this.earlyTapCount,
-      rechargeBlockedCount: this.rechargeBlockedCount,
-      failCount: this.failures.length,
-      failures: this.failures.map((f) => ({ ...f })),
       elapsedSec: Math.round(this.elapsedSec * 1000) / 1000,
       cleanRunTimeSec: Math.round(this.cleanRunTimeSec * 1000) / 1000,
       cameraSwitchCount: this.cameraSwitchCount,
       cameraLog: this.cameraLog.map((c) => ({ ...c })),
       replayFrameCount: this.replayFrames.length,
     };
-  }
-
-  private recordEarlyTapAndComputeRecharge(): number {
-    const base = this.config.earlyTapRechargeSec;
-    if (base <= 0) return 0;
-
-    const streakWin = this.config.earlyTapStreakWindowSec;
-    const isConsecutive =
-      this.earlyRechargeRemainingSec > 0 ||
-      (this.lastEarlyTapElapsedSec !== null &&
-        streakWin > 0 &&
-        this.elapsedSec - this.lastEarlyTapElapsedSec <= streakWin);
-
-    this.earlyTapStreak = isConsecutive ? this.earlyTapStreak + 1 : 1;
-    this.lastEarlyTapElapsedSec = this.elapsedSec;
-
-    const extra =
-      Math.max(0, this.earlyTapStreak - 1) *
-      this.config.earlyTapStreakPenaltySec;
-    const maxCap = Math.max(base, this.config.earlyTapMaxRechargeSec);
-    return Math.min(base + extra, maxCap);
-  }
-
-  /**
-   * 主操作「ぽん！」入力
-   */
-  public pressPon(): JudgmentEvent | null {
-    if (this.phase !== 'running') {
-      return null;
-    }
-
-    // 同一セグメントのギミックがすでに成功済みなら追加タップは無害無視する
-    const segGimmick = this.getGimmickForSegment(this.segIndex);
-    if (segGimmick && this.gimmickSucceededIds.has(segGimmick.id)) {
-      return null;
-    }
-
-    const active = this.getActiveGimmickInfo();
-
-    // リチャージ中（連打対策が有効な場合）
-    if (this.earlyRechargeRemainingSec > 0) {
-      if (this.config.earlyTapExtendOnSpam) {
-        const nextRecharge = this.recordEarlyTapAndComputeRecharge();
-        this.earlyRechargeRemainingSec = Math.max(
-          this.earlyRechargeRemainingSec,
-          nextRecharge
-        );
-      }
-      this.rechargeBlockedCount += 1;
-      if (active) {
-        this.rechargeBlockedDuringWindow = true;
-      }
-      const ev: JudgmentEvent = {
-        type: 'recharge_blocked',
-        gimmickId: active?.id ?? null,
-        gimmickName: active?.name ?? null,
-        label: UI_STRINGS.msg_recharge,
-        timeSec: this.elapsedSec,
-        windowProgress: active?.windowProgress ?? null,
-      };
-      this.lastJudgment = ev;
-      this.pushEvent({
-        type: 'early_tap',
-        rechargeBlocked: true,
-        pos: [...this.marblePos],
-      });
-      return ev;
-    }
-
-    // 判定区間内タップ → 成功！
-    if (active) {
-      const gimmick = this.course.gimmicks.find((g) => g.id === active.id)!;
-      const isPerfect = active.isPerfectZone;
-      this.earlyTapStreak = 0;
-      this.lastEarlyTapElapsedSec = null;
-      this.gimmickSucceededIds.add(gimmick.id);
-      if (isPerfect) {
-        this.gimmickSucceededPerfectIds.add(gimmick.id);
-        this.perfectCount += 1;
-      } else {
-        this.niceCount += 1;
-      }
-
-      this.nextSegTimeScale = isPerfect
-        ? this.config.perfectNextSegTimeScale
-        : 1.0;
-      this.perfectBoostActive =
-        isPerfect && this.config.perfectBoostMultiplier > 1.0;
-      this.nextSegJumpLiftScale =
-        this.config.starRequiresPerfect && !isPerfect
-          ? this.config.niceLowJumpLiftScale
-          : 1.0;
-
-      // バターナイフはねばしは成功と同時に物理橋コライダーを有効化！
-      const nextSeg = this.course.segments[this.segIndex + 1];
-      if (nextSeg && nextSeg.visualStyle === 'butter_knife') {
-        this.physics?.setBridgeEnabled(true);
-      }
-
-      // しかけアニメーション開始
-      if (!gimmick.syncNextSeg) {
-        this.gimmickAnimProgress[gimmick.id] = 0.001;
-        this.gimmickAnimActive.add(gimmick.id);
-      }
-
-      const ev: JudgmentEvent = {
-        type: isPerfect ? 'perfect' : 'nice',
-        gimmickId: gimmick.id,
-        gimmickName: gimmick.name,
-        label: isPerfect ? UI_STRINGS.msg_perfect : UI_STRINGS.msg_nice,
-        timeSec: this.elapsedSec,
-        windowProgress: active.windowProgress,
-      };
-      this.lastJudgment = ev;
-      this.pushEvent({
-        type: 'gimmick_success',
-        gimmick,
-        judgment: isPerfect ? 'perfect' : 'nice',
-        pos: [...this.marblePos],
-      });
-
-      const exitDur = isPerfect
-        ? this.config.perfectExitDurationSec
-        : this.config.niceExitDurationSec;
-
-      if (exitDur !== null) {
-        const seg = this.course.segments[this.segIndex];
-        const segLen = Math.max(getSegmentLength(seg), 0.01);
-        const scale = this.config.courseApproachScale[this.course.id] ?? 1.0;
-        const targetSpeed = Math.max(gimmick.approachSpeed * scale, 0.1);
-        const naturalRemainSec = ((1.0 - this.segT) * segLen) / targetSpeed;
-        const clampedDur =
-          this.config.presetName === 'spec-baseline'
-            ? Math.max(exitDur, 0.03)
-            : Math.max(0.04, Math.min(exitDur, naturalRemainSec));
-        this.phase = 'gimmick_exit';
-        this.exitDurationSec = clampedDur;
-        this.exitElapsedSec = 0;
-      }
-      return ev;
-    }
-
-    // 判定区間外の早すぎタップ（非罰則・AC6準拠）
-    this.earlyTapCount += 1;
-    if (this.config.earlyTapRechargeSec > 0) {
-      this.earlyRechargeRemainingSec = this.recordEarlyTapAndComputeRecharge();
-    }
-    const ev: JudgmentEvent = {
-      type: 'early',
-      gimmickId: null,
-      gimmickName: null,
-      label: UI_STRINGS.msg_early,
-      timeSec: this.elapsedSec,
-      windowProgress: null,
-    };
-    this.lastJudgment = ev;
-    this.pushEvent({
-      type: 'early_tap',
-      rechargeBlocked: false,
-      pos: [...this.marblePos],
-    });
-    return ev;
   }
 
   /**
@@ -659,33 +344,14 @@ export class MarbleSimulation {
     this.elapsedSec += dt;
     this.updateGimmickAnimations(dt);
 
-    if (this.earlyRechargeRemainingSec > 0) {
-      this.earlyRechargeRemainingSec = Math.max(
-        0,
-        this.earlyRechargeRemainingSec - dt
-      );
-    }
-
     const prevPos: MutableVec3 = [...this.marblePos];
 
     switch (this.phase) {
       case 'intro':
         this.stepIntro(dt);
         break;
-      case 'cp_breath':
-        this.stepCpBreath(dt);
-        break;
       case 'running':
         this.stepRunning(dt);
-        break;
-      case 'gimmick_exit':
-        this.stepGimmickExit(dt);
-        break;
-      case 'miss_arc':
-        this.stepMissArc(dt);
-        break;
-      case 'retry_wait':
-        this.stepRetryWait(dt);
         break;
       case 'goal_delay':
         this.stepGoalDelay(dt);
@@ -702,7 +368,7 @@ export class MarbleSimulation {
     this.syncFromPhysics();
     for (const impact of impacts) {
       this.pushEvent({ type: 'collision', impact });
-      if (this.phase === 'running' || this.phase === 'gimmick_exit') {
+      if (this.phase === 'running') {
         this.replayPendingCollisions.push({
           surface: impact.surface,
           impactSpeed: impact.impactSpeed,
@@ -808,46 +474,6 @@ export class MarbleSimulation {
     }
   }
 
-  private stepCpBreath(dt: number): void {
-    this.phaseTimer += dt;
-    const seg = this.course.segments[this.segIndex];
-    const frame = computeSegmentFrame(seg, this.segT);
-    const dur = Math.max(this.config.shortRunupBreathSec, 0.05);
-
-    if (this.physics) {
-      const total = this.physics.getMarbleCount();
-      for (let i = 0; i < total; i++) {
-        const m = this.physics.getMarbleState(i);
-        if (m.grounded) {
-          this.physics.setMarbleLinearVelocity(i, [
-            m.linvel[0] * 0.82,
-            m.linvel[1],
-            m.linvel[2] * 0.82,
-          ]);
-        }
-      }
-    }
-    this.stepPhysicsWorld(dt);
-    this.marbleTangent = frame.tangent;
-
-    if (this.phaseTimer >= dur) {
-      this.phase = 'running';
-      this.phaseTimer = 0;
-      if (this.physics) {
-        const startSpeed =
-          seg.kind === 'line' || seg.kind === 'arcXZ' ? seg.speed * 0.8 : 1.6;
-        const total = this.physics.getMarbleCount();
-        for (let i = 0; i < total; i++) {
-          this.physics.applyMarbleVelocityWithRoll(i, [
-            frame.tangent[0] * startSpeed,
-            frame.tangent[1] * startSpeed,
-            frame.tangent[2] * startSpeed,
-          ]);
-        }
-      }
-    }
-  }
-
   private stepRunning(dt: number): void {
     this.cleanRunTimeSec += dt;
     const seg = this.course.segments[this.segIndex];
@@ -882,83 +508,24 @@ export class MarbleSimulation {
     const preProj = projectPointOntoSegment(seg, this.marblePos);
     this.segT = preProj.t;
 
-    // チェックポイント到達スナップショット記録
-    if (
-      gimmick &&
-      gimmick.checkpointSegIndex === this.segIndex &&
-      !this.checkpointSnapshots[gimmick.id] &&
-      this.segT >= gimmick.checkpointT
-    ) {
-      this.saveCheckpointSnapshot(gimmick.id);
+    // Fire the mechanism just before contact. The bridge needs time to unfold.
+    if (gimmick && this.segT >= gimmick.triggerT && !this.triggered.has(gimmick.id)) {
+      this.triggered.add(gimmick.id);
+      if (this.course.segments[this.segIndex + 1]?.visualStyle === 'butter_knife') {
+        this.physics?.setBridgeEnabled(true);
+      }
+      if (!gimmick.syncNextSeg) {
+        this.gimmickAnimProgress[gimmick.id] = 0.001;
+        this.gimmickAnimActive.add(gimmick.id);
+      }
+      this.pushEvent({ type: 'gimmick_triggered', gimmick, pos: [...this.marblePos] });
     }
 
-    // ギミック判定区間突入チェック
-    if (
-      gimmick &&
-      !this.gimmickSucceededIds.has(gimmick.id) &&
-      this.segT >= gimmick.triggerStartT &&
-      this.activeGimmickEnteredId !== gimmick.id
-    ) {
-      this.activeGimmickEnteredId = gimmick.id;
-      this.gimmickDecelElapsed = 0;
-      this.perfectBoostActive = false;
-      this.rechargeBlockedDuringWindow = false;
-      this.pushEvent({
-        type: 'gimmick_enter',
-        gimmick,
-        pos: [...this.marblePos],
-      });
-    }
-
-    // 物理速度ガイダンス（接地時のみ接線方向を穏やかに調整）
-    if (this.physics) {
+    if (this.physics && this.marbleGrounded) {
       const frame = computeSegmentFrame(seg, this.segT);
-      const boostScale = this.perfectBoostActive
-        ? Math.max(this.config.perfectBoostMultiplier, 0.1)
-        : 1.0;
-
-      let targetSpeed =
-        (seg.speed * boostScale) / Math.max(this.curSegTimeScale, 0.1);
-      let blendRate = 4.2;
-
-      const inGimmickWindow =
-        gimmick !== undefined &&
-        this.segT >= gimmick.triggerStartT &&
-        (!this.gimmickSucceededIds.has(gimmick.id) ||
-          this.config.niceExitDurationSec === null);
-
-      if (inGimmickWindow && gimmick) {
-        this.gimmickDecelElapsed += dt;
-        const scale = this.config.courseApproachScale[this.course.id] ?? 1.0;
-        const approachSpeed = gimmick.approachSpeed * scale;
-        const decelRatio =
-          this.config.decelDurationSec > 0
-            ? clamp(
-                this.gimmickDecelElapsed / this.config.decelDurationSec,
-                0,
-                1
-              )
-            : 1;
-        targetSpeed = lerp(seg.speed, approachSpeed, decelRatio);
-        blendRate = 11.5;
-      }
-
-      if (this.marbleGrounded) {
-        const effectiveBlend = this.perfectBoostActive
-          ? Math.max(blendRate, 7.8)
-          : blendRate;
-        this.physics.applyTrackVelocityGuidance(
-          0,
-          frame.tangent,
-          targetSpeed,
-          effectiveBlend,
-          dt,
-          inGimmickWindow ? targetSpeed * 1.08 : targetSpeed * 1.45
-        );
-      }
-
-      this.guideExtraMarblesOnTrack(dt, targetSpeed);
+      this.physics.applyTrackVelocityGuidance(0, frame.tangent, seg.speed, 4.2, dt, seg.speed * 1.45);
     }
+    this.guideExtraMarblesOnTrack(dt, seg.speed);
 
     // Rapier 3D ステップ実行！
     this.stepPhysicsWorld(dt);
@@ -968,40 +535,9 @@ export class MarbleSimulation {
     this.segT = postProj.t;
 
     // 終端到達判定
-    const reachedEnd =
-      postProj.rawT >= 0.992 ||
-      (gimmick !== undefined &&
-        !this.gimmickSucceededIds.has(gimmick.id) &&
-        postProj.rawT >= gimmick.triggerEndT + 0.015);
-
-    if (reachedEnd) {
-      if (gimmick && !this.gimmickSucceededIds.has(gimmick.id)) {
-        this.triggerMiss(gimmick);
-        return;
-      }
+    if (postProj.rawT >= 0.992) {
       this.advanceToNextSegment();
       return;
-    }
-
-    // 連続する次トラック（line/arcXZ）へ物理的に滑らかに移ったか確認
-    const nextSeg = this.course.segments[this.segIndex + 1];
-    if (
-      !gimmick &&
-      nextSeg &&
-      (nextSeg.kind === 'line' || nextSeg.kind === 'arcXZ') &&
-      postProj.t > 0.9
-    ) {
-      const nextProj = projectPointOntoSegment(nextSeg, this.marblePos);
-      if (nextProj.rawT > 0.005 && nextProj.dist < postProj.dist + 0.08) {
-        this.segIndex += 1;
-        this.segT = nextProj.t;
-        this.activeGimmickEnteredId = null;
-        this.gimmickDecelElapsed = 0;
-        this.curSegTimeScale = this.nextSegTimeScale;
-        this.curSegJumpLiftScale = this.nextSegJumpLiftScale;
-        this.nextSegTimeScale = 1.0;
-        this.nextSegJumpLiftScale = 1.0;
-      }
     }
 
     // スタック・コース外落下安全ネット
@@ -1011,52 +547,6 @@ export class MarbleSimulation {
 
     this.checkStars();
     this.recordReplayFrame(false, dt);
-  }
-
-  private stepGimmickExit(dt: number): void {
-    this.cleanRunTimeSec += dt;
-    this.exitElapsedSec += dt;
-    const seg = this.course.segments[this.segIndex];
-    const endPos = evaluateSegment(seg, 1.0);
-    const remainTime = Math.max(0.02, this.exitDurationSec - this.exitElapsedSec);
-
-    if (this.physics) {
-      // 発射端へ向かう物理速度で剛体を送り込む（位置テレポートなし！）
-      const lead = this.physics.getMarbleState(0);
-      const dx = endPos[0] - lead.pos[0];
-      const dy = endPos[1] - lead.pos[1];
-      const dz = endPos[2] - lead.pos[2];
-      const distToEnd = Math.hypot(dx, dy, dz);
-
-      if (distToEnd > 0.03) {
-        const isBaseline = this.config.presetName === 'spec-baseline';
-        const maxExitSpeed = isBaseline
-          ? 12.0
-          : this.perfectBoostActive
-            ? 9.5
-            : 3.4;
-        const speed = clamp(distToEnd / remainTime, 1.4, maxExitSpeed);
-        const dir = normalize3([dx, dy, dz]);
-        this.physics.applyMarbleVelocityWithRoll(0, [
-          dir[0] * speed,
-          Math.max(dir[1] * speed, lead.linvel[1] * 0.5),
-          dir[2] * speed,
-        ]);
-      }
-      this.guideExtraMarblesOnTrack(dt, 2.5);
-    }
-
-    this.stepPhysicsWorld(dt);
-    const proj = projectPointOntoSegment(seg, this.marblePos);
-    this.segT = proj.t;
-    this.checkStars();
-    this.recordReplayFrame(false, dt);
-
-    const ratio = clamp(this.exitElapsedSec / this.exitDurationSec, 0, 1);
-    if (ratio >= 1.0 || proj.rawT >= 0.995) {
-      this.phase = 'running';
-      this.advanceToNextSegment();
-    }
   }
 
   /**
@@ -1138,10 +628,7 @@ export class MarbleSimulation {
         // 着地後に次トラック接線方向へ気持ちよく転がり繋ぐ
         if (this.physics && nextSeg && (nextSeg.kind === 'line' || nextSeg.kind === 'arcXZ')) {
           const nextFrame = computeSegmentFrame(nextSeg, 0.03);
-          const boost = this.perfectBoostActive
-            ? this.config.perfectBoostMultiplier
-            : 1.0;
-          const postSpeed = nextSeg.speed * boost;
+          const postSpeed = nextSeg.speed;
           this.physics.applyTrackVelocityGuidance(
             0,
             nextFrame.tangent,
@@ -1185,11 +672,8 @@ export class MarbleSimulation {
   private stepFerrySegment(dt: number): void {
     const seg = this.course.segments[this.segIndex];
     if (seg.kind !== 'ferry') return;
-    const boostScale = this.perfectBoostActive
-      ? Math.max(this.config.perfectBoostMultiplier, 0.1)
-      : 1.0;
     const effectiveDur = Math.max(
-      (this.ferryDurationSec * this.curSegTimeScale) / boostScale,
+      this.ferryDurationSec,
       0.35
     );
     this.ferryElapsedSec += dt;
@@ -1236,11 +720,8 @@ export class MarbleSimulation {
   private stepWaterwheelSegment(dt: number): void {
     const seg = this.course.segments[this.segIndex];
     if (seg.kind !== 'arcXY') return;
-    const boostScale = this.perfectBoostActive
-      ? Math.max(this.config.perfectBoostMultiplier, 0.1)
-      : 1.0;
     const effectiveDur = Math.max(
-      (this.wheelDurationSec * this.curSegTimeScale) / boostScale,
+      this.wheelDurationSec,
       0.45
     );
     this.wheelElapsedSec += dt;
@@ -1267,10 +748,7 @@ export class MarbleSimulation {
       const nextSeg = this.course.segments[this.segIndex + 1];
       const nextFrame = nextSeg ? computeSegmentFrame(nextSeg, 0) : null;
       if (this.physics && nextFrame) {
-        const boost = this.perfectBoostActive
-          ? this.config.perfectBoostMultiplier
-          : 1.0;
-        const launchSpeed = 3.2 * boost;
+        const launchSpeed = 3.2;
         const total = this.physics.getMarbleCount();
         for (let i = 0; i < total; i++) {
           const factor = i === 0 ? 1.0 : 0.94;
@@ -1343,170 +821,6 @@ export class MarbleSimulation {
     }
   }
 
-  private triggerMiss(gimmick: GimmickDef): void {
-    const reason: FailReason = this.rechargeBlockedDuringWindow
-      ? 'recharge_locked_miss'
-      : 'missed_window';
-    const failEvent: FailureEvent = {
-      gimmickId: gimmick.id,
-      gimmickName: gimmick.name,
-      segIndex: gimmick.segIndex,
-      timeSec: Math.round(this.elapsedSec * 1000) / 1000,
-      reason,
-      reasonLabel:
-        reason === 'recharge_locked_miss'
-          ? UI_STRINGS.fail_reason_recharge
-          : UI_STRINGS.fail_reason_missed,
-      catcherLabel: gimmick.missCatcherLabel,
-    };
-    this.failures.push(failEvent);
-    this.lastFailure = failEvent;
-
-    this.phase = 'miss_arc';
-    this.phaseTimer = 0;
-    this.missGimmick = gimmick;
-    this.activeGimmickEnteredId = null;
-    this.perfectBoostActive = false;
-    this.rechargeBlockedDuringWindow = false;
-    this.stuckElapsedSec = 0;
-
-    // 本物の物理落下で受け皿クッション（missTarget）へ転げ落ちるよう自然な水平飛び出しを整える
-    if (this.physics) {
-      this.physics.clearMarbleContactFlags(0);
-      this.physics.setMarbleLinearDamping(0, 0.02);
-      const sol = computeBallisticVelocity(
-        this.marblePos,
-        gimmick.missTarget,
-        Math.max(0.18, gimmick.missLift),
-        PHYSICS_GRAVITY
-      );
-      this.physics.applyMarbleVelocityWithRoll(0, sol.vel);
-    }
-
-    this.pushEvent({
-      type: 'gimmick_miss',
-      gimmick,
-      reason,
-      pos: [...this.marblePos],
-    });
-  }
-
-  /**
-   * 未タップ失敗時：本物の重力落下→受け皿クッションでの物理バウンド着地を待つ
-   */
-  private stepMissArc(dt: number): void {
-    if (!this.missGimmick) return;
-    this.phaseTimer += dt;
-    this.stepPhysicsWorld(dt);
-
-    const lead = this.physics?.getMarbleState(0);
-    const minFallTime = 0.24;
-    const maxFallTime = Math.max(this.config.retryLandingDurationSec, 0.52);
-    const nearTarget =
-      dist3(this.marblePos, this.missGimmick.missTarget) < 1.1 &&
-      this.marblePos[1] <= this.missGimmick.missTarget[1] + 0.35;
-
-    if (
-      (this.phaseTimer >= minFallTime &&
-        (Boolean(lead?.touchedCatcherOrFloor) || nearTarget)) ||
-      this.phaseTimer >= maxFallTime
-    ) {
-      this.phase = 'retry_wait';
-      this.phaseTimer = 0;
-      this.currentSurface =
-        this.missGimmick.retryKind === 'bath' ? 'water' : 'paper';
-      this.pushEvent({
-        type: 'miss_landed',
-        gimmick: this.missGimmick,
-        pos: [...this.marblePos],
-      });
-    }
-  }
-
-  /**
-   * 受け皿での物理バウンド余韻を 0.50s 見せてからチェックポイントへ自動復帰
-   */
-  private stepRetryWait(dt: number): void {
-    if (!this.missGimmick) return;
-    this.phaseTimer += dt;
-    this.stepPhysicsWorld(dt);
-
-    if (this.phaseTimer >= this.config.retryWaitAfterLandSec) {
-      this.respawnAtCheckpoint(this.missGimmick);
-    }
-  }
-
-  private respawnAtCheckpoint(gimmick: GimmickDef): void {
-    this.segIndex = gimmick.checkpointSegIndex;
-    this.segT = gimmick.checkpointT;
-    this.activeGimmickEnteredId = null;
-    this.gimmickDecelElapsed = 0;
-    this.perfectBoostActive = false;
-    this.earlyRechargeRemainingSec = 0;
-    this.earlyTapStreak = 0;
-    this.lastEarlyTapElapsedSec = null;
-    this.rechargeBlockedDuringWindow = false;
-    this.missGimmick = null;
-    this.stuckElapsedSec = 0;
-    this.extraJumpPending = [];
-    this.replayPendingCollisions = [];
-
-    // リプレイ配列とクリーンタイムを直前チェックポイントへ巻き戻す（失敗カット）
-    const snap = this.checkpointSnapshots[gimmick.id];
-    if (snap) {
-      this.replayFrames.length = snap.replayLength;
-      this.cleanRunTimeSec = snap.cleanRunTimeSec;
-      this.collectedStars = [...snap.collectedStars];
-      this.gimmickAnimProgress = { ...snap.gimmickAnim };
-    }
-
-    // チェックポイント上空からポトンと物理スポーン復帰
-    const seg = this.course.segments[this.segIndex];
-    const frame = computeSegmentFrame(seg, this.segT);
-    const runupSec = computeCheckpointRunupSec(this.course, gimmick);
-    const needsBreath =
-      this.config.shortRunupBreathSec > 0 &&
-      runupSec < this.config.shortRunupThresholdSec;
-
-    if (this.physics) {
-      this.physics.setMarbleLinearDamping(0, 0.04);
-      const initSpeed = needsBreath
-        ? 0
-        : seg.kind === 'line' || seg.kind === 'arcXZ'
-          ? seg.speed * 0.72
-          : 1.5;
-      const dropHeight = needsBreath ? 0.34 : 0.24;
-      this.physics.setMarbleBodyPose(
-        0,
-        [frame.pos[0], frame.pos[1] + dropHeight, frame.pos[2]],
-        [
-          frame.tangent[0] * initSpeed,
-          -0.2,
-          frame.tangent[2] * initSpeed,
-        ]
-      );
-      this.repositionExtraMarblesNear(frame, initSpeed, dropHeight);
-      this.syncFromPhysics();
-    } else {
-      this.marblePos = [...frame.pos];
-      this.marbleTangent = [...frame.tangent];
-    }
-
-    if (needsBreath) {
-      this.phase = 'cp_breath';
-      this.phaseTimer = 0;
-    } else {
-      this.phase = 'running';
-      this.phaseTimer = 0;
-    }
-
-    this.pushEvent({
-      type: 'checkpoint_respawn',
-      gimmick,
-      pos: [...this.marblePos],
-    });
-  }
-
   private advanceToNextSegment(): void {
     if (this.segIndex + 1 >= this.course.segments.length) {
       // 念のため最後のセグメント終了時
@@ -1524,12 +838,6 @@ export class MarbleSimulation {
 
     this.segIndex += 1;
     this.segT = 0;
-    this.activeGimmickEnteredId = null;
-    this.gimmickDecelElapsed = 0;
-    this.curSegTimeScale = this.nextSegTimeScale;
-    this.curSegJumpLiftScale = this.nextSegJumpLiftScale;
-    this.nextSegTimeScale = 1.0;
-    this.nextSegJumpLiftScale = 1.0;
     this.stuckElapsedSec = 0;
 
     const seg = this.course.segments[this.segIndex];
@@ -1549,10 +857,7 @@ export class MarbleSimulation {
       this.physics?.setBridgeEnabled(true);
       if (this.physics) {
         const frame = computeSegmentFrame(seg, 0);
-        const boost = this.perfectBoostActive
-          ? this.config.perfectBoostMultiplier
-          : 1.0;
-        const speed = seg.speed * boost;
+        const speed = seg.speed;
         this.physics.applyMarbleVelocityWithRoll(0, [
           frame.tangent[0] * speed,
           frame.tangent[1] * speed,
@@ -1582,19 +887,12 @@ export class MarbleSimulation {
       targetPos = [landPoint[0], landPoint[1] + 0.04, landPoint[2]];
     }
 
-    // ぴったんこブースト中は少し鋭く速い力強い放物線弾道（スターは確実に貫通する高さ）
-    const perfectArcScale =
-      this.perfectBoostActive && this.config.perfectBoostMultiplier > 1.0
-        ? 0.78
-        : 1.0;
-    const effectiveLift =
-      seg.jumpLift * this.curSegJumpLiftScale * perfectArcScale;
     const launchFrom: MutableVec3 = [...this.marblePos];
     // 発射位置がわずかにレール終端手前の場合でも着地点へドンピシャ届くよう実現在位置から弾道を計算！
     const sol = computeBallisticVelocity(
       launchFrom,
       targetPos,
-      effectiveLift,
+      seg.jumpLift,
       PHYSICS_GRAVITY
     );
 
@@ -1645,7 +943,7 @@ export class MarbleSimulation {
         ];
         const lift =
           curSeg && curSeg.kind === 'jump'
-            ? curSeg.jumpLift * this.curSegJumpLiftScale + (idx === 1 ? 0.1 : 0.18)
+            ? curSeg.jumpLift + (idx === 1 ? 0.1 : 0.18)
             : 1.4;
         const sol = computeBallisticVelocity(
           curM.pos,
@@ -1751,33 +1049,6 @@ export class MarbleSimulation {
     }
   }
 
-  private repositionExtraMarblesNear(
-    frame: ReturnType<typeof computeSegmentFrame>,
-    initSpeed: number,
-    dropHeight: number
-  ): void {
-    if (!this.physics) return;
-    const total = this.physics.getMarbleCount();
-    for (let i = 1; i < total; i++) {
-      const side = i === 1 ? -0.3 : 0.3;
-      const back = i === 1 ? -0.24 : 0.16;
-      this.physics.setMarbleLinearDamping(i, 0.04);
-      this.physics.setMarbleBodyPose(
-        i,
-        [
-          frame.pos[0] + frame.right[0] * side + frame.tangent[0] * back,
-          frame.pos[1] + dropHeight + 0.16 * i,
-          frame.pos[2] + frame.right[2] * side + frame.tangent[2] * back,
-        ],
-        [
-          frame.tangent[0] * initSpeed * 0.92,
-          -0.2,
-          frame.tangent[2] * initSpeed * 0.92,
-        ]
-      );
-    }
-  }
-
   /**
    * スタック・コース外落下の安全ネット（y < -1.5 または 2.0s 以上静止で自動復帰）
    */
@@ -1802,12 +1073,6 @@ export class MarbleSimulation {
     this.stuckRecoveryCount += 1;
     this.stuckElapsedSec = 0;
 
-    // ギミック付きセグメントならそのチェックポイントへ、それ以外は現在セグメントの安全位置へ復帰
-    const gimmick = this.getGimmickForSegment(this.segIndex);
-    if (gimmick && !this.gimmickSucceededIds.has(gimmick.id)) {
-      this.respawnAtCheckpoint(gimmick);
-      return true;
-    }
 
     if (this.physics) {
       const safeT = clamp(this.segT, 0.05, 0.88);
@@ -1845,7 +1110,6 @@ export class MarbleSimulation {
       const star = this.course.stars[i];
       const byDist = dist3(this.marblePos, star.pos) <= r;
       const bySegPass =
-        !this.config.starRequiresPerfect &&
         this.segIndex === star.segIndex &&
         this.segT >= star.segT;
       if (byDist || bySegPass) {
@@ -1853,15 +1117,6 @@ export class MarbleSimulation {
         this.pushEvent({ type: 'star_collected', star, starIndex: i });
       }
     }
-  }
-
-  private saveCheckpointSnapshot(gimmickId: string): void {
-    this.checkpointSnapshots[gimmickId] = {
-      replayLength: this.replayFrames.length,
-      cleanRunTimeSec: this.cleanRunTimeSec,
-      collectedStars: [...this.collectedStars],
-      gimmickAnim: { ...this.gimmickAnimProgress },
-    };
   }
 
   private recordReplayFrame(force: boolean, dt = 0): void {
@@ -1906,7 +1161,7 @@ export class MarbleSimulation {
   }
 
   /**
-   * めせんリプレイ開始（直近の成功通し物理フレーム列を先頭から再生）
+   * めせんリプレイ開始（直近の走行記録を先頭から再生）
    */
   public startReplay(): boolean {
     if (this.replayFrames.length < 2) return false;
@@ -1920,6 +1175,7 @@ export class MarbleSimulation {
 
   public stopReplayToGoal(): void {
     if (this.phase === 'replay') {
+      this.applyReplayAt(this.replayDuration);
       this.phase = 'goal';
     }
   }
@@ -2038,60 +1294,5 @@ export class MarbleSimulation {
     this.extraMarbles = f.extraMarbles
       ? f.extraMarbles.map((e) => ({ pos: [...e.pos], quat: [...e.quat] }))
       : [];
-  }
-
-  /**
-   * 検証・テスト用: 指定ギミックの判定位置へ物理剛体ごとシークする
-   */
-  public seekToGimmick(gimmickIndex: number, windowRatio = 0.2): boolean {
-    const g = this.course.gimmicks[gimmickIndex];
-    if (!g) return false;
-    this.phase = 'running';
-    this.phaseTimer = 0;
-    this.segIndex = g.segIndex;
-    this.segT = clamp(
-      lerp(g.triggerStartT, g.triggerEndT, clamp(windowRatio, -0.3, 0.99)),
-      0,
-      0.99
-    );
-    this.gimmickSucceededIds.delete(g.id);
-    this.activeGimmickEnteredId = this.segT >= g.triggerStartT ? g.id : null;
-    this.gimmickDecelElapsed = 0;
-    this.perfectBoostActive = false;
-    this.earlyRechargeRemainingSec = 0;
-    this.earlyTapStreak = 0;
-    this.lastEarlyTapElapsedSec = null;
-    this.stuckElapsedSec = 0;
-
-    // 途中の可動ギミック（バターナイフ橋）があれば状態整合
-    if (this.course.id === 'breakfast' && gimmickIndex >= 1) {
-      this.physics?.setBridgeEnabled(true);
-    }
-
-    const seg = this.course.segments[this.segIndex];
-    const frame = computeSegmentFrame(seg, this.segT);
-    const scale = this.config.courseApproachScale[this.course.id] ?? 1.0;
-    const speed = g.approachSpeed * scale;
-
-    if (this.physics) {
-      this.physics.setMarbleLinearDamping(0, 0.04);
-      this.physics.setMarbleBodyPose(
-        0,
-        [frame.pos[0], frame.pos[1] + 0.02, frame.pos[2]],
-        [frame.tangent[0] * speed, frame.tangent[1] * speed, frame.tangent[2] * speed]
-      );
-      this.physics.applyMarbleVelocityWithRoll(0, [
-        frame.tangent[0] * speed,
-        frame.tangent[1] * speed,
-        frame.tangent[2] * speed,
-      ]);
-      this.repositionExtraMarblesNear(frame, speed, 0.1);
-      this.syncFromPhysics();
-    } else {
-      this.marblePos = [...frame.pos];
-      this.marbleTangent = [...frame.tangent];
-    }
-
-    return true;
   }
 }

@@ -530,13 +530,13 @@ export class PhysicsCourseWorld {
       const col = this.world.createCollider(
         this.RAPIER.ColliderDesc.cuboid(1.15, halfH, 1.05)
           .setTranslation(mx, catcherTopY - halfH, mz)
-          .setRestitution(g.retryKind === 'bath' ? 0.25 : 0.48)
+          .setRestitution(this.course.id === 'bath' ? 0.25 : 0.48)
           .setFriction(0.55)
           .setActiveEvents(this.RAPIER.ActiveEvents.COLLISION_EVENTS)
       );
       this.registerCollider(col, {
         role: 'catcher',
-        surface: g.retryKind === 'bath' ? 'water' : 'catcher',
+        surface: this.course.id === 'bath' ? 'water' : 'catcher',
         gimmickId: g.id,
       });
     }

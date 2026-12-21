@@ -28,6 +28,8 @@ function finalizeTexture(
 }
 
 export interface TextureLibrary {
+  wallpaper: THREE.CanvasTexture;
+  pointer: THREE.CanvasTexture;
   wood: THREE.CanvasTexture;
   ruler: THREE.CanvasTexture;
   notebook: THREE.CanvasTexture;
@@ -49,6 +51,37 @@ export function createTextureLibrary(): TextureLibrary {
     textures.push(t);
     return t;
   };
+
+  const wallpaper = track((() => {
+    const [c, ctx] = createCanvas(256, 256);
+    ctx.fillStyle = '#fff9eb';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#f8ebd8';
+    ctx.fillRect(0, 0, 64, 256);
+    ctx.fillRect(128, 0, 64, 256);
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = i % 2 ? '#f5e5ce' : '#fff8e8';
+      ctx.beginPath();
+      ctx.arc(32 + i * 64, 64 + (i % 2) * 128, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    return finalizeTexture(c, 32, 18);
+  })());
+  const pointer = track((() => {
+    const [c, ctx] = createCanvas(64, 64);
+    ctx.beginPath();
+    ctx.moveTo(10, 13);
+    ctx.lineTo(32, 47);
+    ctx.lineTo(54, 13);
+    ctx.closePath();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 10;
+    ctx.stroke();
+    ctx.fillStyle = '#0389da';
+    ctx.fill();
+    return finalizeTexture(c);
+  })());
 
   // 1. 木目テクスチャ（机・まな板）
   const wood = track(
@@ -178,7 +211,7 @@ export function createTextureLibrary(): TextureLibrary {
           ctx.strokeRect(x + 3, y + 3, cell - 6, cell - 6);
         }
       }
-      return finalizeTexture(c, 8, 4);
+      return finalizeTexture(c, 22, 13);
     })()
   );
 
@@ -330,6 +363,8 @@ export function createTextureLibrary(): TextureLibrary {
   );
 
   return {
+    wallpaper,
+    pointer,
     wood,
     ruler,
     notebook,

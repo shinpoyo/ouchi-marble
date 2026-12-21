@@ -390,11 +390,7 @@ export class SoundEngine {
     this.playTone('sine', 783.99, 783.99, 0.18, 0.18, 0.11);
   }
 
-  public playGimmickWarning(): void {
-    this.playTone('sine', 659.25, 659.25, 0.06, 0.14);
-  }
-
-  public playGimmickSuccess(kind: GimmickSoundKind, isPerfect: boolean): void {
+  public playGimmick(kind: GimmickSoundKind): void {
     switch (kind) {
       case 'spring':
         this.playTone('square', 320, 680, 0.09, 0.11, 0);
@@ -415,24 +411,6 @@ export class SoundEngine {
         break;
     }
 
-    if (isPerfect) {
-      this.playTone('sine', 1046.5, 1046.5, 0.055, 0.16, 0.06);
-      this.playTone('sine', 1318.5, 1318.5, 0.055, 0.16, 0.115);
-      this.playTone('sine', 1567.98, 1567.98, 0.085, 0.16, 0.17);
-    }
-  }
-
-  public playEarlyTap(): void {
-    this.playTone('triangle', 280, 240, 0.04, 0.1);
-  }
-
-  public playGentleRetry(isBath: boolean): void {
-    if (isBath) {
-      this.playTone('sine', 380, 210, 0.16, 0.15, 0);
-      this.playNoiseBurst(700, 0.09, 0.09, 0.03);
-    } else {
-      this.playTone('sine', 340, 210, 0.15, 0.15, 0);
-    }
   }
 
   public playStarCollect(): void {

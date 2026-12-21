@@ -87,15 +87,6 @@ export function getGoalCanIconSvg(): string {
   </svg>`;
 }
 
-export function getCrownSvg(): string {
-  return `<svg viewBox="0 0 28 24" class="icon-crown" aria-hidden="true">
-    <path d="M3 19L5 7l6 5 3-7 3 7 6-5 2 12H3Z" fill="#FFD54F" stroke="#E65100" stroke-width="2" stroke-linejoin="round"/>
-    <circle cx="14" cy="4.2" r="1.8" fill="#FF5252"/>
-    <circle cx="5" cy="6.2" r="1.5" fill="#29B6F6"/>
-    <circle cx="23" cy="6.2" r="1.5" fill="#29B6F6"/>
-  </svg>`;
-}
-
 export function getMarbleCountIconSvg(count: MarbleCount): string {
   if (count === 3) {
     return `<svg viewBox="0 0 32 32" aria-hidden="true">

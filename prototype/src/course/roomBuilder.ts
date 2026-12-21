@@ -1,3 +1,4 @@
+import { buildUpperScenery } from './upperScenery';
 import * as THREE from 'three';
 import {
   clamp,
@@ -7,31 +8,14 @@ import {
 } from '../core/trackMath';
 import type { TextureLibrary } from '../graphics/textures';
 import type {
-  ActiveGimmickInfo,
   BumperDef,
   CourseDef,
-  GimmickDef,
   LineSegmentDef,
   ArcXZSegmentDef,
   Vec3,
 } from '../types';
 
 export interface GimmickVisualHandle {
-  def: GimmickDef;
-  emissiveMaterials: THREE.MeshStandardMaterial[];
-  ringGroup: THREE.Group;
-  outerRing: THREE.Mesh;
-  outerRingMat: THREE.MeshBasicMaterial;
-  zoneBandGeo: THREE.RingGeometry;
-  zoneBandMat: THREE.MeshBasicMaterial;
-  zoneOuterRing: THREE.Mesh;
-  zoneInnerRing: THREE.Mesh;
-  zoneGuideMat: THREE.MeshBasicMaterial;
-  flashGroup: THREE.Group;
-  flashRing: THREE.Mesh;
-  flashMat: THREE.MeshBasicMaterial;
-  lastPerfectStart: number;
-  lastPerfectEnd: number;
   applyAnim(progress: number, timeSec: number): void;
 }
 
@@ -41,10 +25,9 @@ export interface BuiltRoom {
   starMeshes: THREE.Mesh[];
   gimmicks: Map<string, GimmickVisualHandle>;
   updateAmbient(timeSec: number, dt: number): void;
+  updateVisibility: ReturnType<typeof buildUpperScenery>;
   updateGimmicks(
     animMap: Record<string, number>,
-    activeGimmick: ActiveGimmickInfo | null,
-    cameraPos: THREE.Vector3,
     timeSec: number
   ): void;
   updateStars(collected: boolean[], timeSec: number, dt: number): void;
@@ -54,8 +37,6 @@ export interface BuiltRoom {
 
 const MARBLE_R = 0.25;
 const TRACK_W = 1.2;
-const RING_MAX_R = 1.24;
-const RING_MIN_R = 0.36;
 
 interface MarbleGlowUserData {
   outerMat: THREE.MeshStandardMaterial;
@@ -109,6 +90,16 @@ export function createMarbleMesh(
     emissive: palette.outerEmissive,
     emissiveIntensity: 0.12,
   });
+  // A pair of bright window reflections keeps the glass legible in shadow.
+  outerMat.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      float rim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.0);
+      float windowLight = 1.0 - smoothstep(0.08, 0.19, length((normal.xy - vec2(-0.36, 0.46)) * vec2(0.75, 1.15)));
+      float glint = 1.0 - smoothstep(0.04, 0.085, length(normal.xy - vec2(0.02, 0.61)));
+      outgoingLight += vec3(0.44, 0.59, 0.68) * rim + vec3(1.5) * (windowLight + glint);
+      #include <opaque_fragment>
+    `);
+  };
   const outer = new THREE.Mesh(outerGeo, outerMat);
   outer.castShadow = true;
   group.add(outer);
@@ -140,7 +131,7 @@ export function createMarbleMesh(
   const core = new THREE.Mesh(coreGeo, coreMat);
   group.add(core);
 
-  // ぴったんこ加速中の金色オーラ球＆回転光輪（明るい陽だまり背景でも映える通常ブレンド）
+  // しかけ作動中の金色オーラ球＆回転光輪（明るい陽だまり背景でも映える通常ブレンド）
   const auraGeo = new THREE.SphereGeometry(radius * 1.55, 20, 14);
   const auraMat = new THREE.MeshBasicMaterial({
     color: 0xffb300,
@@ -209,26 +200,6 @@ export function updateMarbleBoostGlow(
   data.haloMat.opacity = 0.85 * clamped;
 }
 
-function updateRingBandRadii(
-  geo: THREE.RingGeometry,
-  innerR: number,
-  outerR: number
-): void {
-  const pos = geo.attributes.position as THREE.BufferAttribute;
-  const half = pos.count / 2;
-  const safeInner = Math.max(0.08, Math.min(innerR, outerR - 0.03));
-  const safeOuter = Math.max(safeInner + 0.03, outerR);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const len = Math.hypot(x, y);
-    if (len < 1e-6) continue;
-    const targetR = i < half ? safeInner : safeOuter;
-    pos.setXY(i, (x / len) * targetR, (y / len) * targetR);
-  }
-  pos.needsUpdate = true;
-}
-
 function createStarGeometry(): THREE.ExtrudeGeometry {
   const shape = new THREE.Shape();
   const outerR = 0.34;
@@ -270,6 +241,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
     return m;
   };
 
+  const updateVisibility = buildUpperScenery(course, group, trackGeo, trackMat);
   let goalWobbleTime = -1;
 
   // --- ヘルパー: 直線トラック＋ガードレール＋支柱 ---
@@ -448,101 +420,6 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
     }
   };
 
-  // --- ヘルパー: 3Dタイミングリング作成（gimmickPerfectZones 完全同期） ---
-  const createTimingRing = (gimmick: GimmickDef) => {
-    const seg = course.segments[gimmick.segIndex];
-    const endP = evaluateSegment(seg, gimmick.triggerEndT);
-    const ringGroup = new THREE.Group();
-    ringGroup.position.set(endP[0], endP[1] + 0.25, endP[2]);
-    ringGroup.visible = false;
-
-    // ぴったんこ帯（ドーナツ面：各ギミックの [perfectStartRatio, perfectEndRatio] に同期）
-    const zoneBandGeo = trackGeo(new THREE.RingGeometry(0.45, 0.78, 40, 1));
-    const zoneBandMat = trackMat(
-      new THREE.MeshBasicMaterial({
-        color: 0xffd54f,
-        transparent: true,
-        opacity: 0.24,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      })
-    );
-    const zoneBand = new THREE.Mesh(zoneBandGeo, zoneBandMat);
-    zoneBand.position.z = -0.01;
-    ringGroup.add(zoneBand);
-
-    // ぴったんこ帯の境界ガイド輪（外縁・内縁）
-    const guideGeo = trackGeo(new THREE.TorusGeometry(1.0, 0.032, 8, 36));
-    const zoneGuideMat = trackMat(
-      new THREE.MeshBasicMaterial({
-        color: 0xfffde7,
-        transparent: true,
-        opacity: 0.9,
-      })
-    );
-    const zoneOuterRing = new THREE.Mesh(guideGeo, zoneGuideMat);
-    const zoneInnerRing = new THREE.Mesh(guideGeo, zoneGuideMat);
-    ringGroup.add(zoneOuterRing, zoneInnerRing);
-
-    // 収縮する主タイミングリング
-    const outerGeo = trackGeo(new THREE.TorusGeometry(1.0, 0.072, 10, 36));
-    const outerRingMat = trackMat(
-      new THREE.MeshBasicMaterial({
-        color: 0xfff176,
-        transparent: true,
-        opacity: 0.96,
-      })
-    );
-    const outerRing = new THREE.Mesh(outerGeo, outerRingMat);
-    outerRing.position.z = 0.02;
-    ringGroup.add(outerRing);
-
-    // ぴったんこ帯突入時の金色閃光ハロー＆星形フラッシュ（明るい空・壁背景でも鮮明に映える金色）
-    const flashGroup = new THREE.Group();
-    flashGroup.visible = false;
-    flashGroup.position.z = 0.03;
-
-    const flashMat = trackMat(
-      new THREE.MeshBasicMaterial({
-        color: 0xffab00,
-        transparent: true,
-        opacity: 0.88,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      })
-    );
-    const flashRing = new THREE.Mesh(
-      trackGeo(new THREE.TorusGeometry(1.0, 0.06, 8, 36)),
-      flashMat
-    );
-    flashGroup.add(flashRing);
-
-    const sparkGeo = trackGeo(new THREE.PlaneGeometry(0.14, 2.2));
-    for (let i = 0; i < 4; i++) {
-      const ray = new THREE.Mesh(sparkGeo, flashMat);
-      ray.rotation.z = (i * Math.PI) / 4;
-      flashGroup.add(ray);
-    }
-    ringGroup.add(flashGroup);
-
-    group.add(ringGroup);
-    return {
-      ringGroup,
-      outerRing,
-      outerRingMat,
-      zoneBandGeo,
-      zoneBandMat,
-      zoneOuterRing,
-      zoneInnerRing,
-      zoneGuideMat,
-      flashGroup,
-      flashRing,
-      flashMat,
-      lastPerfectStart: -1,
-      lastPerfectEnd: -1,
-    };
-  };
-
   // --- ヘルパー: ゴール空き缶＋旗 ---
   const buildGoalCan = (
     pos: Vec3,
@@ -623,6 +500,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
   // =========================================================================
   // コース別 3D 造形（仕様書 5.3 / 5.4 / 5.5 準拠・+Z側完全開放）
   // =========================================================================
+  const lower = course.segments.slice(course.upperCount);
   let goalCanGroup: THREE.Group;
 
   if (course.id === 'desk') {
@@ -635,12 +513,12 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
     deskTop.receiveShadow = true;
     group.add(deskTop);
 
-    // 背景壁 (Z = -4.5)
+    // 背景壁 (Z = -6.5)
     const wall = new THREE.Mesh(
-      trackGeo(new THREE.PlaneGeometry(34, 16)),
-      trackMat(new THREE.MeshStandardMaterial({ color: 0xfff6e5, roughness: 0.92 }))
+      trackGeo(new THREE.PlaneGeometry(160, 96)),
+      trackMat(new THREE.MeshStandardMaterial({ map: textures.wallpaper, roughness: 0.92 }))
     );
-    wall.position.set(0, 7.2, -4.5);
+    wall.position.set(0, 14, -6.5);
     wall.receiveShadow = true;
     group.add(wall);
 
@@ -720,23 +598,23 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
     }
 
     // トラック構築
-    addLineTrack(course.segments[0] as LineSegmentDef, {
+    addLineTrack(lower[0] as LineSegmentDef, {
       bedMap: textures.ruler,
       roughness: 0.7,
       railColor: 0xf9a825,
     });
-    addLineTrack(course.segments[1] as LineSegmentDef, {
+    addLineTrack(lower[1] as LineSegmentDef, {
       bedMap: textures.notebook,
       roughness: 0.9,
       railColor: 0x90caf9,
     });
-    addArcXZTrack(course.segments[3] as ArcXZSegmentDef, 0xffcdd2);
-    addLineTrack(course.segments[4] as LineSegmentDef, {
+    addArcXZTrack(lower[3] as ArcXZSegmentDef, 0xffcdd2);
+    addLineTrack(lower[4] as LineSegmentDef, {
       bedMap: textures.ruler,
       roughness: 0.7,
       railColor: 0xf57f17,
     });
-    addLineTrack(course.segments[6] as LineSegmentDef, {
+    addLineTrack(lower[6] as LineSegmentDef, {
       bedColor: 0xd8a46f,
       bedMap: textures.wood,
       roughness: 0.72,
@@ -856,11 +734,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       catcher.receiveShadow = true;
       group.add(catcher);
 
-      const ring = createTimingRing(g);
       gimmicks.set(g.id, {
-        def: g,
-        emissiveMaterials: [springMat],
-        ...ring,
         applyAnim(p) {
           if (p <= 0) {
             pivot.rotation.z = -0.21;
@@ -896,11 +770,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       catcher.receiveShadow = true;
       group.add(catcher);
 
-      const ring = createTimingRing(g);
       gimmicks.set(g.id, {
-        def: g,
-        emissiveMaterials: [eraserMat],
-        ...ring,
         applyAnim(p) {
           if (p <= 0) {
             eraserGroup.scale.set(1, 1, 1);
@@ -949,11 +819,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       catcher.position.set(g.missTarget[0], g.missTarget[1] - 0.28, g.missTarget[2]);
       group.add(catcher);
 
-      const ring = createTimingRing(g);
       gimmicks.set(g.id, {
-        def: g,
-        emissiveMaterials: [triMat],
-        ...ring,
         applyAnim(p) {
           if (p <= 0) {
             pivot.rotation.z = 0;
@@ -979,10 +845,10 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
 
     // キッチン壁 + 棚板 + ジャム瓶2本 (Z <= -4.0)
     const wall = new THREE.Mesh(
-      trackGeo(new THREE.PlaneGeometry(34, 16)),
-      trackMat(new THREE.MeshStandardMaterial({ color: 0xfffde7, roughness: 0.9 }))
+      trackGeo(new THREE.PlaneGeometry(160, 96)),
+      trackMat(new THREE.MeshStandardMaterial({ map: textures.wallpaper, roughness: 0.9 }))
     );
-    wall.position.set(0, 7.2, -4.5);
+    wall.position.set(0, 14, -6.5);
     group.add(wall);
 
     const shelf = new THREE.Mesh(
@@ -1045,19 +911,19 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
     }
 
     // トラック構築
-    addLineTrack(course.segments[0] as LineSegmentDef, {
+    addLineTrack(lower[0] as LineSegmentDef, {
       bedColor: 0xfafafa,
       roughness: 0.24,
       railColor: 0xffd54f,
     });
     // Seg 1 はバターナイフはねばし（ギミック1が橋本体になる）
-    addLineTrack(course.segments[2] as LineSegmentDef, {
+    addLineTrack(lower[2] as LineSegmentDef, {
       bedMap: textures.wood,
       roughness: 0.72,
       railColor: 0xbc8a52,
     });
-    addArcXZTrack(course.segments[4] as ArcXZSegmentDef, 0xfff8e1);
-    addLineTrack(course.segments[5] as LineSegmentDef, {
+    addArcXZTrack(lower[4] as ArcXZSegmentDef, 0xfff8e1);
+    addLineTrack(lower[5] as LineSegmentDef, {
       bedColor: 0xfafafa,
       roughness: 0.24,
       railColor: 0xe0e0e0,
@@ -1067,7 +933,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
     const sugarMat = trackMat(
       new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88 })
     );
-    const seg5 = course.segments[5] as LineSegmentDef;
+    const seg5 = lower[5] as LineSegmentDef;
     for (let i = 0; i < 3; i++) {
       const t = 0.2 + i * 0.28;
       const p = evaluateSegment(seg5, t);
@@ -1131,7 +997,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
     // --- ギミック1: bf_g1 バターナイフはねばし ---
     {
       const g = course.gimmicks[0];
-      const seg1 = course.segments[1] as LineSegmentDef;
+      const seg1 = lower[1] as LineSegmentDef;
       const pivot = new THREE.Group();
       pivot.position.set(seg1.from[0], seg1.from[1] - MARBLE_R, seg1.from[2]);
       const bladeMat = trackMat(
@@ -1178,11 +1044,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       butter.position.set(g.missTarget[0], g.missTarget[1] - 0.5, g.missTarget[2]);
       group.add(butter);
 
-      const ring = createTimingRing(g);
       gimmicks.set(g.id, {
-        def: g,
-        emissiveMaterials: [bladeMat],
-        ...ring,
         applyAnim(p) {
           const eased = clamp(p, 0, 1);
           pivot.rotation.z = lerp(baseSlope + 0.59, baseSlope, eased);
@@ -1241,11 +1103,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       napkin.position.set(g.missTarget[0], g.missTarget[1] - 0.32, g.missTarget[2]);
       group.add(napkin);
 
-      const ring = createTimingRing(g);
       gimmicks.set(g.id, {
-        def: g,
-        emissiveMaterials: [toasterMat, crumbMat],
-        ...ring,
         applyAnim(p) {
           const lift = Math.sin(clamp(p, 0, 1) * Math.PI) * 1.15;
           toastGroup.position.y = 0.45 + lift;
@@ -1282,11 +1140,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       roll.position.set(g.missTarget[0], g.missTarget[1] - 0.25, g.missTarget[2]);
       group.add(roll);
 
-      const ring = createTimingRing(g);
       gimmicks.set(g.id, {
-        def: g,
-        emissiveMaterials: [spoonMat],
-        ...ring,
         applyAnim(p) {
           if (p <= 0) pivot.rotation.z = 0;
           else if (p < 0.45) pivot.rotation.z = lerp(0, 0.61, p / 0.45);
@@ -1329,12 +1183,12 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       waterSurface.position.y = Math.sin((timeSec / 3.0) * Math.PI * 2) * 0.04;
     });
 
-    // 水色タイル背景壁 (Z = -4.5)
+    // 水色タイル背景壁 (Z = -6.5)
     const wall = new THREE.Mesh(
-      trackGeo(new THREE.PlaneGeometry(34, 16)),
+      trackGeo(new THREE.PlaneGeometry(160, 96)),
       trackMat(new THREE.MeshStandardMaterial({ map: textures.bathTile, roughness: 0.32 }))
     );
-    wall.position.set(0, 7.2, -4.5);
+    wall.position.set(0, 14, -6.5);
     group.add(wall);
 
     // 左奥の石けんラック棚 (Z = -3.3)
@@ -1400,22 +1254,22 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
     });
 
     // トラック構築
-    addLineTrack(course.segments[0] as LineSegmentDef, {
+    addLineTrack(lower[0] as LineSegmentDef, {
       bedColor: 0xf8bbd0,
       roughness: 0.18,
       railColor: 0xffffff,
     });
-    addLineTrack(course.segments[2] as LineSegmentDef, {
+    addLineTrack(lower[2] as LineSegmentDef, {
       bedColor: 0xf8bbd0,
       roughness: 0.18,
       railColor: 0xe0f7fa,
     });
-    addLineTrack(course.segments[4] as LineSegmentDef, {
+    addLineTrack(lower[4] as LineSegmentDef, {
       bedColor: 0xe1f5fe,
       roughness: 0.24,
       railColor: 0x81d4fa,
     });
-    addLineTrack(course.segments[6] as LineSegmentDef, {
+    addLineTrack(lower[6] as LineSegmentDef, {
       bedColor: 0x80cbc4,
       roughness: 0.2,
       railColor: 0xe0f2f1,
@@ -1463,11 +1317,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       sponge.position.set(g.missTarget[0], g.missTarget[1] - 0.38, g.missTarget[2]);
       group.add(sponge);
 
-      const ring = createTimingRing(g);
       gimmicks.set(g.id, {
-        def: g,
-        emissiveMaterials: [foamMat],
-        ...ring,
         applyAnim(p) {
           const s = 1 + Math.sin(clamp(p, 0, 1) * Math.PI) * 0.4;
           bubblePad.scale.setScalar(s);
@@ -1523,11 +1373,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
 
       group.add(duckGroup);
 
-      const ring = createTimingRing(g);
       gimmicks.set(g.id, {
-        def: g,
-        emissiveMaterials: [duckMat],
-        ...ring,
         applyAnim(p, timeSec) {
           const t = clamp(p, 0, 1);
           const x = lerp(-1.0, 2.8, t);
@@ -1604,11 +1450,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       matMesh.position.set(g.missTarget[0], g.missTarget[1] - 0.16, g.missTarget[2]);
       group.add(matMesh);
 
-      const ring = createTimingRing(g);
       gimmicks.set(g.id, {
-        def: g,
-        emissiveMaterials: [bladeMat, hubMat],
-        ...ring,
         applyAnim(p) {
           // Seg 5: deg -90 -> -270 (時計回り 180°) と完全同期
           wheelGroup.rotation.z = -clamp(p, 0, 1) * Math.PI;
@@ -1768,70 +1610,11 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
         }
       }
     },
-    updateGimmicks(animMap, activeGimmick, cameraPos, timeSec) {
+    updateVisibility,
+    updateGimmicks(animMap, timeSec) {
       for (const [id, handle] of gimmicks.entries()) {
         const p = animMap[id] ?? 0;
         handle.applyAnim(p, timeSec);
-
-        const isActive = activeGimmick?.id === id;
-        // 予告金色点滅（6.0Hz, emissiveIntensity 0.25〜0.65）
-        const flash = isActive
-          ? 0.45 + Math.sin(timeSec * Math.PI * 2 * 6.0) * 0.2
-          : 0;
-        for (const mat of handle.emissiveMaterials) {
-          if (isActive) {
-            mat.emissive.setHex(0xffd54f);
-            mat.emissiveIntensity = flash;
-          } else {
-            mat.emissive.setHex(0x000000);
-            mat.emissiveIntensity = 0;
-          }
-        }
-
-        // 3D収縮タイミングリング（gimmickPerfectZones 完全同期＆金色閃光）
-        handle.ringGroup.visible = isActive;
-        if (isActive && activeGimmick) {
-          handle.ringGroup.lookAt(cameraPos);
-          const ps = activeGimmick.perfectStartRatio;
-          const pe = activeGimmick.perfectEndRatio;
-          const rZoneOuter = lerp(RING_MAX_R, RING_MIN_R, ps);
-          const rZoneInner = lerp(RING_MAX_R, RING_MIN_R, pe);
-
-          if (handle.lastPerfectStart !== ps || handle.lastPerfectEnd !== pe) {
-            handle.lastPerfectStart = ps;
-            handle.lastPerfectEnd = pe;
-            updateRingBandRadii(handle.zoneBandGeo, rZoneInner, rZoneOuter);
-            handle.zoneOuterRing.scale.setScalar(rZoneOuter);
-            handle.zoneInnerRing.scale.setScalar(rZoneInner);
-          }
-
-          const radius = lerp(RING_MAX_R, RING_MIN_R, activeGimmick.windowProgress);
-          handle.outerRing.scale.setScalar(radius);
-
-          if (activeGimmick.isPerfectZone) {
-            const sparkle = 0.5 + 0.5 * Math.sin(timeSec * Math.PI * 2 * 12.0);
-            handle.outerRingMat.color.setHex(sparkle > 0.5 ? 0xff6d00 : 0xffb300);
-            handle.zoneBandMat.color.setHex(0xff9100);
-            handle.zoneBandMat.opacity = 0.42 + sparkle * 0.22;
-            handle.zoneGuideMat.color.setHex(0xfff59d);
-            handle.zoneGuideMat.opacity = 1.0;
-
-            handle.flashGroup.visible = true;
-            handle.flashGroup.rotation.z = timeSec * 3.4;
-            const flashScale = radius * (1.08 + sparkle * 0.16);
-            handle.flashRing.scale.setScalar(flashScale);
-            handle.flashMat.color.setHex(sparkle > 0.5 ? 0xffab00 : 0xffd54f);
-            handle.flashMat.opacity = 0.62 + sparkle * 0.3;
-          } else {
-            const passed = activeGimmick.windowProgress > pe;
-            handle.outerRingMat.color.setHex(passed ? 0xffe082 : 0xffd54f);
-            handle.zoneBandMat.color.setHex(0xffca28);
-            handle.zoneBandMat.opacity = passed ? 0.14 : 0.3;
-            handle.zoneGuideMat.color.setHex(0xffffff);
-            handle.zoneGuideMat.opacity = passed ? 0.55 : 0.92;
-            handle.flashGroup.visible = false;
-          }
-        }
       }
     },
     updateStars(collected, timeSec, dt) {

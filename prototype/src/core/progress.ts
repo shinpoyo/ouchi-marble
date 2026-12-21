@@ -100,15 +100,6 @@ export function sanitizeSaveData(raw: unknown): SaveData {
   };
 }
 
-export interface CourseClearUpdate {
-  saveData: SaveData;
-  isFirstClear: boolean;
-  timeImproved: boolean;
-  perfectImproved: boolean;
-  scoreImproved: boolean;
-  anyBestUpdated: boolean;
-}
-
 export class ProgressStore {
   private memoryData: SaveData = createDefaultSaveData();
   private storage: StorageLike | null;
@@ -182,61 +173,10 @@ export class ProgressStore {
     return next;
   }
 
-  recordCourseClearWithDiff(
-    courseId: CourseId,
-    stars: number,
-    perfectCount: number,
-    timeSec: number,
-    score: number
-  ): CourseClearUpdate {
+  // Leave pre-viewer scores intact in existing saves.
+  markWatched(courseId: CourseId): void {
     const next = this.getData();
-    const cur = next.courses[courseId];
-    const cleanStars = clampStars(stars);
-    const cleanPerfect = clampStars(perfectCount);
-    const roundedTime = Math.round(timeSec * 10) / 10;
-    const roundedScore = Math.max(0, Math.round(score));
-
-    const isFirstClear = !cur.cleared;
-    const timeImproved =
-      cur.cleared && cur.bestTimeSec !== null && roundedTime < cur.bestTimeSec;
-    const perfectImproved = cur.cleared && cleanPerfect > cur.bestPerfect;
-    const scoreImproved = cur.cleared && roundedScore > cur.bestScore;
-    const anyBestUpdated = timeImproved || perfectImproved || scoreImproved;
-
-    next.courses[courseId] = {
-      cleared: true,
-      bestStars: Math.max(cur.bestStars, cleanStars) as 0 | 1 | 2 | 3,
-      bestPerfect: Math.max(cur.bestPerfect, cleanPerfect) as 0 | 1 | 2 | 3,
-      bestTimeSec:
-        cur.bestTimeSec === null
-          ? roundedTime
-          : Math.min(cur.bestTimeSec, roundedTime),
-      bestScore: Math.max(cur.bestScore, roundedScore),
-    };
+    next.courses[courseId].cleared = true;
     this.save(next);
-    return {
-      saveData: next,
-      isFirstClear,
-      timeImproved,
-      perfectImproved,
-      scoreImproved,
-      anyBestUpdated,
-    };
-  }
-
-  recordCourseClear(
-    courseId: CourseId,
-    stars: number,
-    perfectCount: number,
-    timeSec: number,
-    score: number
-  ): SaveData {
-    return this.recordCourseClearWithDiff(
-      courseId,
-      stars,
-      perfectCount,
-      timeSec,
-      score
-    ).saveData;
   }
 }

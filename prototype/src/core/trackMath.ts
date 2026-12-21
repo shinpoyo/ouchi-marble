@@ -1,7 +1,5 @@
 import type {
-  BalanceConfig,
   CourseDef,
-  GimmickDef,
   MutableVec3,
   SegmentDef,
   Vec3,
@@ -141,84 +139,6 @@ export function getSegmentLength(seg: SegmentDef): number {
   }
 }
 
-export function getSegmentBaseSpeed(seg: SegmentDef): number {
-  switch (seg.kind) {
-    case 'line':
-    case 'arcXZ':
-    case 'arcXY':
-      return seg.speed;
-    case 'jump':
-    case 'ferry':
-      return getSegmentLength(seg) / Math.max(seg.durationSec, 0.05);
-  }
-}
-
-export function evaluateMissArc(
-  from: Vec3,
-  to: Vec3,
-  lift: number,
-  rawT: number
-): MutableVec3 {
-  const t = clamp(rawT, 0, 1);
-  return [
-    lerp(from[0], to[0], t),
-    lerp(from[1], to[1], t) + 4 * lift * t * (1 - t),
-    lerp(from[2], to[2], t),
-  ];
-}
-
-/**
- * 減速ランプ（decelDurationSec）を考慮して、ギミック判定区間 [triggerStartT, triggerEndT] の
- * 実猶予時間（秒）を計算する。
- */
-export function computeGimmickWindowSec(
-  course: CourseDef,
-  gimmick: GimmickDef,
-  config: Pick<BalanceConfig, 'decelDurationSec' | 'courseApproachScale'>
-): number {
-  const seg = course.segments[gimmick.segIndex];
-  const segLen = getSegmentLength(seg);
-  const baseSpeed = getSegmentBaseSpeed(seg);
-  const scale = config.courseApproachScale[course.id] ?? 1.0;
-  const targetSpeed = gimmick.approachSpeed * scale;
-  const windowDist = (gimmick.triggerEndT - gimmick.triggerStartT) * segLen;
-
-  const decelSec = Math.max(0, config.decelDurationSec);
-  const avgDecelSpeed = (baseSpeed + targetSpeed) * 0.5;
-  const decelDist = avgDecelSpeed * decelSec;
-
-  if (windowDist <= decelDist && decelSec > 0) {
-    // 減速完了前に窓が終わるケースを厳密解で算出
-    const a = (targetSpeed - baseSpeed) / decelSec;
-    if (Math.abs(a) < 1e-6) {
-      return windowDist / Math.max(baseSpeed, 0.01);
-    }
-    const disc = baseSpeed * baseSpeed + 2 * a * windowDist;
-    return (-baseSpeed + Math.sqrt(Math.max(0, disc))) / a;
-  }
-
-  const remainingDist = Math.max(0, windowDist - decelDist);
-  return decelSec + remainingDist / Math.max(targetSpeed, 0.01);
-}
-
-/**
- * チェックポイント復帰位置 (checkpointSegIndex, checkpointT) から
- * 判定開始点 (segIndex, triggerStartT) までの助走時間（秒）を算出する。
- */
-export function computeCheckpointRunupSec(
-  course: CourseDef,
-  gimmick: GimmickDef
-): number {
-  if (gimmick.checkpointSegIndex !== gimmick.segIndex) {
-    return 1.0;
-  }
-  const seg = course.segments[gimmick.segIndex];
-  const segLen = getSegmentLength(seg);
-  const baseSpeed = getSegmentBaseSpeed(seg);
-  const runupT = Math.max(0, gimmick.triggerStartT - gimmick.checkpointT);
-  return (runupT * segLen) / Math.max(baseSpeed, 0.01);
-}
-
 export function getCourseTotalLength(course: CourseDef): number {
   let sum = 0;
   for (const seg of course.segments) {
@@ -247,9 +167,12 @@ export function computeCourseProgressRatio(
 }
 
 export function getGimmickMarkerRatios(course: CourseDef): number[] {
-  return course.gimmicks.map((g) =>
-    computeCourseProgressRatio(course, g.segIndex, g.triggerEndT)
+  const jumps = course.segments.slice(0, course.upperCount).flatMap((seg, index) =>
+    seg.kind === 'jump' ? [computeCourseProgressRatio(course, index, 0)] : []
   );
+  return [...jumps, ...course.gimmicks.map(g =>
+    computeCourseProgressRatio(course, g.segIndex, g.triggerT)
+  )];
 }
 
 /**
