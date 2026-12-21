@@ -1,4 +1,4 @@
-import type { CameraMode, CourseId } from '../types';
+import type { CameraMode, CourseId, MarbleCount } from '../types';
 
 export function getCameraIconSvg(mode: CameraMode): string {
   switch (mode) {
@@ -93,6 +93,24 @@ export function getCrownSvg(): string {
     <circle cx="14" cy="4.2" r="1.8" fill="#FF5252"/>
     <circle cx="5" cy="6.2" r="1.5" fill="#29B6F6"/>
     <circle cx="23" cy="6.2" r="1.5" fill="#29B6F6"/>
+  </svg>`;
+}
+
+export function getMarbleCountIconSvg(count: MarbleCount): string {
+  if (count === 3) {
+    return `<svg viewBox="0 0 32 32" aria-hidden="true">
+      <circle cx="16" cy="10.5" r="6.2" fill="#29B6F6" stroke="#3E2723" stroke-width="2"/>
+      <circle cx="14.2" cy="8.8" r="1.6" fill="#E1F5FE"/>
+      <circle cx="9.8" cy="21.5" r="6.2" fill="#FF5252" stroke="#3E2723" stroke-width="2"/>
+      <circle cx="8" cy="19.8" r="1.6" fill="#FFCDD2"/>
+      <circle cx="22.2" cy="21.5" r="6.2" fill="#FFCA28" stroke="#3E2723" stroke-width="2"/>
+      <circle cx="20.4" cy="19.8" r="1.6" fill="#FFF9C4"/>
+    </svg>`;
+  }
+  return `<svg viewBox="0 0 32 32" aria-hidden="true">
+    <circle cx="16" cy="16" r="10.5" fill="#29B6F6" stroke="#3E2723" stroke-width="2.2"/>
+    <path d="M10.5 19c2.5-5.5 7.5-5.5 11-2" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="12.5" cy="12" r="2.2" fill="#E1F5FE"/>
   </svg>`;
 }
 

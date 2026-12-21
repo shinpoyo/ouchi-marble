@@ -9,6 +9,8 @@ export const UI_STRINGS = {
   app_subtitle: 'すきな へやを えらんでね！',
   portrait_hint: 'よこむき だと もっと みやすいよ',
   title_camera_label: 'はじめの みかた',
+  title_marble_1: '1こ',
+  title_marble_3: '3こ',
   title_cleared_badge: 'はなまる',
   title_best_time: '{sec}びょう',
   title_best_perfect: 'ぴったんこ {n}/3',
@@ -60,6 +62,8 @@ export const UI_STRINGS = {
 
   aria_sound_on: 'おと あり',
   aria_sound_off: 'おと なし',
+  aria_marble_1: 'ビーだま 1こ',
+  aria_marble_3: 'ビーだま 3こ',
   aria_progress: 'コースの すすみぐあい',
   aria_stars: 'あつめた スター',
   aria_pon_button: 'しかけを うごかす ぽん ボタン',

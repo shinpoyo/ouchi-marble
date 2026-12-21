@@ -1,0 +1,996 @@
+{
+  "generatedAt": "2026-12-21T00:27:09.869Z",
+  "physicsEngineDetected": "rapier3d",
+  "defaultPresetDetected": "proposal-balanced",
+  "defaultMarbleCountDetected": 1,
+  "http404Urls": [],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "externalRequests": [],
+  "instantCameraProbe": {
+    "smoothCamera": false,
+    "beforePos": [
+      -8.645,
+      7.964,
+      7.893
+    ],
+    "expectedOverviewPos": [
+      0,
+      10.8,
+      21.5
+    ],
+    "at50msPos": [
+      0,
+      10.8,
+      21.5
+    ],
+    "distFromTargetAt50ms": 0,
+    "distFromTargetAt200ms": 0,
+    "distFromTargetAt700ms": 0
+  },
+  "cleanSpam02sBaseline": {
+    "cleared": true,
+    "physicsEngine": "rapier3d",
+    "preset": "spec-baseline",
+    "stuckRecoveryCount": 0,
+    "metrics": {
+      "courseId": "desk",
+      "score": 790,
+      "starsCollected": 3,
+      "totalStars": 3,
+      "perfectCount": 0,
+      "niceCount": 3,
+      "earlyTapCount": 101,
+      "rechargeBlockedCount": 0,
+      "failCount": 0,
+      "failures": [],
+      "elapsedSec": 16.85,
+      "cleanRunTimeSec": 15.35,
+      "cameraSwitchCount": 0,
+      "cameraLog": [
+        {
+          "mode": "third",
+          "timeSec": 0,
+          "phase": "intro"
+        }
+      ],
+      "replayFrameCount": 461
+    },
+    "lastFailure": null
+  },
+  "cleanSpam02sDefault": {
+    "cleared": false,
+    "physicsEngine": "rapier3d",
+    "preset": "proposal-balanced",
+    "stuckRecoveryCount": 0,
+    "metrics": {
+      "courseId": "desk",
+      "score": 0,
+      "starsCollected": 0,
+      "totalStars": 3,
+      "perfectCount": 0,
+      "niceCount": 0,
+      "earlyTapCount": 2,
+      "rechargeBlockedCount": 54,
+      "failCount": 2,
+      "failures": [
+        {
+          "gimmickId": "desk_g1",
+          "gimmickName": "ばねじょうぎ",
+          "segIndex": 1,
+          "timeSec": 6.233,
+          "reason": "recharge_locked_miss",
+          "reasonLabel": "はやく おしすぎたよ",
+          "catcherLabel": "ピンクけしごむ クッション"
+        },
+        {
+          "gimmickId": "desk_g1",
+          "gimmickName": "ばねじょうぎ",
+          "segIndex": 1,
+          "timeSec": 9.717,
+          "reason": "recharge_locked_miss",
+          "reasonLabel": "はやく おしすぎたよ",
+          "catcherLabel": "ピンクけしごむ クッション"
+        }
+      ],
+      "elapsedSec": 9.883,
+      "cleanRunTimeSec": 5.65,
+      "cameraSwitchCount": 0,
+      "cameraLog": [
+        {
+          "mode": "third",
+          "timeSec": 0,
+          "phase": "intro"
+        }
+      ],
+      "replayFrameCount": 168
+    },
+    "lastFailure": {
+      "gimmickId": "desk_g1",
+      "gimmickName": "ばねじょうぎ",
+      "segIndex": 1,
+      "timeSec": 9.717,
+      "reason": "recharge_locked_miss",
+      "reasonLabel": "はやく おしすぎたよ",
+      "catcherLabel": "ピンクけしごむ クッション"
+    }
+  },
+  "cleanSpam045sBaseline": {
+    "cleared": true,
+    "physicsEngine": "rapier3d",
+    "preset": "spec-baseline",
+    "stuckRecoveryCount": 0,
+    "metrics": {
+      "courseId": "desk",
+      "score": 790,
+      "starsCollected": 3,
+      "totalStars": 3,
+      "perfectCount": 0,
+      "niceCount": 3,
+      "earlyTapCount": 46,
+      "rechargeBlockedCount": 0,
+      "failCount": 0,
+      "failures": [],
+      "elapsedSec": 17.167,
+      "cleanRunTimeSec": 15.667,
+      "cameraSwitchCount": 0,
+      "cameraLog": [
+        {
+          "mode": "third",
+          "timeSec": 0,
+          "phase": "intro"
+        }
+      ],
+      "replayFrameCount": 471
+    },
+    "lastFailure": null
+  },
+  "cleanSpam045sDefault": {
+    "cleared": false,
+    "physicsEngine": "rapier3d",
+    "preset": "proposal-balanced",
+    "stuckRecoveryCount": 0,
+    "metrics": {
+      "courseId": "desk",
+      "score": 0,
+      "starsCollected": 0,
+      "totalStars": 3,
+      "perfectCount": 0,
+      "niceCount": 0,
+      "earlyTapCount": 3,
+      "rechargeBlockedCount": 26,
+      "failCount": 2,
+      "failures": [
+        {
+          "gimmickId": "desk_g1",
+          "gimmickName": "ばねじょうぎ",
+          "segIndex": 1,
+          "timeSec": 6.233,
+          "reason": "recharge_locked_miss",
+          "reasonLabel": "はやく おしすぎたよ",
+          "catcherLabel": "ピンクけしごむ クッション"
+        },
+        {
+          "gimmickId": "desk_g1",
+          "gimmickName": "ばねじょうぎ",
+          "segIndex": 1,
+          "timeSec": 9.717,
+          "reason": "recharge_locked_miss",
+          "reasonLabel": "はやく おしすぎたよ",
+          "catcherLabel": "ピンクけしごむ クッション"
+        }
+      ],
+      "elapsedSec": 9.983,
+      "cleanRunTimeSec": 5.65,
+      "cameraSwitchCount": 0,
+      "cameraLog": [
+        {
+          "mode": "third",
+          "timeSec": 0,
+          "phase": "intro"
+        }
+      ],
+      "replayFrameCount": 168
+    },
+    "lastFailure": {
+      "gimmickId": "desk_g1",
+      "gimmickName": "ばねじょうぎ",
+      "segIndex": 1,
+      "timeSec": 9.717,
+      "reason": "recharge_locked_miss",
+      "reasonLabel": "はやく おしすぎたよ",
+      "catcherLabel": "ピンクけしごむ クッション"
+    }
+  },
+  "singleEarlyTapRecoveryDefault": {
+    "cleared": true,
+    "physicsEngine": "rapier3d",
+    "stuckRecoveryCount": 0,
+    "metrics": {
+      "courseId": "desk",
+      "score": 1000,
+      "starsCollected": 3,
+      "totalStars": 3,
+      "perfectCount": 3,
+      "niceCount": 0,
+      "earlyTapCount": 3,
+      "rechargeBlockedCount": 0,
+      "failCount": 0,
+      "failures": [],
+      "elapsedSec": 16.483,
+      "cleanRunTimeSec": 14.983,
+      "cameraSwitchCount": 0,
+      "cameraLog": [
+        {
+          "mode": "third",
+          "timeSec": 0,
+          "phase": "intro"
+        }
+      ],
+      "replayFrameCount": 450
+    },
+    "details": [
+      {
+        "gimmickId": "desk_g1",
+        "phase": "early_tap",
+        "judgment": "early",
+        "rechargeSec": 0.25
+      },
+      {
+        "gimmickId": "desk_g1",
+        "phase": "recover_tap",
+        "judgment": "perfect"
+      },
+      {
+        "gimmickId": "desk_g2",
+        "phase": "early_tap",
+        "judgment": "early",
+        "rechargeSec": 0.25
+      },
+      {
+        "gimmickId": "desk_g2",
+        "phase": "recover_tap",
+        "judgment": "perfect"
+      },
+      {
+        "gimmickId": "desk_g3",
+        "phase": "early_tap",
+        "judgment": "early",
+        "rechargeSec": 0.25
+      },
+      {
+        "gimmickId": "desk_g3",
+        "phase": "recover_tap",
+        "judgment": "perfect"
+      }
+    ]
+  },
+  "doubleTapAfterNiceProbe": {
+    "defaultConfig": {
+      "firstJudgment": "nice",
+      "earlyTapIncremented": false,
+      "judgmentAfterSecond": "nice",
+      "rechargeRemaining": 0,
+      "bannerText": "ナイス！"
+    },
+    "nullExitRunningPhaseGuard": {
+      "firstJudgment": "nice",
+      "earlyTapIncremented": false,
+      "judgmentAfterSecond": "nice",
+      "rechargeRemaining": 0,
+      "bannerText": "ナイス！"
+    }
+  },
+  "perfectTimeAdvantageProbe": {
+    "safeNice": {
+      "cleared": true,
+      "physicsEngine": "rapier3d",
+      "stuckRecoveryCount": 0,
+      "collisionCount": 15,
+      "maxSpeed": 7.429,
+      "maxAngularSpeed": 16.763,
+      "metrics": {
+        "courseId": "desk",
+        "score": 790,
+        "starsCollected": 3,
+        "totalStars": 3,
+        "perfectCount": 0,
+        "niceCount": 3,
+        "earlyTapCount": 0,
+        "rechargeBlockedCount": 0,
+        "failCount": 0,
+        "failures": [],
+        "elapsedSec": 17.333,
+        "cleanRunTimeSec": 15.833,
+        "cameraSwitchCount": 0,
+        "cameraLog": [
+          {
+            "mode": "third",
+            "timeSec": 0,
+            "phase": "intro"
+          }
+        ],
+        "replayFrameCount": 476
+      }
+    },
+    "boldPerfect": {
+      "cleared": true,
+      "physicsEngine": "rapier3d",
+      "stuckRecoveryCount": 0,
+      "collisionCount": 18,
+      "maxSpeed": 8.367,
+      "maxAngularSpeed": 33.433,
+      "metrics": {
+        "courseId": "desk",
+        "score": 1000,
+        "starsCollected": 3,
+        "totalStars": 3,
+        "perfectCount": 3,
+        "niceCount": 0,
+        "earlyTapCount": 0,
+        "rechargeBlockedCount": 0,
+        "failCount": 0,
+        "failures": [],
+        "elapsedSec": 16.533,
+        "cleanRunTimeSec": 15.033,
+        "cameraSwitchCount": 0,
+        "cameraLog": [
+          {
+            "mode": "third",
+            "timeSec": 0,
+            "phase": "intro"
+          }
+        ],
+        "replayFrameCount": 452
+      }
+    },
+    "deltaSec": -0.8
+  },
+  "timingRingAndPonGlowProbe": {
+    "allZonesMatchConfig": true,
+    "anyPonPerfectZoneClass": false,
+    "boxShadowIdentical": false,
+    "checks": [
+      {
+        "label": "desk_g1_before",
+        "gimmickId": "desk_g1",
+        "expectedZone": [
+          0.38,
+          0.72
+        ],
+        "perfectStartRatio": 0.38,
+        "perfectEndRatio": 0.72,
+        "isPerfectZone": false,
+        "hasIsPerfectZone": false,
+        "boxShadow": "rgba(62, 39, 35, 0.24) 0px 8px 20px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+      },
+      {
+        "label": "desk_g1_perfect",
+        "gimmickId": "desk_g1",
+        "expectedZone": [
+          0.38,
+          0.72
+        ],
+        "perfectStartRatio": 0.38,
+        "perfectEndRatio": 0.72,
+        "isPerfectZone": true,
+        "hasIsPerfectZone": false,
+        "boxShadow": "rgba(255, 224, 130, 0.72) 0px 0px 0px 8px, rgba(255, 143, 0, 0.45) 0px 8px 24px 0px"
+      },
+      {
+        "label": "desk_g1_after",
+        "gimmickId": "desk_g1",
+        "expectedZone": [
+          0.38,
+          0.72
+        ],
+        "perfectStartRatio": 0.38,
+        "perfectEndRatio": 0.72,
+        "isPerfectZone": false,
+        "hasIsPerfectZone": false,
+        "boxShadow": "rgba(255, 224, 130, 0.72) 0px 0px 0px 8px, rgba(255, 143, 0, 0.45) 0px 8px 24px 0px"
+      },
+      {
+        "label": "bf_g1_perfect",
+        "gimmickId": "bf_g1",
+        "expectedZone": [
+          0.38,
+          0.63
+        ],
+        "perfectStartRatio": 0.38,
+        "perfectEndRatio": 0.63,
+        "isPerfectZone": true,
+        "hasIsPerfectZone": false,
+        "boxShadow": "rgba(255, 224, 130, 0.72) 0px 0px 0px 8px, rgba(255, 143, 0, 0.45) 0px 8px 24px 0px"
+      },
+      {
+        "label": "bath_g3_perfect",
+        "gimmickId": "bath_g3",
+        "expectedZone": [
+          0.68,
+          1
+        ],
+        "perfectStartRatio": 0.68,
+        "perfectEndRatio": 1,
+        "isPerfectZone": true,
+        "hasIsPerfectZone": false,
+        "boxShadow": "rgba(255, 224, 130, 0.72) 0px 0px 0px 8px, rgba(255, 143, 0, 0.45) 0px 8px 24px 0px"
+      }
+    ]
+  },
+  "localStorageFallbackAndMarblePersist": {
+    "marbleCountSetTo3": true,
+    "marbleCountPersistedAfterReload": true,
+    "privPageErrors": [],
+    "privMutedToggledInMemory": true,
+    "privMarbleCountToggledInMemory": true,
+    "privEnteredPlayOk": true
+  },
+  "tapRippleProbe": {
+    "portrait_390x844": {
+      "earlyTapPt": {
+        "x": 195,
+        "y": 360
+      },
+      "perfectTapPt": {
+        "x": 137,
+        "y": 380
+      },
+      "earlyImmediateCount": 1,
+      "afterCleanupCount1": 0,
+      "perfectImmediateCount": 1,
+      "afterCleanupCount2": 0,
+      "recordedRipples": [
+        {
+          "className": "canvas-tap-ripple tone-early",
+          "left": "195px",
+          "top": "360px",
+          "ts": 2068.7000000178814
+        },
+        {
+          "className": "canvas-tap-ripple tone-perfect",
+          "left": "137px",
+          "top": "380px",
+          "ts": 3119.2000000178814
+        }
+      ],
+      "earlyCoordsMatch": true,
+      "perfectOrNiceToneCorrect": true,
+      "earlyToneCorrect": true,
+      "zeroLeakAfterAnimation": true
+    },
+    "landscape_844x390": {
+      "earlyTapPt": {
+        "x": 422,
+        "y": 190
+      },
+      "perfectTapPt": {
+        "x": 295,
+        "y": 176
+      },
+      "earlyImmediateCount": 1,
+      "afterCleanupCount1": 0,
+      "perfectImmediateCount": 1,
+      "afterCleanupCount2": 0,
+      "recordedRipples": [
+        {
+          "className": "canvas-tap-ripple tone-early",
+          "left": "422px",
+          "top": "190px",
+          "ts": 2197.5
+        },
+        {
+          "className": "canvas-tap-ripple tone-perfect",
+          "left": "295px",
+          "top": "176px",
+          "ts": 2954.7000000178814
+        }
+      ],
+      "earlyCoordsMatch": true,
+      "perfectOrNiceToneCorrect": true,
+      "earlyToneCorrect": true,
+      "zeroLeakAfterAnimation": true
+    }
+  },
+  "rotationResizeProbe": {
+    "allPlayStepsPass": true,
+    "allReplayStepsPass": true,
+    "playSteps": [
+      {
+        "label": "play_port_390x844",
+        "w": 390,
+        "h": 844,
+        "expectCamParent": "hud-bottom",
+        "snapName": "probe-rotate-01-play-390x844.png",
+        "viewport": "390x844",
+        "physicsEngine": "rapier3d",
+        "devicePixelRatio": 3,
+        "pointerCoarse": true,
+        "canvasCssW": 390,
+        "canvasCssH": 844,
+        "canvasBackingW": 682,
+        "canvasBackingH": 1477,
+        "effectiveDprX": 1.749,
+        "effectiveDprY": 1.75,
+        "camParentClass": "hud-bottom",
+        "camRect": {
+          "left": 8,
+          "top": 776,
+          "right": 382,
+          "bottom": 832
+        },
+        "ponRect": {
+          "left": 150,
+          "top": 668,
+          "right": 240,
+          "bottom": 758
+        },
+        "cameraFov": 53.99,
+        "cameraRollDeg": 0,
+        "clippedCount": 0,
+        "minSizeFailCount": 0,
+        "overlaps": 0,
+        "smallGaps": 0,
+        "camParentMatchesExpected": true,
+        "canvasMatchesViewport": true,
+        "dprClampedLe175": true
+      },
+      {
+        "label": "play_land_844x390",
+        "w": 844,
+        "h": 390,
+        "expectCamParent": "hud-bottom",
+        "snapName": "probe-rotate-02-play-844x390.png",
+        "viewport": "844x390",
+        "physicsEngine": "rapier3d",
+        "devicePixelRatio": 3,
+        "pointerCoarse": true,
+        "canvasCssW": 844,
+        "canvasCssH": 390,
+        "canvasBackingW": 1477,
+        "canvasBackingH": 682,
+        "effectiveDprX": 1.75,
+        "effectiveDprY": 1.749,
+        "camParentClass": "hud-bottom",
+        "camRect": {
+          "left": 10,
+          "top": 326,
+          "right": 282,
+          "bottom": 382
+        },
+        "ponRect": {
+          "left": 754,
+          "top": 302,
+          "right": 834,
+          "bottom": 382
+        },
+        "cameraFov": 40.18,
+        "cameraRollDeg": 0,
+        "clippedCount": 0,
+        "minSizeFailCount": 0,
+        "overlaps": 0,
+        "smallGaps": 0,
+        "camParentMatchesExpected": true,
+        "canvasMatchesViewport": true,
+        "dprClampedLe175": true
+      },
+      {
+        "label": "play_pc_1280x720",
+        "w": 1280,
+        "h": 720,
+        "expectCamParent": "hud-top",
+        "snapName": null,
+        "viewport": "1280x720",
+        "physicsEngine": "rapier3d",
+        "devicePixelRatio": 3,
+        "pointerCoarse": true,
+        "canvasCssW": 1280,
+        "canvasCssH": 720,
+        "canvasBackingW": 2240,
+        "canvasBackingH": 1260,
+        "effectiveDprX": 1.75,
+        "effectiveDprY": 1.75,
+        "camParentClass": "hud-top",
+        "camRect": {
+          "left": 753,
+          "top": 12,
+          "right": 1025,
+          "bottom": 68
+        },
+        "ponRect": {
+          "left": 594,
+          "top": 612,
+          "right": 686,
+          "bottom": 704
+        },
+        "cameraFov": 40,
+        "cameraRollDeg": 0,
+        "clippedCount": 0,
+        "minSizeFailCount": 0,
+        "overlaps": 0,
+        "smallGaps": 0,
+        "camParentMatchesExpected": true,
+        "canvasMatchesViewport": true,
+        "dprClampedLe175": true
+      },
+      {
+        "label": "play_port_375x667",
+        "w": 375,
+        "h": 667,
+        "expectCamParent": "hud-bottom",
+        "snapName": null,
+        "viewport": "375x667",
+        "physicsEngine": "rapier3d",
+        "devicePixelRatio": 3,
+        "pointerCoarse": true,
+        "canvasCssW": 375,
+        "canvasCssH": 667,
+        "canvasBackingW": 656,
+        "canvasBackingH": 1167,
+        "effectiveDprX": 1.749,
+        "effectiveDprY": 1.75,
+        "camParentClass": "hud-bottom",
+        "camRect": {
+          "left": 8,
+          "top": 599,
+          "right": 367,
+          "bottom": 655
+        },
+        "ponRect": {
+          "left": 144,
+          "top": 493,
+          "right": 232,
+          "bottom": 581
+        },
+        "cameraFov": 47.2,
+        "cameraRollDeg": 0,
+        "clippedCount": 0,
+        "minSizeFailCount": 0,
+        "overlaps": 0,
+        "smallGaps": 0,
+        "camParentMatchesExpected": true,
+        "canvasMatchesViewport": true,
+        "dprClampedLe175": true
+      },
+      {
+        "label": "play_land_667x375",
+        "w": 667,
+        "h": 375,
+        "expectCamParent": "hud-bottom",
+        "snapName": "probe-rotate-03-play-667x375.png",
+        "viewport": "667x375",
+        "physicsEngine": "rapier3d",
+        "devicePixelRatio": 3,
+        "pointerCoarse": true,
+        "canvasCssW": 667,
+        "canvasCssH": 375,
+        "canvasBackingW": 1167,
+        "canvasBackingH": 656,
+        "effectiveDprX": 1.75,
+        "effectiveDprY": 1.749,
+        "camParentClass": "hud-bottom",
+        "camRect": {
+          "left": 10,
+          "top": 311,
+          "right": 282,
+          "bottom": 367
+        },
+        "ponRect": {
+          "left": 581,
+          "top": 291,
+          "right": 657,
+          "bottom": 367
+        },
+        "cameraFov": 40.22,
+        "cameraRollDeg": 0,
+        "clippedCount": 0,
+        "minSizeFailCount": 0,
+        "overlaps": 0,
+        "smallGaps": 0,
+        "camParentMatchesExpected": true,
+        "canvasMatchesViewport": true,
+        "dprClampedLe175": true
+      }
+    ],
+    "replaySteps": [
+      {
+        "label": "replay_port_390x844",
+        "w": 390,
+        "h": 844,
+        "expectCamParent": "replay-bottom",
+        "viewport": "390x844",
+        "physicsEngine": "rapier3d",
+        "devicePixelRatio": 3,
+        "pointerCoarse": true,
+        "canvasCssW": 390,
+        "canvasCssH": 844,
+        "canvasBackingW": 682,
+        "canvasBackingH": 1477,
+        "effectiveDprX": 1.749,
+        "effectiveDprY": 1.75,
+        "camParentClass": "replay-bottom",
+        "camRect": {
+          "left": 8,
+          "top": 776,
+          "right": 382,
+          "bottom": 832
+        },
+        "ponRect": null,
+        "cameraFov": 82,
+        "cameraRollDeg": 0,
+        "clippedCount": 0,
+        "minSizeFailCount": 0,
+        "overlaps": 0,
+        "smallGaps": 0,
+        "camParentMatchesExpected": true,
+        "canvasMatchesViewport": true
+      },
+      {
+        "label": "replay_land_844x390",
+        "w": 844,
+        "h": 390,
+        "expectCamParent": "replay-bottom",
+        "viewport": "844x390",
+        "physicsEngine": "rapier3d",
+        "devicePixelRatio": 3,
+        "pointerCoarse": true,
+        "canvasCssW": 844,
+        "canvasCssH": 390,
+        "canvasBackingW": 1477,
+        "canvasBackingH": 682,
+        "effectiveDprX": 1.75,
+        "effectiveDprY": 1.749,
+        "camParentClass": "replay-bottom",
+        "camRect": {
+          "left": 10,
+          "top": 326,
+          "right": 282,
+          "bottom": 382
+        },
+        "ponRect": null,
+        "cameraFov": 68.97,
+        "cameraRollDeg": 0,
+        "clippedCount": 0,
+        "minSizeFailCount": 0,
+        "overlaps": 0,
+        "smallGaps": 0,
+        "camParentMatchesExpected": true,
+        "canvasMatchesViewport": true
+      },
+      {
+        "label": "replay_pc_1280x720",
+        "w": 1280,
+        "h": 720,
+        "expectCamParent": "hud-top-right replay-top-right",
+        "viewport": "1280x720",
+        "physicsEngine": "rapier3d",
+        "devicePixelRatio": 3,
+        "pointerCoarse": true,
+        "canvasCssW": 1280,
+        "canvasCssH": 720,
+        "canvasBackingW": 2240,
+        "canvasBackingH": 1260,
+        "effectiveDprX": 1.75,
+        "effectiveDprY": 1.75,
+        "camParentClass": "hud-top-right replay-top-right",
+        "camRect": {
+          "left": 996,
+          "top": 12,
+          "right": 1268,
+          "bottom": 68
+        },
+        "ponRect": null,
+        "cameraFov": 68.3,
+        "cameraRollDeg": 0,
+        "clippedCount": 0,
+        "minSizeFailCount": 0,
+        "overlaps": 0,
+        "smallGaps": 0,
+        "camParentMatchesExpected": true,
+        "canvasMatchesViewport": true
+      },
+      {
+        "label": "replay_land_667x375",
+        "w": 667,
+        "h": 375,
+        "expectCamParent": "replay-bottom",
+        "viewport": "667x375",
+        "physicsEngine": "rapier3d",
+        "devicePixelRatio": 3,
+        "pointerCoarse": true,
+        "canvasCssW": 667,
+        "canvasCssH": 375,
+        "canvasBackingW": 1167,
+        "canvasBackingH": 656,
+        "effectiveDprX": 1.75,
+        "effectiveDprY": 1.749,
+        "camParentClass": "replay-bottom",
+        "camRect": {
+          "left": 10,
+          "top": 311,
+          "right": 282,
+          "bottom": 367
+        },
+        "ponRect": null,
+        "cameraFov": 68.02,
+        "cameraRollDeg": 0,
+        "clippedCount": 0,
+        "minSizeFailCount": 0,
+        "overlaps": 0,
+        "smallGaps": 0,
+        "camParentMatchesExpected": true,
+        "canvasMatchesViewport": true
+      }
+    ]
+  },
+  "multiTouchGuardProbe": {
+    "btnMarbleMulti": {
+      "before": 1,
+      "after2Fingers": 3,
+      "afterSecondTap": 1
+    },
+    "canvasMulti": {
+      "before": 0,
+      "deltaAfterSimultaneous2Fingers": 1,
+      "deltaAfterRapidWithin55ms": 1,
+      "deltaAfterRecoveryTap": 1,
+      "rippleCreatedDuringSimultaneousAndRecovery": 2
+    },
+    "btnMuteMulti": {
+      "mutedBefore": false,
+      "mutedAfter2Fingers": true,
+      "mutedAfterSecondTap": false
+    },
+    "btnPonMulti": {
+      "deltaAfterSimultaneous2Fingers": 1
+    },
+    "allPassed": true
+  },
+  "dprClampProbe": {
+    "allPassed": true,
+    "checks": [
+      {
+        "name": "mobile_port_390x844_dpr3",
+        "requestedDsf": 3,
+        "windowDpr": 3,
+        "pointerCoarse": true,
+        "canvasCss": "390x844",
+        "canvasBacking": "682x1477",
+        "effectiveDprX": 1.749,
+        "effectiveDprY": 1.75,
+        "maxAllowed": 1.75,
+        "pass": true
+      },
+      {
+        "name": "mobile_port_375x667_dpr3",
+        "requestedDsf": 3,
+        "windowDpr": 3,
+        "pointerCoarse": true,
+        "canvasCss": "375x667",
+        "canvasBacking": "656x1167",
+        "effectiveDprX": 1.749,
+        "effectiveDprY": 1.75,
+        "maxAllowed": 1.75,
+        "pass": true
+      },
+      {
+        "name": "mobile_land_844x390_dpr3",
+        "requestedDsf": 3,
+        "windowDpr": 3,
+        "pointerCoarse": true,
+        "canvasCss": "844x390",
+        "canvasBacking": "1477x682",
+        "effectiveDprX": 1.75,
+        "effectiveDprY": 1.749,
+        "maxAllowed": 1.75,
+        "pass": true
+      },
+      {
+        "name": "mobile_land_667x375_dpr3",
+        "requestedDsf": 3,
+        "windowDpr": 3,
+        "pointerCoarse": true,
+        "canvasCss": "667x375",
+        "canvasBacking": "1167x656",
+        "effectiveDprX": 1.75,
+        "effectiveDprY": 1.749,
+        "maxAllowed": 1.75,
+        "pass": true
+      },
+      {
+        "name": "pc_1280x720_dpr3",
+        "requestedDsf": 3,
+        "windowDpr": 3,
+        "pointerCoarse": false,
+        "canvasCss": "1280x720",
+        "canvasBacking": "2560x1440",
+        "effectiveDprX": 2,
+        "effectiveDprY": 2,
+        "maxAllowed": 2,
+        "pass": true
+      }
+    ]
+  },
+  "mobileCourseNameTruncation": {
+    "port_390x844": {
+      "desk": {
+        "text": "べんきょうづくえ",
+        "scrollWidth": 155,
+        "clientWidth": 155,
+        "truncated": false
+      },
+      "breakfast": {
+        "text": "あさごはん テーブル",
+        "scrollWidth": 155,
+        "clientWidth": 155,
+        "truncated": false
+      },
+      "bath": {
+        "text": "おふろば",
+        "scrollWidth": 155,
+        "clientWidth": 155,
+        "truncated": false
+      }
+    },
+    "port_375x667": {
+      "desk": {
+        "text": "べんきょうづくえ",
+        "scrollWidth": 140,
+        "clientWidth": 140,
+        "truncated": false
+      },
+      "breakfast": {
+        "text": "あさごはん テーブル",
+        "scrollWidth": 140,
+        "clientWidth": 140,
+        "truncated": false
+      },
+      "bath": {
+        "text": "おふろば",
+        "scrollWidth": 140,
+        "clientWidth": 140,
+        "truncated": false
+      }
+    },
+    "land_844x390": {
+      "desk": {
+        "text": "べんきょうづくえ",
+        "scrollWidth": 90,
+        "clientWidth": 90,
+        "truncated": false
+      },
+      "breakfast": {
+        "text": "あさごはん テーブル",
+        "scrollWidth": 110,
+        "clientWidth": 110,
+        "truncated": false
+      },
+      "bath": {
+        "text": "おふろば",
+        "scrollWidth": 54,
+        "clientWidth": 54,
+        "truncated": false
+      }
+    },
+    "land_667x375": {
+      "desk": {
+        "text": "べんきょうづくえ",
+        "scrollWidth": 90,
+        "clientWidth": 90,
+        "truncated": false
+      },
+      "breakfast": {
+        "text": "あさごはん テーブル",
+        "scrollWidth": 110,
+        "clientWidth": 110,
+        "truncated": false
+      },
+      "bath": {
+        "text": "おふろば",
+        "scrollWidth": 54,
+        "clientWidth": 54,
+        "truncated": false
+      }
+    }
+  }
+}

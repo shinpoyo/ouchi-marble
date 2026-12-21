@@ -653,3 +653,157 @@ node scripts/playtest-browser-rev3.mjs
 - **P3 鼓動時ボタン間隔縮小**: **完全解消**（`smallGaps=0`、鼓動最大時でも常時 `>=12px` 間隔を維持、`mobile-port-375x667-07-desk-side-ring.png` 目視確認済み）。
 - **その他**: `consoleErrors=0` / `pageErrors=0` / `httpErrors=0` / `external=0` / `kanji=0` / `wordBreaks=0` / `overlaps=0` / `clippedBtns=0` / `scrollOverflows=0` / `instantDist50ms=0` / `ripplePass=true` / `rotationPass=true` / `multiTouchPass=true` / `dprPass=true`。
   - （注記：`minSizeFails=1` が1件記録されたが、該当の `cam-btn-side` は `button:active { transform: scale(0.92) }` 戻りアニメ中の一瞬に `getBoundingClientRect()` が `54.8px` を取得したのみで、実レイアウト寸法は `68×56px`・問題なし。）
+
+
+---
+
+## 10. 再検証（Rev4：Rapier 3D 物理演算化）
+
+- **再検証日**: 2026-12-21（Rapier 3D 剛体物理演算化・物理バンパー・`1こ`/`3こ` モード追加 Rev4 反映後の独立した実ブラウザ回帰検証）
+- **対象プロトタイプ**: `D:\idea\builds\ouchi-marble\prototype`（物理エンジン: `rapier3d` / 既定プリセット: `proposal-balanced` / 既定ビー玉数: `1こ`）
+- **コード改変範囲**: ゲーム本体コード（`src/`, `index.html`, `package.json` 等）・企画ステータス・仕様書・`docs/playtest.md` は一切未変更。独立回帰検証スクリプト（`scripts/playtest-probes-rev4.mjs`, `scripts/playtest-browser-rev4.mjs`）と検証成果物（`playtest-artifacts/screenshots-rev4/`, `browser-*-rev4.json`）のみ追加・更新。
+
+### 10.1 再現手順（Rev4 コマンド一覧）
+
+作業ディレクトリはすべて `D:\idea\builds\ouchi-marble\prototype`（Windows PowerShell 5.1）。
+
+```powershell
+Set-Location D:\idea\builds\ouchi-marble\prototype
+
+# 1. 型チェック・既存ユニットテスト・本番ビルド・固定シードバランス検証（シード 20261220 / Rapier 3D）
+npx.cmd tsc --noEmit
+npm.cmd test
+npm.cmd run build
+npx.cmd vitest run --config scripts/vitest.playtest.config.ts scripts/balance-verify.test.ts
+
+# 2. 実ブラウザ回帰検証（Playwright + Chromium WebGL / 使用した preview サーバーは終了時自動停止）
+node scripts/playtest-probes-rev4.mjs
+node scripts/playtest-browser-rev4.mjs
+```
+
+### 10.2 【ビルド・ユニットテスト・ヘッドレスシミュレーションの結果（Rev4）】
+
+> **注記**: 以下は CLI ビルド・ユニットテストおよび Rapier 3D 剛体物理を用いたヘッドレス固定シードシミュレーション（`BASE_SEED = 20261220`）の再現結果であり、次節以降の実ブラウザ実プレイ結果と明確に分離している。
+
+| 検証コマンド | 結果 | 詳細 |
+|---|---|---|
+| `npx.cmd tsc --noEmit` | **PASS** | 型エラー 0件（終了コード 0） |
+| `npm.cmd test` | **PASS（44/44）** | `src/core/courses.test.ts` (22/22) + `src/core/simulation.test.ts` (22/22) |
+| `npm.cmd run build` | **PASS** | `dist/index.html` 2.15kB / `index-BQnSfzGB.css` 21.29kB / `index-Byk9jcAn.js` 167.94kB / `three-core` 185.66kB / `three-vendor` 322.06kB / `rapier-vendor` 4,334.40kB |
+| `vitest ... scripts/balance-verify.test.ts`（シード `20261220`） | **PASS（2/2）** | `physicsEngine: 'rapier3d'`、全96行・全684試行で **`totalStuckRecoveries: 0`**。3こモード物理テストも全3コース完走・スタック0・玉同士衝突あり・スター3/3で PASS |
+
+#### ヘッドレス複数腕前モデル反復サマリー（`tuned-default` / Rapier 3D / 固定シード `20261220`）
+
+| コース | モデル | 試行数 | クリア率 | 平均クリーン時間 | 平均失敗数 | ぴったんこ率 | スタック復帰 | 主な失敗地点 |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| `desk` | 無操作 / 0.20s連打 / 0.45s連打 | 2 / 12 / 12 | **0.0%** | — | 4.0 / 5.0 / 5.0 | 0.0% | 0 | `desk_g1`（全件） |
+| `desk` | 単発早押し復帰 | 12 | **100.0%** | 15.40s | 0.00 | 100.0% | 0 | なし |
+| `desk` | 初心者 (`beginner_child`) | 15 | **100.0%** | 16.38s | 0.80 | 46.7% | 0 | `desk_g2` (5回) |
+| `desk` | 堅実安全 (`safe_nice`) / 熟練 (`late_perfect`) | 15 / 15 | **100.0%** | 15.98s / **15.72s** | 0.00 / 0.07 | 0.0% / 91.1% | 0 | なし / `desk_g3` (1回) |
+| `breakfast` | 無操作 / 0.20s連打 / 0.45s連打 | 2 / 12 / 12 | **0.0%** | — | 5.0 / 7.0 / 7.0 | 0.0% | 0 | `bf_g1`（全件） |
+| `breakfast` | 単発早押し復帰 | 12 | **100.0%** | 10.76s | 0.00 | 100.0% | 0 | なし |
+| `breakfast` | 初心者 (`beginner_child`) | 15 | **100.0%** | 11.29s | 0.67 | 42.2% | 0 | `bf_g2` (5回) |
+| `breakfast` | 堅実安全 (`safe_nice`) / 熟練 (`late_perfect`) | 15 / 15 | **100.0%** | 11.19s / **10.99s** | 0.00 / 0.13 | 0.0% / 88.9% | 0 | なし / `bf_g3` (2回) |
+| `bath` | 無操作 / 0.20s連打 / 0.45s連打 | 2 / 12 / 12 | **0.0%** | — | 5.0 / 6.0 / 6.0 | 0.0% | 0 | `bath_g1`（全件） |
+| `bath` | 単発早押し復帰 | 12 | **100.0%** | 12.07s | 0.00 | 100.0% | 0 | なし |
+| `bath` | 初心者 (`beginner_child`) | 15 | **100.0%** | 12.82s | 0.47 | 40.0% | 0 | `bath_g1` (3回) |
+| `bath` | 堅実安全 (`safe_nice`) / 熟練 (`late_perfect`) | 15 / 15 | **100.0%** | 12.58s / **12.22s** | 0.00 / 0.20 | 0.0% / 91.1% | 0 | なし / `bath_g3` (3回) |
+
+### 10.3 【実ブラウザ実プレイの結果（Rev4）】Rapier 3D 物理演算＆`1こ`/`3こ` モード検証
+
+> **注記**: 以下はすべて Chromium WebGL 実ブラウザ上で `vite preview` 配信ページを開き、実マウス・実タッチ（`hasTouch: true, isMobile: true`）・実キーボード操作によって確認した実測結果である。
+
+#### 10.3.1 `1こ`（既定）＆`3こ`（`btn-marble-count` 切替）全3コース物理完走結果（PC横 `1280×720`・スマホ横 `844×390`）
+
+| モード・端末 | コース | `physicsEngine` | 完走 / スター | クリーン時間 | 最大並進速度 (`marbleSpeed`) | 最大角速度 (`marbleAngularSpeed`) | 剛体衝突数 (`collisionCount`) | 玉同士衝突 (`marbleCollisionCount`) | スタック復帰 (`stuckRecoveryCount`) | ゴール缶中心水平距離（缶内半径 1.05u） | 特記事項 |
+|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| **`1こ`（既定・PC横）** | `desk` | `rapier3d` | **完走 / 3/3** | 15.48s | **6.672** | **20.099** | **18** | 0 | **0** | **0.120u**（缶内着地） | 未タップ物理落下 (`miss_arc`, 速度1.792)→ピンクけしごむ着地 (`おしい！ もういちど`)→0.50s復帰（sim `0.533s` / 実壁時計940ms）確認 |
+| **`1こ`（既定・PC横）** | `breakfast` | `rapier3d` | **完走 / 3/3** | 10.62s | **7.086** | **23.856** | **17** | 0 | **0** | **0.269u**（缶内着地） | めせんリプレイ通し完走（`めせん`起動・ビー玉非表示・スター `0→1→2→3` 同期・空き缶落下演出・自動ゴール復帰） |
+| **`1こ`（既定・PC横）** | `bath` | `rapier3d` | **完走 / 3/3** | 11.93s | **7.546** | **16.302** | **82** | 0 | **0** | **0.361u**（缶内着地） | 未タップ物理落下→スポンジ着地 (`ぽちゃん！ もどろうね`, 793ms復帰)→水車 `めせん` ロール角 **`0.00°`** |
+| **`3こ`（切替・PC横）** | `desk` | `rapier3d` | **完走 / 3/3** | 15.15s | **8.533** | **34.094** | **57** | **8** | **0** | **0.468u**（缶内着地） | 色違い3玉（青・赤・黄）＆赤青黄押しピンバンパー＋3こめせんリプレイ目視OK |
+| **`3こ`（切替・PC横）** | `breakfast` | `rapier3d` | **完走 / 3/3** | 10.68s | **6.920** | **21.881** | **76** | **13** | **0** | **0.317u**（缶内着地） | 色違い3玉＆角砂糖バンパー衝突火花・跳ね返り目視OK |
+| **`3こ`（切替・PC横）** | `bath` | `rapier3d` | **完走 / 3/3** | 13.27s | **7.767** | **16.854** | **270** | **36** | **0** | **0.429u**（缶内着地） | 色違い3玉＆あわ玉バンパー衝突目視OK、水車 `めせん` ロール角 **`0.00°`** |
+| **`3こ`（切替・スマホ横 `844×390`）** | `desk` | `rapier3d` | **完走 / 3/3** | — | **7.112** | **16.951** | **70** | **18** | **0** | **0.764u**（缶内着地） | 実タッチ `btn-marble-count` 切替→完走＆押しピン3玉目視OK |
+
+- **全ラン共通確認**: クォータニオン変化（`quatChanged: true`）・接地/空中遷移（`observedGrounded: true`, `observedAirborne: true`）・`stuckRecoveryCount === 0`・全ラン空き缶内着地。
+- **ビジュアル目視確認（`screenshots-rev4/`）**:
+  - タイトル画面で `1こ` → `3こ` をタップすると、ボタン表示が青枠 `1こ`（1玉アイコン）からオレンジ枠 `3こ`（3玉アイコン・`is-multi`）へ切り替わると同時に、背景ジオラマのスタート台上にも色違い3玉（青・黄・赤）が即座に並ぶことを確認（`pc-1280x720-01-title-1marble.png` vs `09-title-3marble.png`）。
+  - 押しピン（赤・青・黄）・角砂糖（白立方体）・あわ玉（雪だるま泡）の各物理バンパーで3玉が接触・跳ね返り・火花パーティクルを出しながらコースを転がる様子、および3こモードのめせんリプレイで目の前を走る仲間ビー玉＆押しピン＆鉛筆トンネルの迫力ある視界を目視確認（`pc-1280x720-10〜16`, `mobile-land-844x390-08`）。
+
+### 10.4 全6解像度レイアウト＆UI非退行結果（`btn-marble-count` 含む）
+
+- **共通健全性（全6解像度・49画面レイアウト監査＋12種プローブ通算）**:
+  - `console.error`: **0件** / `pageerror`: **0件** / HTTP `>=400` (404含む): **0件** / `requestfailed`: **0件** / 外部通信: **0件**
+  - 漢字混入（`body.innerText`＋全 `[aria-label]`、`1こ`/`3こ`・`ビーだま 3こ` 含む）: **0件**
+  - 語中改行（全可視テキストノード＋単一行制約、`btn-marble-count` 含む）: **0件**
+  - ボタン重なり: **0件** / 最小間隔違反（`12px` 未満）: **0件** / ボタン・UIボックス見切れ: **0件** / スクロール発生: **0件**
+  - 実入力認識率: **`91 / 91`（100%、取りこぼし 0件）**
+  - `btn-marble-count` 実寸法: 全6解像度で静止状態 **`60×56px`**（`>=56×56px` 合格）。（※自動監査でモバイル4解像度の `title-3marble` タップ直後 220ms に `minSizeFails=4` が記録されたが、`offsetWidth: 60 / offsetHeight: 56` のまま `button:active { transform: scale(0.92) }` の戻りアニメ途中を計測したものであり、220ms〜720ms 静止後検証で `transform: none`・`60×56px` へ完全復帰することを確認済み。）
+
+| 解像度（端末想定） | 監査画面数 | `btn-marble-count` (`1こ`/`3こ`) 静止寸法 | 中央3D視界高割合（プレイ / リプレイ） | `ぜんたい` 3コース収容 | `is-now` 鼓動最大時下部ギャップ | リプレイ `おわり` 非貫通 | `bath` 水車ロール角 / スタック復帰 |
+|---|---:|---|---:|---|---|---|---|
+| **PC横** `1280×720` | 6画面 | `60×56` (PASS) | **75.6%** / **80.3%** | 非退行OK | —（上部配置） | PASS | **`0.00°`** / **0**（1こ・3こ全6ラン） |
+| **タブレット横** `1024×768` (4:3) | 5画面＋3俯瞰 | `60×56` (PASS) | **77.1%** / **81.5%** | **3/3 完全収容**（NDC＆目視OK） | —（上部配置） | PASS | **`0.00°`** / **0** |
+| **スマホ横** `844×390` (touch) | 8画面 | `60×56` (PASS) | **60.7%〜60.9%** / **70.8%** | `desk` 収容OK | —（左右分離） | **PASS（非貫通）** | **`0.00°`** / **0**（1こ・3こ完走） |
+| **小型スマホ横** `667×375` (touch) | 8画面 | `60×56` (PASS) | **60.2%〜60.4%** / **69.6%** | `desk` 収容OK | —（左右分離） | **PASS（非貫通）** | **`0.00°`** / **0** |
+| **スマホ縦** `390×844` (touch) | 11画面＋3俯瞰 | `60×56` (PASS) | **66.6%** / **77.7%** | **3/3 完全収容**（FOV `53.99°`・NDC＆目視OK） | **最小 `14.0px`**（`>=12px` PASS・最大高98px） | **PASS（非貫通）** | **`0.00°`**（289サンプル） / **0**（全3コース実タッチ完走） |
+| **小型スマホ縦** `375×667` (touch) | 11画面＋3俯瞰 | `60×56` (PASS) | **58.0%** / **71.8%** | **3/3 完全収容**（FOV `51.38°`・NDC＆目視OK） | **最小 `14.1px`**（`>=12px` PASS・最大高95.9px） | **PASS（非貫通・`screen='goal'`維持）** | **`0.00°`**（319サンプル） / **0**（全3コース実タッチ完走） |
+
+### 10.5 主要プローブ非退行結果（`browser-probes-rev4.json`）
+
+| 検証項目 | Rev4 実測結果（Rapier 3D 実ブラウザ） | 判定 |
+|---|---|---|
+| `physicsEngine` / 既定設定 | `physicsEngine === 'rapier3d'`、`preset === 'proposal-balanced'`、`marbleCount === 1` | **PASS** |
+| `パッと` 切替モード（0.00s即時スナップ） | 50ms / 200ms / 700ms いずれも残距離 **`0.00u`**（`[0, 10.8, 21.5]` 即時一致） | **PASS** |
+| `0.2s` / `0.45s` 連打遮断（`desk`） | 既定: 双方 **完走不可**（`failCount=2`, `recharge_locked_miss`, 遮断54回/26回, `stuck=0`） / `spec-baseline`: 双方完走（15.35s / 15.67s） | **PASS** |
+| 単発早押し救済（既定 `desk` 全3箇所） | 3箇所すべて直前早押し（`early`, `recharge 0.25s`）→解除後 `ぴったんこ！` で **失敗0・ぴったんこ 3/3・スコア1000・14.98s完走・`stuck=0`** | **PASS** |
+| `ナイス！` 直後80ms 2度押し無害化 | 既定（`niceExit=0.26s`）＆ `niceExit=null` 双方で `earlyTapIncremented: false`・`rechargeRemaining: 0`・バナー `ナイス！` 維持 | **PASS** |
+| `ぴったんこ` タイム優位（既定 `desk`） | `ぴったんこ 3/3` **`15.03s`（1000点, 最高速8.367, 衝突18）** vs `ナイス 3/3` **`15.83s`（790点, 最高速7.429, 衝突15）** → **`-0.80s` 優位**（双方 `stuck=0`） | **PASS** |
+| 3Dリング同期＆`ぽん！` 2段階外光なし | 全5チェック点で `perfectStartRatio/EndRatio` が設定と完全一致、`is-perfect-zone` クラス出現 **0回**、`desk_g1_perfect` と `desk_g1_after` の `box-shadow` 完全一致 | **PASS** |
+| `marbleCount: 3` 永続化＆`localStorage` 例外耐性 | `3こ` 切替後のリロードで `marbleCount === 3`（表示 `3こ`）復元。`SecurityError` 環境下でも `pageErrors: 0` でミュート・`3こ` 切替・開始OK | **PASS** |
+| キャンバス任意タッチリップル | スマホ縦 `390×844`・横 `844×390` で出現・座標一致・`tone-early`/`tone-perfect` 付与・550ms後自動削除（残存0） | **PASS** |
+| 縦↔横回転リサイズ追従 | プレイ5遷移＋リプレイ4遷移すべてで DOM 再配置・3Dキャンバスサイズ・FOV・DPR `<=1.75`・レイアウト違反0 | **PASS** |
+| マルチタッチ重複防止 | `btn-marble-count`（1→3→1）・キャンバス2本指＆55ms連打抑止・`btn-mute`・`btn-pon` すべて1回のみ発火 | **PASS** |
+| モバイル DPR 上限（`<=1.75`） | `dsf=3` で全4モバイル解像度 **`1.749〜1.750`**（`<=1.75`）、PC `1280×720` **`2.000`**（`<=2.0`） | **PASS** |
+| モバイルコース名見切れゼロ | 全4モバイル×3コース（12組合せ）すべて `truncated: false` | **PASS** |
+
+### 10.6 残る問題・観察メモ（Rev4 時点）
+
+- **P1 / P2（仕様AC抵触・操作破綻・物理スタック・コンソールエラー）**: **0件（全検証項目 PASS）**。
+- **観察メモ（不具合ではなく既知の挙動）**:
+  1. **ソフトウェア WebGL（SwiftShader）環境での壁時計時間**: ヘッドレス Chromium + SwiftShader + Rapier WASM 環境では実描画 FPS が低下するため、`retry_wait` のシミュレーション経過時間は仕様どおり **`0.533s`**（0.50s＋ポーリング誤差）である一方、壁時計では `793〜940ms` 程度かかる（実機 GPU 環境では 60fps 相当の約 0.50s で動作）。
+  2. **ボタン `:active { transform: scale(0.92) }` の瞬間計測**: モバイルのタッチ直後（220ms未満）に `getBoundingClientRect()` を取得すると戻りアニメーション中の縮小値（`55.2×51.5px` 等）を拾うことがあるが、実レイアウト寸法（`offsetWidth × offsetHeight`）は常時 `60×56px` であり静止後は `60×56px` に復帰する。
+
+### 10.7 最新スクリーンショット＆検証データ一覧（Rev4・計63枚）
+
+- **スクリーンショット保存先**: `D:\idea\builds\ouchi-marble\prototype\playtest-artifacts\screenshots-rev4\`（計63枚）
+- **独立検証スクリプト**:
+  - `D:\idea\builds\ouchi-marble\prototype\scripts\playtest-probes-rev4.mjs`
+  - `D:\idea\builds\ouchi-marble\prototype\scripts\playtest-browser-rev4.mjs`
+- **検証ログJSON**:
+  - `D:\idea\builds\ouchi-marble\prototype\playtest-artifacts\browser-probes-rev4.json`
+  - `D:\idea\builds\ouchi-marble\prototype\playtest-artifacts\browser-results-rev4.json`
+  - `D:\idea\builds\ouchi-marble\prototype\playtest-artifacts\balance-sim-results.json`
+
+#### 代表スクリーンショット（目視確認済み抜粋）
+- **タイトル `1こ`/`3こ` 切替＆物理落下・復帰（PC横 `1280×720`）**:
+  - `D:\idea\builds\ouchi-marble\prototype\playtest-artifacts\screenshots-rev4\pc-1280x720-01-title-1marble.png` — タイトル画面（`1こ` 既定・背景1玉・押しピン）
+  - `D:\idea\builds\ouchi-marble\prototype\playtest-artifacts\screenshots-rev4\pc-1280x720-09-title-3marble.png` — タイトル画面（`3こ` 切替後・背景色違い3玉＆全3コースはなまる）
+  - `D:\idea\builds\ouchi-marble\prototype\playtest-artifacts\screenshots-rev4\pc-1280x720-03-desk-miss-physics-drop.png` — 未タップ物理落下開始（`miss_arc`）
+  - `D:\idea\builds\ouchi-marble\prototype\playtest-artifacts\screenshots-rev4\pc-1280x720-04-desk-miss-catcher-retry.png` — 受け皿着地バウンド＆`おしい！ もういちど`
+  - `D:\idea\builds\ouchi-marble\prototype\playtest-artifacts\screenshots-rev4\pc-1280x720-08-breakfast-replay-goal.png` — `breakfast` めせんリプレイ空き缶ゴール到達演出
+- **`3こ` モード色違い3玉＆物理バンパー3種（PC横 `1280×720` / スマホ横 `844×390`）**:
+  - `D:\idea\builds\ouchi-marble\prototype\playtest-artifacts\screenshots-rev4\pc-1280x720-10-desk-3marble-pushpins-third.png` — `desk` 3玉＋赤青押しピンバンパー（`うしろ`）
+  - `D:\idea\builds\ouchi-marble\prototype\playtest-artifacts\screenshots-rev4\pc-1280x720-11-desk-3marble-pushpin-side.png` — `desk` 3玉＋黄押しピンバンパー＆ぴったんこ金色オーラ（`よこ`）
+  - `D:\idea\builds\ouchi-marble\prototype\playtest-artifacts\screenshots-rev4\pc-1280x720-12-desk-3marble-replay.png` — `desk` 3こモードめせんリプレイ（仲間赤玉＋青押しピン＋鉛筆トンネル）
+  - `D:\idea\builds\ouchi-marble\prototype\playtest-artifacts\screenshots-rev4\pc-1280x720-13-breakfast-3marble-sugar-third.png` — `breakfast` 3玉＋角砂糖バンパー（`うしろ`）
+  - `D:\idea\builds\ouchi-marble\prototype\playtest-artifacts\screenshots-rev4\pc-1280x720-14-breakfast-3marble-sugar-side.png` — `breakfast` 3玉＋角砂糖バンパー衝突火花（`よこ`）
+  - `D:\idea\builds\ouchi-marble\prototype\playtest-artifacts\screenshots-rev4\pc-1280x720-15-bath-3marble-foam-third.png` — `bath` 3玉＋あわ玉バンパー衝突（`うしろ`）
+  - `D:\idea\builds\ouchi-marble\prototype\playtest-artifacts\screenshots-rev4\pc-1280x720-16-bath-3marble-foam-side.png` — `bath` 3玉＋シャンプースライダーあわ玉バンパー（`よこ`）
+  - `D:\idea\builds\ouchi-marble\prototype\playtest-artifacts\screenshots-rev4\mobile-land-844x390-08-desk-3marble-bumpers.png` — スマホ横 `844×390` 3こモード 3玉＋押しピンバンパー
+- **全6解像度レイアウト・4:3＆縦俯瞰・鼓動ギャップ・プローブ非退行**:
+  - `D:\idea\builds\ouchi-marble\prototype\playtest-artifacts\screenshots-rev4\tablet-1024x768-01-title.png` / `03-breakfast-overview.png` / `04-bath-overview.png` — タブレット横4:3 タイトル（`1こ`含む）＆`ぜんたい` 収容
+  - `D:\idea\builds\ouchi-marble\prototype\playtest-artifacts\screenshots-rev4\mobile-land-667x375-01-title.png` / `02-desk-g1-side.png` / `06-bath-goal-new-best.png` / `07-replay.png` — 小型スマホ横 `667×375` 全画面
+  - `D:\idea\builds\ouchi-marble\prototype\playtest-artifacts\screenshots-rev4\mobile-port-390x844-01-title.png` / `03-breakfast-overview.png` / `07-desk-side-ring.png` — スマホ縦 `390×844` タイトル・`ぜんたい`・`is-now` 鼓動ギャップ `14.0px`
+  - `D:\idea\builds\ouchi-marble\prototype\playtest-artifacts\screenshots-rev4\mobile-port-375x667-01-title.png` / `04-bath-overview.png` / `07-desk-side-ring.png` / `09-desk-goal-new-best.png` / `10-desk-replay.png` — 小型スマホ縦 `375×667` 全画面（`is-now` 鼓動ギャップ `14.1px`・リプレイ `おわり` 非貫通）
+  - `D:\idea\builds\ouchi-marble\prototype\playtest-artifacts\screenshots-rev4\probe-mobile-port-390x844-tap-ripple-early.png` / `probe-mobile-land-844x390-tap-ripple-perfect.png` / `probe-rotate-02-play-844x390.png` — タッチリップル＆回転リサイズ追従プローブ

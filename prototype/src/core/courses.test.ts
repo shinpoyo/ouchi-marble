@@ -91,6 +91,24 @@ describe('Courses continuity, timing windows, and AC2/AC11 checks', () => {
         expect(runup).toBeGreaterThan(0.15);
       }
     });
+
+    it(`[${courseId}] physical bumpers leave safe passage width and avoid gimmick trigger zones`, () => {
+      expect(course.bumpers.length).toBeGreaterThanOrEqual(3);
+      const halfTrack = SPEC_BASELINE_CONFIG.trackWidth * 0.5;
+      for (const b of course.bumpers) {
+        const oppositeGap = halfTrack + Math.abs(b.lateralOffset) - b.radius;
+        expect(
+          oppositeGap,
+          `${b.id} opposite passage gap=${oppositeGap.toFixed(3)}`
+        ).toBeGreaterThanOrEqual(0.75);
+        const segGimmick = course.gimmicks.find(
+          (g) => g.segIndex === b.segIndex
+        );
+        if (segGimmick) {
+          expect(b.segT).toBeLessThan(segGimmick.triggerStartT);
+        }
+      }
+    });
   }
 
   it('AC2: all UI strings and course labels contain zero kanji characters', () => {
@@ -126,11 +144,13 @@ describe('ProgressStore localStorage save/restore and fallback', () => {
     };
 
     const store1 = new ProgressStore(mockStorage);
+    expect(store1.getData().marbleCount).toBe(1);
     store1.recordCourseClear('desk', 3, 2, 18.43, 850);
     store1.updateSettings({
       defaultCamera: 'first',
       smoothCamera: false,
       muted: true,
+      marbleCount: 3,
     });
 
     expect(map.has(SAVE_STORAGE_KEY)).toBe(true);
@@ -145,6 +165,7 @@ describe('ProgressStore localStorage save/restore and fallback', () => {
     expect(data.defaultCamera).toBe('first');
     expect(data.smoothCamera).toBe(false);
     expect(data.muted).toBe(true);
+    expect(data.marbleCount).toBe(3);
   });
 
   it('falls back to in-memory storage without throwing when localStorage throws', () => {

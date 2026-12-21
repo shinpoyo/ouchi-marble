@@ -3,6 +3,7 @@ import {
   BALANCE_PRESETS,
   resolvePresetFromSearch,
 } from './balanceConfig';
+import { initRapier } from './core/physicsRuntime';
 import { ProgressStore } from './core/progress';
 import { GameEngine } from './game/gameEngine';
 import type { JudgmentEvent } from './types';
@@ -42,13 +43,16 @@ function spawnTapRipple(
   window.setTimeout(cleanup, 450);
 }
 
-function bootstrap(): void {
+async function bootstrap(): Promise<void> {
   const appRoot = document.getElementById('app');
   const canvasContainer = document.getElementById('canvas-container');
   const uiRoot = document.getElementById('ui-root');
   if (!appRoot || !canvasContainer || !uiRoot) {
     throw new Error('Root containers missing');
   }
+
+  // 本物の3D剛体物理エンジン（Rapier 3D WASM）をオフライン初期化
+  await initRapier();
 
   // スマホ長押しによるコンテキストメニュー抑止
   appRoot.addEventListener('contextmenu', (e) => {
@@ -160,4 +164,4 @@ function bootstrap(): void {
   engine.start();
 }
 
-bootstrap();
+void bootstrap();

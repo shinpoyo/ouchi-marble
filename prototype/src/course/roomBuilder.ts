@@ -1,8 +1,14 @@
 import * as THREE from 'three';
-import { clamp, evaluateSegment, lerp } from '../core/trackMath';
+import {
+  clamp,
+  computeSegmentFrame,
+  evaluateSegment,
+  lerp,
+} from '../core/trackMath';
 import type { TextureLibrary } from '../graphics/textures';
 import type {
   ActiveGimmickInfo,
+  BumperDef,
   CourseDef,
   GimmickDef,
   LineSegmentDef,
@@ -60,24 +66,54 @@ interface MarbleGlowUserData {
   haloMat: THREE.MeshBasicMaterial;
 }
 
-export function createMarbleMesh(radius = MARBLE_R): THREE.Group {
+export type MarbleColorVariant = 'blue' | 'red' | 'yellow';
+
+const MARBLE_PALETTES: Record<
+  MarbleColorVariant,
+  { outer: number; outerEmissive: number; core: number; coreEmissive: number }
+> = {
+  blue: {
+    outer: 0x29b6f6,
+    outerEmissive: 0x0277bd,
+    core: 0x81d4fa,
+    coreEmissive: 0x4fc3f7,
+  },
+  red: {
+    outer: 0xff5252,
+    outerEmissive: 0xc62828,
+    core: 0xff8a80,
+    coreEmissive: 0xff5252,
+  },
+  yellow: {
+    outer: 0xffca28,
+    outerEmissive: 0xf57f17,
+    core: 0xfff59d,
+    coreEmissive: 0xffd54f,
+  },
+};
+
+export function createMarbleMesh(
+  radius = MARBLE_R,
+  variant: MarbleColorVariant = 'blue'
+): THREE.Group {
+  const palette = MARBLE_PALETTES[variant];
   const group = new THREE.Group();
 
   const outerGeo = new THREE.SphereGeometry(radius, 28, 20);
   const outerMat = new THREE.MeshStandardMaterial({
-    color: 0x29b6f6,
+    color: palette.outer,
     transparent: true,
     opacity: 0.84,
     roughness: 0.08,
     metalness: 0.12,
-    emissive: 0x0277bd,
+    emissive: palette.outerEmissive,
     emissiveIntensity: 0.12,
   });
   const outer = new THREE.Mesh(outerGeo, outerMat);
   outer.castShadow = true;
   group.add(outer);
 
-  // 内部の白いねじれ羽根2枚（回転をはっきり見せる）
+  // 内部の白いねじれ羽根2枚（本物の物理回転をはっきり見せる！）
   const vaneMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     emissive: 0xe1f5fe,
@@ -93,11 +129,11 @@ export function createMarbleMesh(radius = MARBLE_R): THREE.Group {
   vane2.rotation.set(-0.4, Math.PI / 2 + 0.2, -0.5);
   group.add(vane2);
 
-  // 中心の淡い水色コア
+  // 中心の淡いガラスコア
   const coreGeo = new THREE.SphereGeometry(radius * 0.32, 12, 10);
   const coreMat = new THREE.MeshStandardMaterial({
-    color: 0x81d4fa,
-    emissive: 0x4fc3f7,
+    color: palette.core,
+    emissive: palette.coreEmissive,
     emissiveIntensity: 0.3,
     roughness: 0.15,
   });
@@ -1581,6 +1617,119 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
     }
 
     goalCanGroup = buildGoalCan(course.goalCanPos, textures.canBath, true);
+  }
+
+  // --- 物理バンパー3D造形（physicsWorld.ts のバンパーコライダーと座標完全一致） ---
+  const addBumperVisual = (bumper: BumperDef) => {
+    const seg = course.segments[bumper.segIndex];
+    if (!seg) return;
+    const frame = computeSegmentFrame(seg, bumper.segT);
+    const bx =
+      frame.pos[0] +
+      frame.right[0] * bumper.lateralOffset +
+      frame.up[0] * (-MARBLE_R);
+    const by =
+      frame.pos[1] +
+      frame.right[1] * bumper.lateralOffset +
+      frame.up[1] * (-MARBLE_R);
+    const bz =
+      frame.pos[2] +
+      frame.right[2] * bumper.lateralOffset +
+      frame.up[2] * (-MARBLE_R);
+
+    const bGroup = new THREE.Group();
+    bGroup.position.set(bx, by, bz);
+
+    if (bumper.style === 'sugar_cube') {
+      const side = bumper.radius * 1.9;
+      const cube = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(side, bumper.height, side)),
+        trackMat(
+          new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            roughness: 0.82,
+            emissive: 0xfff8e1,
+            emissiveIntensity: 0.08,
+          })
+        )
+      );
+      cube.position.y = bumper.height * 0.5;
+      cube.rotation.y = 0.35;
+      cube.castShadow = true;
+      cube.receiveShadow = true;
+      bGroup.add(cube);
+    } else if (bumper.style === 'foam_bubble') {
+      const foamMat = trackMat(
+        new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.86,
+          roughness: 0.14,
+          emissive: 0xe1f5fe,
+          emissiveIntensity: 0.18,
+        })
+      );
+      const mainBubble = new THREE.Mesh(
+        trackGeo(new THREE.SphereGeometry(bumper.radius * 1.15, 14, 12)),
+        foamMat
+      );
+      mainBubble.position.y = bumper.radius * 1.1;
+      mainBubble.castShadow = true;
+      bGroup.add(mainBubble);
+
+      const subBubble = new THREE.Mesh(
+        trackGeo(new THREE.SphereGeometry(bumper.radius * 0.72, 10, 8)),
+        foamMat
+      );
+      subBubble.position.set(bumper.radius * 0.45, bumper.radius * 1.85, 0);
+      bGroup.add(subBubble);
+    } else {
+      // 押しピン（机コース）
+      const headColor =
+        bumper.style === 'pushpin_red'
+          ? 0xef5350
+          : bumper.style === 'pushpin_blue'
+            ? 0x42a5f5
+            : 0xffca28;
+      const pinMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: headColor, roughness: 0.28 })
+      );
+      const neck = new THREE.Mesh(
+        trackGeo(
+          new THREE.CylinderGeometry(
+            bumper.radius * 0.55,
+            bumper.radius * 0.9,
+            bumper.height * 0.65,
+            14
+          )
+        ),
+        pinMat
+      );
+      neck.position.y = bumper.height * 0.325;
+      neck.castShadow = true;
+      bGroup.add(neck);
+
+      const cap = new THREE.Mesh(
+        trackGeo(
+          new THREE.CylinderGeometry(
+            bumper.radius * 1.15,
+            bumper.radius * 1.05,
+            bumper.height * 0.32,
+            16
+          )
+        ),
+        pinMat
+      );
+      cap.position.y = bumper.height * 0.82;
+      cap.castShadow = true;
+      bGroup.add(cap);
+    }
+
+    group.add(bGroup);
+  };
+
+  for (const bumper of course.bumpers) {
+    addBumperVisual(bumper);
   }
 
   // --- スター3個を生成 ---

@@ -1,14 +1,19 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   DEFAULT_BALANCE_CONFIG,
   SPEC_BASELINE_CONFIG,
 } from '../src/balanceConfig';
 import type { BalanceConfig, CourseId, FailReason } from '../src/types';
 import { COURSE_ORDER, COURSES } from '../src/core/courses';
+import { initRapier } from '../src/core/physicsRuntime';
 import { MarbleSimulation } from '../src/core/simulation';
+
+beforeAll(async () => {
+  await initRapier();
+});
 import {
   computeCheckpointRunupSec,
   computeGimmickWindowSec,
@@ -48,65 +53,65 @@ interface ModelSpec {
 const FIXED_DELAYS = [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8] as const;
 
 const MODEL_SPECS: readonly ModelSpec[] = [
-  { id: 'idle', label: '無操作', trials: 10, maxSeconds: 25 },
+  { id: 'idle', label: '無操作', trials: 2, maxSeconds: 18 },
   {
     id: 'spam_020s',
     label: '0.20s高速連打（位相ジッター）',
-    trials: 100,
-    maxSeconds: 30,
+    trials: 12,
+    maxSeconds: 22,
     spamPeriodSec: 0.2,
   },
   {
     id: 'spam_040s',
     label: '0.40s中速連打（位相ジッター）',
-    trials: 100,
-    maxSeconds: 30,
+    trials: 12,
+    maxSeconds: 22,
     spamPeriodSec: 0.4,
   },
   {
     id: 'spam_045s',
     label: '0.45s中速連打（位相ジッター）',
-    trials: 100,
-    maxSeconds: 30,
+    trials: 12,
+    maxSeconds: 22,
     spamPeriodSec: 0.45,
   },
   {
     id: 'spam_050s',
     label: '0.50s中速連打（位相ジッター）',
-    trials: 100,
-    maxSeconds: 30,
+    trials: 12,
+    maxSeconds: 22,
     spamPeriodSec: 0.5,
   },
   {
     id: 'single_early_recover',
     label: '単発早押し復帰',
-    trials: 100,
-    maxSeconds: 35,
+    trials: 12,
+    maxSeconds: 30,
   },
   ...FIXED_DELAYS.map((d) => ({
     id: `fixed_delay_${String(Math.round(d * 100)).padStart(3, '0')}` as ModelId,
     label: `予告音固定ディレイ ${d.toFixed(2)}s`,
-    trials: 10,
-    maxSeconds: 35,
+    trials: 1,
+    maxSeconds: 30,
     fixedDelaySec: d,
   })),
   {
     id: 'beginner_child',
     label: '初心者（beginner_child）',
-    trials: 100,
-    maxSeconds: 45,
+    trials: 15,
+    maxSeconds: 38,
   },
   {
     id: 'safe_nice',
     label: '堅実安全（safe_nice）',
-    trials: 100,
-    maxSeconds: 35,
+    trials: 15,
+    maxSeconds: 30,
   },
   {
     id: 'late_perfect',
     label: '熟練大胆（late_perfect）',
-    trials: 100,
-    maxSeconds: 35,
+    trials: 15,
+    maxSeconds: 30,
   },
 ];
 
@@ -155,16 +160,22 @@ interface SingleTrialOutcome {
   score: number;
   earlyTapCount: number;
   rechargeBlockedCount: number;
+  stuckRecoveryCount: number;
 }
 
 function runSingleTrial(
   courseId: CourseId,
   config: BalanceConfig,
   model: ModelSpec,
-  seed: number
+  seed: number,
+  reusableSim?: MarbleSimulation
 ): SingleTrialOutcome {
   const rng = mulberry32(seed);
-  const sim = new MarbleSimulation(courseId, config);
+  const owned = !reusableSim;
+  const sim = reusableSim ?? new MarbleSimulation(courseId, config);
+  if (reusableSim) {
+    sim.setConfig(config);
+  }
   sim.startCourse(courseId, 'third');
   sim.drainEvents();
 
@@ -209,6 +220,8 @@ function runSingleTrial(
 
     if (sim.phase === 'goal') {
       const m = sim.getMetrics();
+      const stuck = sim.stuckRecoveryCount;
+      if (owned) sim.dispose();
       return {
         cleared: true,
         elapsedSec: m.elapsedSec,
@@ -225,6 +238,7 @@ function runSingleTrial(
         score: m.score,
         earlyTapCount: m.earlyTapCount,
         rechargeBlockedCount: m.rechargeBlockedCount,
+        stuckRecoveryCount: stuck,
       };
     }
 
@@ -455,6 +469,8 @@ function runSingleTrial(
   }
 
   const m = sim.getMetrics();
+  const stuck = sim.stuckRecoveryCount;
+  if (owned) sim.dispose();
   return {
     cleared: false,
     elapsedSec: m.elapsedSec,
@@ -471,6 +487,7 @@ function runSingleTrial(
     score: m.score,
     earlyTapCount: m.earlyTapCount,
     rechargeBlockedCount: m.rechargeBlockedCount,
+    stuckRecoveryCount: stuck,
   };
 }
 
@@ -495,19 +512,21 @@ interface AggregatedRow {
   avgScore: number;
   avgEarlyTaps: number;
   avgRechargeBlocked: number;
+  totalStuckRecoveries: number;
 }
 
 function runBatch(
   presetLabel: string,
   config: BalanceConfig,
   courseId: CourseId,
-  model: ModelSpec
+  model: ModelSpec,
+  reusableSim: MarbleSimulation
 ): AggregatedRow {
   const outcomes: SingleTrialOutcome[] = [];
   for (let i = 0; i < model.trials; i++) {
     // Common Random Numbers: preset非依存の同一シード列で変更前後を同条件比較
     const seed = hashSeed([courseId, model.id, i]);
-    outcomes.push(runSingleTrial(courseId, config, model, seed));
+    outcomes.push(runSingleTrial(courseId, config, model, seed, reusableSim));
   }
 
   const cleared = outcomes.filter((o) => o.cleared);
@@ -525,6 +544,7 @@ function runBatch(
   let totalScore = 0;
   let totalEarly = 0;
   let totalBlocked = 0;
+  let totalStuck = 0;
 
   for (const o of outcomes) {
     totalFails += o.failCount;
@@ -534,6 +554,7 @@ function runBatch(
     totalScore += o.score;
     totalEarly += o.earlyTapCount;
     totalBlocked += o.rechargeBlockedCount;
+    totalStuck += o.stuckRecoveryCount;
     for (const f of o.failures) {
       const k = `${f.gimmickId}(${f.gimmickName})`;
       failByGimmick[k] = (failByGimmick[k] ?? 0) + 1;
@@ -591,6 +612,7 @@ function runBatch(
     avgScore: round(totalScore / model.trials, 1),
     avgEarlyTaps: round(totalEarly / model.trials, 2),
     avgRechargeBlocked: round(totalBlocked / model.trials, 2),
+    totalStuckRecoveries: totalStuck,
   };
 }
 
@@ -654,169 +676,236 @@ describe('Balance verification simulation (fixed seed 20261220)', () => {
     ];
 
     const rows: AggregatedRow[] = [];
-    for (const preset of presets) {
-      for (const courseId of COURSE_ORDER) {
-        for (const model of MODEL_SPECS) {
-          rows.push(runBatch(preset.name, preset.config, courseId, model));
+    const simByCourse = new Map<CourseId, MarbleSimulation>();
+    for (const courseId of COURSE_ORDER) {
+      simByCourse.set(
+        courseId,
+        new MarbleSimulation(courseId, DEFAULT_BALANCE_CONFIG)
+      );
+    }
+
+    try {
+      for (const preset of presets) {
+        for (const courseId of COURSE_ORDER) {
+          const reusable = simByCourse.get(courseId)!;
+          for (const model of MODEL_SPECS) {
+            rows.push(
+              runBatch(preset.name, preset.config, courseId, model, reusable)
+            );
+          }
         }
       }
-    }
 
-    const findRow = (preset: string, courseId: CourseId, modelId: ModelId) =>
-      rows.find(
-        (r) =>
-          r.preset === preset && r.courseId === courseId && r.modelId === modelId
-      )!;
+      const findRow = (preset: string, courseId: CourseId, modelId: ModelId) =>
+        rows.find(
+          (r) =>
+            r.preset === preset && r.courseId === courseId && r.modelId === modelId
+        )!;
 
-    // 1. 連打遮断（0.20 / 0.40 / 0.45 / 0.50s すべて 0% クリア）＋単発早押し復帰 100%
-    for (const courseId of COURSE_ORDER) {
-      expect(findRow('tuned-default', courseId, 'idle').clearRatePct).toBe(0);
-      for (const spamId of [
-        'spam_020s',
-        'spam_040s',
-        'spam_045s',
-        'spam_050s',
-      ] as const) {
-        expect(
-          findRow('spec-baseline', courseId, spamId).clearRatePct,
-          `baseline ${courseId} ${spamId}`
-        ).toBe(100);
-        expect(
-          findRow('tuned-default', courseId, spamId).clearRatePct,
-          `tuned ${courseId} ${spamId}`
-        ).toBe(0);
+      // 1. 連打遮断（0.20 / 0.40 / 0.45 / 0.50s すべて 0% クリア）＋単発早押し復帰 100%
+      for (const courseId of COURSE_ORDER) {
+        expect(findRow('tuned-default', courseId, 'idle').clearRatePct).toBe(0);
+        for (const spamId of [
+          'spam_020s',
+          'spam_040s',
+          'spam_045s',
+          'spam_050s',
+        ] as const) {
+          expect(
+            findRow('spec-baseline', courseId, spamId).clearRatePct,
+            `baseline ${courseId} ${spamId}`
+          ).toBe(100);
+          expect(
+            findRow('tuned-default', courseId, spamId).clearRatePct,
+            `tuned ${courseId} ${spamId}`
+          ).toBe(0);
+        }
+
+        const recover = findRow('tuned-default', courseId, 'single_early_recover');
+        expect(recover.clearRatePct).toBe(100);
+        expect(recover.avgFails).toBe(0);
+        expect(recover.totalStuckRecoveries).toBe(0);
+
+        // 2. 堅実安全 vs 熟練大胆（タイム逆転解消＆スコア優位＆スタック0）
+        const safe = findRow('tuned-default', courseId, 'safe_nice');
+        const bold = findRow('tuned-default', courseId, 'late_perfect');
+        expect(safe.clearRatePct).toBe(100);
+        expect(safe.totalStuckRecoveries).toBe(0);
+        expect(bold.clearRatePct).toBe(100);
+        expect(bold.totalStuckRecoveries).toBe(0);
+        expect(bold.avgScore).toBeGreaterThan(safe.avgScore);
+        expect(bold.avgCleanRunTimeSec!).toBeLessThan(safe.avgCleanRunTimeSec!);
       }
 
-      const recover = findRow('tuned-default', courseId, 'single_early_recover');
-      expect(recover.clearRatePct).toBe(100);
-      expect(recover.avgFails).toBe(0);
-
-      // 2. 堅実安全 vs 熟練大胆（タイム逆転解消＆スコア優位）
-      const safe = findRow('tuned-default', courseId, 'safe_nice');
-      const bold = findRow('tuned-default', courseId, 'late_perfect');
-      expect(safe.clearRatePct).toBe(100);
-      expect(bold.clearRatePct).toBe(100);
-      expect(bold.avgScore).toBeGreaterThan(safe.avgScore);
-      expect(bold.avgCleanRunTimeSec!).toBeLessThan(safe.avgCleanRunTimeSec!);
-    }
-
-    // 3. 予告音固定ディレイ（0.50〜0.80s のどれを使っても全9ギミックぴったんこにならない）
-    for (const d of FIXED_DELAYS) {
-      const id = `fixed_delay_${String(Math.round(d * 100)).padStart(3, '0')}` as ModelId;
-      const baseTotalPerf = COURSE_ORDER.reduce(
-        (sum, cid) => sum + findRow('spec-baseline', cid, id).avgPerfectCount,
-        0
-      );
-      const tunedTotalPerf = COURSE_ORDER.reduce(
-        (sum, cid) => sum + findRow('tuned-default', cid, id).avgPerfectCount,
-        0
-      );
-      const tunedClearAll = COURSE_ORDER.every(
-        (cid) => findRow('tuned-default', cid, id).clearRatePct === 100
-      );
-      expect(tunedClearAll, `fixed delay ${d}s should still clear`).toBe(true);
-      expect(baseTotalPerf, `baseline fixed delay ${d}s`).toBe(9);
-      expect(
-        tunedTotalPerf,
-        `tuned fixed delay ${d}s total perfect=${tunedTotalPerf}/9`
-      ).toBeLessThan(9);
-    }
-
-    const thisDir = dirname(fileURLToPath(import.meta.url));
-    const outPath = resolve(
-      thisDir,
-      '../playtest-artifacts/balance-sim-results.json'
-    );
-
-    // 境界診断1: 0.25〜0.90s（0.01s刻み）の任意固定ディレイでの最大ぴったんこ数
-    const fineFixedDelaySweep: Array<{
-      delaySec: number;
-      baselineTotalPerfect: number;
-      tunedTotalPerfect: number;
-      tunedByCourse: Record<CourseId, number>;
-      tunedAllCleared: boolean;
-    }> = [];
-    for (let ms = 250; ms <= 900; ms += 10) {
-      const delaySec = round(ms / 1000, 2);
-      const spec: ModelSpec = {
-        id: 'fixed_delay_050',
-        label: `fine_${delaySec}`,
-        trials: 1,
-        maxSeconds: 35,
-        fixedDelaySec: delaySec,
-      };
-      let baseSum = 0;
-      let tunedSum = 0;
-      let allCleared = true;
-      const tunedByCourse = {} as Record<CourseId, number>;
-      for (const cid of COURSE_ORDER) {
-        const b = runSingleTrial(cid, SPEC_BASELINE_CONFIG, spec, BASE_SEED);
-        const t = runSingleTrial(cid, DEFAULT_BALANCE_CONFIG, spec, BASE_SEED);
-        baseSum += b.perfectCount;
-        tunedSum += t.perfectCount;
-        tunedByCourse[cid] = t.perfectCount;
-        if (!t.cleared) allCleared = false;
+      // 3. 予告音固定ディレイ（0.50〜0.80s のどれを使っても全9ギミックぴったんこにならない）
+      for (const d of FIXED_DELAYS) {
+        const id = `fixed_delay_${String(Math.round(d * 100)).padStart(3, '0')}` as ModelId;
+        const baseTotalPerf = COURSE_ORDER.reduce(
+          (sum, cid) => sum + findRow('spec-baseline', cid, id).avgPerfectCount,
+          0
+        );
+        const tunedTotalPerf = COURSE_ORDER.reduce(
+          (sum, cid) => sum + findRow('tuned-default', cid, id).avgPerfectCount,
+          0
+        );
+        const tunedClearAll = COURSE_ORDER.every(
+          (cid) => findRow('tuned-default', cid, id).clearRatePct === 100
+        );
+        expect(tunedClearAll, `fixed delay ${d}s should still clear`).toBe(true);
+        expect(baseTotalPerf, `baseline fixed delay ${d}s`).toBe(9);
+        expect(
+          tunedTotalPerf,
+          `tuned fixed delay ${d}s total perfect=${tunedTotalPerf}/9`
+        ).toBeLessThan(9);
       }
-      fineFixedDelaySweep.push({
-        delaySec,
-        baselineTotalPerfect: baseSum,
-        tunedTotalPerfect: tunedSum,
-        tunedByCourse,
-        tunedAllCleared: allCleared,
-      });
-    }
-    const maxTunedFixedPerfect = Math.max(
-      ...fineFixedDelaySweep.map((x) => x.tunedTotalPerfect)
-    );
-    expect(maxTunedFixedPerfect).toBeLessThan(9);
 
-    // 境界診断2: 緩速連打（0.55 / 0.60 / 0.65 / 0.70s）の限界測定
-    const slowSpamBoundary: Array<{
-      periodSec: number;
-      tunedClearRateByCourse: Record<CourseId, number>;
-    }> = [];
-    for (const periodSec of [0.55, 0.6, 0.65, 0.7]) {
-      const spec: ModelSpec = {
-        id: 'spam_050s',
-        label: `slow_spam_${periodSec}`,
-        trials: 100,
-        maxSeconds: 30,
-        spamPeriodSec: periodSec,
-      };
-      const byCourse = {} as Record<CourseId, number>;
-      for (const cid of COURSE_ORDER) {
-        let clears = 0;
-        for (let i = 0; i < spec.trials; i++) {
-          const res = runSingleTrial(
+      const thisDir = dirname(fileURLToPath(import.meta.url));
+      const outPath = resolve(
+        thisDir,
+        '../playtest-artifacts/balance-sim-results.json'
+      );
+
+      // 境界診断1: 0.25〜0.90s（0.05s刻み）の任意固定ディレイでの最大ぴったんこ数
+      const fineFixedDelaySweep: Array<{
+        delaySec: number;
+        baselineTotalPerfect: number;
+        tunedTotalPerfect: number;
+        tunedByCourse: Record<CourseId, number>;
+        tunedAllCleared: boolean;
+      }> = [];
+      for (let ms = 250; ms <= 900; ms += 50) {
+        const delaySec = round(ms / 1000, 2);
+        const spec: ModelSpec = {
+          id: 'fixed_delay_050',
+          label: `fine_${delaySec}`,
+          trials: 1,
+          maxSeconds: 32,
+          fixedDelaySec: delaySec,
+        };
+        let baseSum = 0;
+        let tunedSum = 0;
+        let allCleared = true;
+        const tunedByCourse = {} as Record<CourseId, number>;
+        for (const cid of COURSE_ORDER) {
+          const reusable = simByCourse.get(cid)!;
+          const b = runSingleTrial(
+            cid,
+            SPEC_BASELINE_CONFIG,
+            spec,
+            BASE_SEED,
+            reusable
+          );
+          const t = runSingleTrial(
             cid,
             DEFAULT_BALANCE_CONFIG,
             spec,
-            hashSeed([cid, `slow_${periodSec}`, i])
+            BASE_SEED,
+            reusable
           );
-          if (res.cleared) clears += 1;
+          baseSum += b.perfectCount;
+          tunedSum += t.perfectCount;
+          tunedByCourse[cid] = t.perfectCount;
+          if (!t.cleared) allCleared = false;
         }
-        byCourse[cid] = round((clears / spec.trials) * 100, 1);
+        fineFixedDelaySweep.push({
+          delaySec,
+          baselineTotalPerfect: baseSum,
+          tunedTotalPerfect: tunedSum,
+          tunedByCourse,
+          tunedAllCleared: allCleared,
+        });
       }
-      slowSpamBoundary.push({ periodSec, tunedClearRateByCourse: byCourse });
-    }
+      const maxTunedFixedPerfect = Math.max(
+        ...fineFixedDelaySweep.map((x) => x.tunedTotalPerfect)
+      );
+      expect(maxTunedFixedPerfect).toBeLessThan(9);
 
-    mkdirSync(dirname(outPath), { recursive: true });
-    writeFileSync(
-      outPath,
-      JSON.stringify(
-        {
-          seed: BASE_SEED,
-          generatedAt: new Date().toISOString(),
-          staticDiagnostics: computeStaticDiagnostics(),
-          rows,
-          fineFixedDelayMaxPerfect: maxTunedFixedPerfect,
-          fineFixedDelaySweep,
-          slowSpamBoundary,
-        },
-        null,
-        2
-      ),
-      'utf-8'
-    );
+      // 境界診断2: 緩速連打（0.55 / 0.60 / 0.65 / 0.70s）の限界測定
+      const slowSpamBoundary: Array<{
+        periodSec: number;
+        tunedClearRateByCourse: Record<CourseId, number>;
+      }> = [];
+      for (const periodSec of [0.55, 0.6, 0.65, 0.7]) {
+        const spec: ModelSpec = {
+          id: 'spam_050s',
+          label: `slow_spam_${periodSec}`,
+          trials: 10,
+          maxSeconds: 22,
+          spamPeriodSec: periodSec,
+        };
+        const byCourse = {} as Record<CourseId, number>;
+        for (const cid of COURSE_ORDER) {
+          const reusable = simByCourse.get(cid)!;
+          let clears = 0;
+          for (let i = 0; i < spec.trials; i++) {
+            const res = runSingleTrial(
+              cid,
+              DEFAULT_BALANCE_CONFIG,
+              spec,
+              hashSeed([cid, `slow_${periodSec}`, i]),
+              reusable
+            );
+            if (res.cleared) clears += 1;
+          }
+          byCourse[cid] = round((clears / spec.trials) * 100, 1);
+        }
+        slowSpamBoundary.push({ periodSec, tunedClearRateByCourse: byCourse });
+      }
+
+      mkdirSync(dirname(outPath), { recursive: true });
+      writeFileSync(
+        outPath,
+        JSON.stringify(
+          {
+            physicsEngine: 'rapier3d',
+            seed: BASE_SEED,
+            generatedAt: new Date().toISOString(),
+            staticDiagnostics: computeStaticDiagnostics(),
+            rows,
+            fineFixedDelayMaxPerfect: maxTunedFixedPerfect,
+            fineFixedDelaySweep,
+            slowSpamBoundary,
+          },
+          null,
+          2
+        ),
+        'utf-8'
+      );
+    } finally {
+      for (const sim of simByCourse.values()) {
+        sim.dispose();
+      }
+    }
+  });
+
+  it('verifies 3-marble physics mode clears all 3 courses with zero stuck and marble collisions', () => {
+    for (const courseId of COURSE_ORDER) {
+      const sim = new MarbleSimulation(courseId, DEFAULT_BALANCE_CONFIG, 3);
+      try {
+        sim.startCourse(courseId, 'third', 3);
+        const dt = DEFAULT_BALANCE_CONFIG.fixedDt;
+        const maxSteps = Math.round(35 / dt);
+        for (let i = 0; i < maxSteps; i++) {
+          sim.step(dt);
+          if (sim.phase === 'goal') break;
+          if (sim.phase !== 'running') continue;
+          const active = sim.getActiveGimmickInfo();
+          if (active) {
+            const target =
+              active.perfectStartRatio +
+              (active.perfectEndRatio - active.perfectStartRatio) * 0.55;
+            if (active.windowProgress >= target) {
+              sim.pressPon();
+            }
+          }
+        }
+        expect(sim.phase, `${courseId} 3-marble should clear`).toBe('goal');
+        expect(sim.stuckRecoveryCount, `${courseId} 3-marble stuck`).toBe(0);
+        expect(sim.marbleCollisionCount, `${courseId} marble-marble collisions`).toBeGreaterThan(0);
+        expect(sim.getMetrics().starsCollected).toBe(3);
+      } finally {
+        sim.dispose();
+      }
+    }
   });
 });

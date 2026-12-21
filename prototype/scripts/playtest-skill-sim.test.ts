@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   createBalanceConfig,
   PROPOSAL_BALANCED_CONFIG,
@@ -9,7 +9,12 @@ import {
 } from '../src/balanceConfig';
 import type { BalanceConfig, CourseId, FailReason } from '../src/types';
 import { COURSE_ORDER, COURSES } from '../src/core/courses';
+import { initRapier } from '../src/core/physicsRuntime';
 import { MarbleSimulation } from '../src/core/simulation';
+
+beforeAll(async () => {
+  await initRapier();
+});
 import {
   computeCheckpointRunupSec,
   computeGimmickWindowSec,
@@ -160,6 +165,7 @@ function runSingleTrial(
 
     if (sim.phase === 'goal') {
       const m = sim.getMetrics();
+      sim.dispose();
       return {
         cleared: true,
         elapsedSec: m.elapsedSec,
@@ -379,6 +385,7 @@ function runSingleTrial(
   }
 
   const m = sim.getMetrics();
+  sim.dispose();
   return {
     cleared: false,
     elapsedSec: m.elapsedSec,

@@ -1,4 +1,10 @@
-import type { CameraMode, CourseId, CourseSaveRecord, SaveData } from '../types';
+import type {
+  CameraMode,
+  CourseId,
+  CourseSaveRecord,
+  MarbleCount,
+  SaveData,
+} from '../types';
 
 export const SAVE_STORAGE_KEY = 'ouchi-marble-save-v1';
 
@@ -27,7 +33,12 @@ export function createDefaultSaveData(): SaveData {
     defaultCamera: 'third',
     smoothCamera: true,
     muted: false,
+    marbleCount: 1,
   };
+}
+
+function isValidMarbleCount(v: unknown): v is MarbleCount {
+  return v === 1 || v === 3;
 }
 
 function isValidCameraMode(v: unknown): v is CameraMode {
@@ -83,6 +94,9 @@ export function sanitizeSaveData(raw: unknown): SaveData {
     smoothCamera:
       typeof obj.smoothCamera === 'boolean' ? obj.smoothCamera : def.smoothCamera,
     muted: typeof obj.muted === 'boolean' ? obj.muted : def.muted,
+    marbleCount: isValidMarbleCount(obj.marbleCount)
+      ? obj.marbleCount
+      : def.marbleCount,
   };
 }
 
@@ -147,7 +161,9 @@ export class ProgressStore {
   }
 
   updateSettings(
-    partial: Partial<Pick<SaveData, 'defaultCamera' | 'smoothCamera' | 'muted'>>
+    partial: Partial<
+      Pick<SaveData, 'defaultCamera' | 'smoothCamera' | 'muted' | 'marbleCount'>
+    >
   ): SaveData {
     const next = this.getData();
     if (partial.defaultCamera !== undefined) {
@@ -158,6 +174,9 @@ export class ProgressStore {
     }
     if (partial.muted !== undefined) {
       next.muted = partial.muted;
+    }
+    if (partial.marbleCount !== undefined) {
+      next.marbleCount = partial.marbleCount;
     }
     this.save(next);
     return next;

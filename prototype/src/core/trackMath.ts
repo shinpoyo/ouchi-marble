@@ -288,3 +288,152 @@ export function sampleLookAhead(
     endPos[2] + endTan[2] * rem,
   ];
 }
+
+export interface SegmentFrame {
+  pos: MutableVec3;
+  tangent: MutableVec3;
+  right: MutableVec3;
+  up: MutableVec3;
+}
+
+function cross3(a: Vec3, b: Vec3): MutableVec3 {
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+}
+
+export function computeSegmentFrame(seg: SegmentDef, rawT: number): SegmentFrame {
+  const t = clamp(rawT, 0, 1);
+  const pos = evaluateSegment(seg, t);
+  const tangent = evaluateSegmentTangent(seg, t);
+  const worldUp: Vec3 = [0, 1, 0];
+  let right = cross3(tangent, worldUp);
+  const rLen = Math.hypot(right[0], right[1], right[2]);
+  if (rLen < 1e-4) {
+    right = [0, 0, 1];
+  } else {
+    right = [right[0] / rLen, right[1] / rLen, right[2] / rLen];
+  }
+  const up = normalize3(cross3(right, tangent));
+  return { pos, tangent, right, up };
+}
+
+export interface SegmentProjection {
+  t: number;
+  rawT: number;
+  dist: number;
+  closestPos: MutableVec3;
+}
+
+function unwrapAngleNear(angle: number, reference: number): number {
+  let a = angle;
+  while (a - reference > Math.PI) a -= Math.PI * 2;
+  while (a - reference < -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
+/**
+ * 3D空間座標をセグメント中心線へ射影して進行度 t (0..1) と中心距離を返す。
+ */
+export function projectPointOntoSegment(
+  seg: SegmentDef,
+  pos: Vec3
+): SegmentProjection {
+  switch (seg.kind) {
+    case 'line':
+    case 'jump':
+    case 'ferry': {
+      const abx = seg.to[0] - seg.from[0];
+      const aby = seg.to[1] - seg.from[1];
+      const abz = seg.to[2] - seg.from[2];
+      const lenSq = abx * abx + aby * aby + abz * abz;
+      let rawT = 0;
+      if (lenSq > 1e-6) {
+        if (seg.kind === 'jump' || seg.kind === 'ferry') {
+          const hLenSq = abx * abx + abz * abz;
+          if (hLenSq > 1e-4) {
+            rawT =
+              ((pos[0] - seg.from[0]) * abx + (pos[2] - seg.from[2]) * abz) /
+              hLenSq;
+          } else {
+            rawT =
+              ((pos[0] - seg.from[0]) * abx +
+                (pos[1] - seg.from[1]) * aby +
+                (pos[2] - seg.from[2]) * abz) /
+              lenSq;
+          }
+        } else {
+          rawT =
+            ((pos[0] - seg.from[0]) * abx +
+              (pos[1] - seg.from[1]) * aby +
+              (pos[2] - seg.from[2]) * abz) /
+            lenSq;
+        }
+      }
+      const t = clamp(rawT, 0, 1);
+      const closestPos = evaluateSegment(seg, t);
+      return { t, rawT, dist: dist3(pos, closestPos), closestPos };
+    }
+    case 'arcXZ': {
+      const startRad = seg.angleStartDeg * DEG2RAD;
+      const endRad = seg.angleEndDeg * DEG2RAD;
+      const midRad = (startRad + endRad) * 0.5;
+      const rawAngle = Math.atan2(pos[2] - seg.center[1], pos[0] - seg.center[0]);
+      const angle = unwrapAngleNear(rawAngle, midRad);
+      const span = endRad - startRad;
+      const rawT = Math.abs(span) > 1e-6 ? (angle - startRad) / span : 0;
+      const t = clamp(rawT, 0, 1);
+      const closestPos = evaluateSegment(seg, t);
+      return { t, rawT, dist: dist3(pos, closestPos), closestPos };
+    }
+    case 'arcXY': {
+      const startRad = seg.angleStartDeg * DEG2RAD;
+      const endRad = seg.angleEndDeg * DEG2RAD;
+      const midRad = (startRad + endRad) * 0.5;
+      const rawAngle = Math.atan2(pos[1] - seg.center[1], pos[0] - seg.center[0]);
+      const angle = unwrapAngleNear(rawAngle, midRad);
+      const span = endRad - startRad;
+      const rawT = Math.abs(span) > 1e-6 ? (angle - startRad) / span : 0;
+      const t = clamp(rawT, 0, 1);
+      const closestPos = evaluateSegment(seg, t);
+      return { t, rawT, dist: dist3(pos, closestPos), closestPos };
+    }
+  }
+}
+
+export interface BallisticSolution {
+  vel: MutableVec3;
+  durationSec: number;
+  apexY: number;
+}
+
+/**
+ * 重力下（g > 0）で from から to へ到達し、中間時刻 t=T/2 で中点高さ (y0+y1)/2 + lift を
+ * 正確に通過する厳密物理放物線の初速を算出する。
+ * evaluateSegment(jump, 0.5) の頂点位置・スター配置と数学的に完全一致する。
+ */
+export function computeBallisticVelocity(
+  from: Vec3,
+  to: Vec3,
+  lift: number,
+  gravity = 9.81
+): BallisticSolution {
+  const g = Math.max(gravity, 0.1);
+  const dy = to[1] - from[1];
+  // 発射直後に上向きになる安全な最小持ち上げ量
+  const minSafeLift = Math.max(0.16, Math.abs(dy) * 0.28 + 0.12);
+  const effectiveLift = Math.max(lift, minSafeLift);
+  const durationSec = Math.max(0.12, Math.sqrt((8 * effectiveLift) / g));
+  const vx = (to[0] - from[0]) / durationSec;
+  const vz = (to[2] - from[2]) / durationSec;
+  const vy = dy / durationSec + 0.5 * g * durationSec;
+  const tApex = Math.max(0, vy / g);
+  const apexY = from[1] + vy * tApex - 0.5 * g * tApex * tApex;
+  return {
+    vel: [vx, vy, vz],
+    durationSec,
+    apexY,
+  };
+}

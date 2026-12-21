@@ -9,6 +9,7 @@ import {
   getCrownSvg,
   getGoalCanIconSvg,
   getHanamaruSvg,
+  getMarbleCountIconSvg,
   getSoundIconSvg,
   getStarSvg,
 } from './icons';
@@ -312,16 +313,36 @@ export class HudController {
     }
     wrap.appendChild(cardsGrid);
 
-    // 出発視点セレクタ
+    // 出発視点セレクタ＋ビーだま 1こ/3こ 切替
     const footer = document.createElement('div');
     footer.className = 'title-footer';
 
     const camBar = document.createElement('div');
     camBar.className = 'title-cam-selector';
+
+    const camMetaRow = document.createElement('div');
+    camMetaRow.className = 'title-cam-meta';
+
     const camTitle = document.createElement('span');
     camTitle.className = 'title-cam-label';
     camTitle.textContent = UI_STRINGS.title_camera_label;
-    camBar.appendChild(camTitle);
+    camMetaRow.appendChild(camTitle);
+
+    const marbleCountBtn = document.createElement('button');
+    marbleCountBtn.type = 'button';
+    marbleCountBtn.className = `hud-btn marble-count-btn ${snap.marbleCount === 3 ? 'is-multi' : ''}`;
+    marbleCountBtn.dataset.testid = 'btn-marble-count';
+    marbleCountBtn.setAttribute(
+      'aria-label',
+      snap.marbleCount === 3 ? UI_STRINGS.aria_marble_3 : UI_STRINGS.aria_marble_1
+    );
+    marbleCountBtn.innerHTML = `<span class="btn-svg">${getMarbleCountIconSvg(snap.marbleCount)}</span><span class="btn-txt">${snap.marbleCount === 3 ? UI_STRINGS.title_marble_3 : UI_STRINGS.title_marble_1}</span>`;
+    bindInstantTap(marbleCountBtn, () => {
+      const next = this.engine.getUiSnapshot().marbleCount === 3 ? 1 : 3;
+      this.engine.setMarbleCount(next);
+    });
+    camMetaRow.appendChild(marbleCountBtn);
+    camBar.appendChild(camMetaRow);
 
     const camBtnGroup = document.createElement('div');
     camBtnGroup.className = 'title-cam-buttons';
@@ -364,6 +385,22 @@ export class HudController {
       );
       if (btn) {
         btn.classList.toggle('is-active', snap.saveData.defaultCamera === mode);
+      }
+    }
+    const marbleBtn = this.root.querySelector<HTMLButtonElement>(
+      '[data-testid="btn-marble-count"]'
+    );
+    if (marbleBtn) {
+      const isMulti = snap.marbleCount === 3;
+      const nextCountStr = String(snap.marbleCount);
+      marbleBtn.classList.toggle('is-multi', isMulti);
+      if (marbleBtn.dataset.count !== nextCountStr) {
+        marbleBtn.dataset.count = nextCountStr;
+        marbleBtn.setAttribute(
+          'aria-label',
+          isMulti ? UI_STRINGS.aria_marble_3 : UI_STRINGS.aria_marble_1
+        );
+        marbleBtn.innerHTML = `<span class="btn-svg">${getMarbleCountIconSvg(snap.marbleCount)}</span><span class="btn-txt">${isMulti ? UI_STRINGS.title_marble_3 : UI_STRINGS.title_marble_1}</span>`;
       }
     }
   }

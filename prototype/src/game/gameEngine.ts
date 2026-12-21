@@ -25,7 +25,9 @@ import type {
   FailureEvent,
   GamePhase,
   JudgmentEvent,
+  MarbleCount,
   MutableVec3,
+  MutableVec4,
   RunMetrics,
   SaveData,
   ScreenId,
@@ -55,6 +57,7 @@ export interface EngineUiSnapshot {
   cameraMode: CameraMode;
   smoothCamera: boolean;
   muted: boolean;
+  marbleCount: MarbleCount;
   progressRatio: number;
   starsCollected: boolean[];
   activeGimmick: ActiveGimmickInfo | null;
@@ -67,18 +70,27 @@ export interface EngineUiSnapshot {
 
 export interface DebugApi {
   getState: () => {
+    physicsEngine: 'rapier3d';
     screen: ScreenId;
     courseId: CourseId;
     phase: GamePhase;
     cameraMode: CameraMode;
     smoothCamera: boolean;
     muted: boolean;
+    marbleCount: MarbleCount;
     preset: BalanceConfig['presetName'];
     balanceConfig: BalanceConfig;
     segIndex: number;
     segT: number;
     progressRatio: number;
     marblePos: MutableVec3;
+    marbleQuat: MutableVec4;
+    marbleSpeed: number;
+    marbleAngularSpeed: number;
+    marbleGrounded: boolean;
+    collisionCount: number;
+    marbleCollisionCount: number;
+    stuckRecoveryCount: number;
     marbleVisible: boolean;
     cameraPos: MutableVec3;
     cameraLookAt: MutableVec3;
@@ -96,6 +108,7 @@ export interface DebugApi {
   setCamera: (mode: CameraMode, instant?: boolean) => void;
   setSmoothCamera: (smooth: boolean) => void;
   setMuted: (muted: boolean) => void;
+  setMarbleCount: (count: MarbleCount) => void;
   goTitle: () => void;
   startReplay: () => boolean;
   stepSimulation: (seconds: number) => void;
@@ -124,7 +137,8 @@ export class GameEngine {
 
   private room: BuiltRoom | null = null;
   private marbleGroup: THREE.Group;
-  private marbleQuat = new THREE.Quaternion();
+  private extraMarbleGroups: [THREE.Group, THREE.Group];
+  private marbleCount: MarbleCount = 1;
 
   private screen: ScreenId = 'title';
   private config: BalanceConfig;
@@ -159,8 +173,9 @@ export class GameEngine {
 
     this.sound = new SoundEngine();
     this.sound.setMuted(saveData.muted);
+    this.marbleCount = saveData.marbleCount;
 
-    this.sim = new MarbleSimulation('desk', this.config);
+    this.sim = new MarbleSimulation('desk', this.config, this.marbleCount);
     this.sim.cameraMode = saveData.defaultCamera;
 
     const { width, height } = this.getViewportSize();
@@ -208,8 +223,15 @@ export class GameEngine {
     this.particles = new ParticleSystem();
     this.scene.add(this.particles.group);
 
-    this.marbleGroup = createMarbleMesh(this.config.marbleRadius);
+    this.marbleGroup = createMarbleMesh(this.config.marbleRadius, 'blue');
     this.scene.add(this.marbleGroup);
+
+    const extraRed = createMarbleMesh(this.config.marbleRadius, 'red');
+    const extraYellow = createMarbleMesh(this.config.marbleRadius, 'yellow');
+    extraRed.visible = false;
+    extraYellow.visible = false;
+    this.extraMarbleGroups = [extraRed, extraYellow];
+    this.scene.add(extraRed, extraYellow);
 
     this.loadRoom('desk');
     this.goTitle();
@@ -309,7 +331,31 @@ export class GameEngine {
         startP[1] + Math.abs(Math.sin(this.visualTime * 2.4)) * 0.25,
         startP[2]
       );
+      this.marbleGroup.rotation.set(
+        this.visualTime * 0.6,
+        this.visualTime * 0.9,
+        0
+      );
       updateMarbleBoostGlow(this.marbleGroup, 0, this.visualTime);
+      const showExtras = this.marbleCount === 3;
+      this.extraMarbleGroups.forEach((grp, i) => {
+        grp.visible = showExtras;
+        if (showExtras) {
+          const side = i === 0 ? -0.45 : 0.45;
+          const phaseOffset = i === 0 ? 0.9 : 1.8;
+          grp.position.set(
+            startP[0] + (i === 0 ? 0.35 : -0.25),
+            startP[1] +
+              Math.abs(Math.sin(this.visualTime * 2.4 + phaseOffset)) * 0.25,
+            startP[2] + side
+          );
+          grp.rotation.set(
+            this.visualTime * (0.7 + i * 0.2),
+            this.visualTime * (1.1 - i * 0.2),
+            0
+          );
+        }
+      });
       this.room?.updateAmbient(this.visualTime, rawDt);
       this.room?.updateStars([false, false, false], this.visualTime, rawDt);
       this.particles.update(rawDt);
@@ -347,36 +393,22 @@ export class GameEngine {
       this.perfectGlowTailSec = Math.max(0, this.perfectGlowTailSec - dt);
     }
 
-    // 転がり回転クォータニオン（ferry/arcXY中は 0.15倍）
-    const seg = this.sim.course.segments[this.sim.segIndex];
-    const rollScale =
-      seg && (seg.kind === 'ferry' || seg.kind === 'arcXY') ? 0.15 : 1.0;
-    if (this.sim.lastStepDist > 1e-5) {
-      const tan = new THREE.Vector3(
-        this.sim.marbleTangent[0],
-        this.sim.marbleTangent[1],
-        this.sim.marbleTangent[2]
-      ).normalize();
-      const up = new THREE.Vector3(0, 1, 0);
-      const axis = new THREE.Vector3().crossVectors(up, tan);
-      if (axis.lengthSq() > 1e-6) {
-        axis.normalize();
-        const dTheta = (this.sim.lastStepDist / this.config.marbleRadius) * rollScale;
-        const dq = new THREE.Quaternion().setFromAxisAngle(axis, dTheta);
-        this.marbleQuat.premultiply(dq);
-      }
-    }
-
-    // 材質別転がり音＆石けん/水面泡粒＆ぴったんこ加速光トレイル
+    // 材質別転がり音（実物理速度＆接地状態に連動）＆石けん/水面泡粒＆ぴったんこ加速光トレイル
     if (
       this.sim.phase === 'running' ||
       this.sim.phase === 'gimmick_exit' ||
       this.sim.phase === 'replay'
     ) {
-      this.sound.updateRolling(this.sim.currentSurface, this.sim.currentSpeed, dt);
+      this.sound.updateRolling(
+        this.sim.currentSurface,
+        this.sim.marbleSpeed,
+        dt,
+        this.sim.marbleGrounded
+      );
       if (
-        this.sim.currentSurface === 'soap' ||
-        this.sim.currentSurface === 'water'
+        this.sim.marbleGrounded &&
+        (this.sim.currentSurface === 'soap' ||
+          this.sim.currentSurface === 'water')
       ) {
         this.soapBubbleAcc += dt;
         if (this.soapBubbleAcc >= 0.18) {
@@ -569,6 +601,24 @@ export class GameEngine {
           this.sound.playStarCollect();
           this.particles.spawnStarBurst(ev.star.pos, 12, 0xffd54f);
           break;
+        case 'collision':
+          this.sound.playCollisionImpact(
+            ev.impact.surface,
+            ev.impact.impactSpeed
+          );
+          if (ev.impact.surface === 'can') {
+            this.room?.triggerGoalCanWobble();
+          } else if (
+            (ev.impact.surface === 'bumper' || ev.impact.surface === 'marble') &&
+            ev.impact.impactSpeed > 1.2
+          ) {
+            this.particles.spawnStarBurst(
+              ev.impact.pos,
+              4,
+              ev.impact.surface === 'marble' ? 0xe1f5fe : 0xfff176
+            );
+          }
+          break;
         case 'goal_reached':
           this.triggerHaptic([24, 35, 24, 35, 50]);
           this.perfectBoostVisualActive = false;
@@ -614,13 +664,32 @@ export class GameEngine {
   }
 
   private syncVisuals(dt: number): void {
+    // 本物の Rapier 剛体 translation / rotation をそのまま反映！
     this.marbleGroup.position.set(
       this.sim.marblePos[0],
       this.sim.marblePos[1],
       this.sim.marblePos[2]
     );
-    this.marbleGroup.quaternion.copy(this.marbleQuat);
+    this.marbleGroup.quaternion.set(
+      this.sim.marbleQuat[0],
+      this.sim.marbleQuat[1],
+      this.sim.marbleQuat[2],
+      this.sim.marbleQuat[3]
+    );
     this.marbleGroup.visible = !this.cameraRig.shouldHideMarble(this.sim.marblePos);
+
+    // 3こモードの仲間ビー玉2個も剛体姿勢をそのまま反映
+    const extras = this.sim.extraMarbles;
+    this.extraMarbleGroups.forEach((grp, idx) => {
+      const pose = extras[idx];
+      if (!pose) {
+        grp.visible = false;
+        return;
+      }
+      grp.position.set(pose.pos[0], pose.pos[1], pose.pos[2]);
+      grp.quaternion.set(pose.quat[0], pose.quat[1], pose.quat[2], pose.quat[3]);
+      grp.visible = !this.cameraRig.shouldHideMarble(pose.pos);
+    });
 
     const activeRunPhase =
       this.sim.phase === 'running' ||
@@ -667,8 +736,7 @@ export class GameEngine {
     this.boostTrailAcc = 0;
     this.lastRunGimmickJudgments.clear();
     this.lastGoalBestUpdate = null;
-    this.marbleQuat.identity();
-    this.sim.startCourse(courseId, targetCam);
+    this.sim.startCourse(courseId, targetCam, this.marbleCount);
     this.cameraRig.setMode(targetCam, true);
     this.cameraRig.snapToCourseStart(
       this.sim.course,
@@ -797,6 +865,15 @@ export class GameEngine {
     this.emitUi();
   }
 
+  public setMarbleCount(count: MarbleCount): void {
+    this.sound.unlock();
+    this.sound.playUiClick();
+    this.marbleCount = count;
+    this.sim.setMarbleCount(count);
+    this.store.updateSettings({ marbleCount: count });
+    this.emitUi();
+  }
+
   public setPreset(preset: BalancePresetName): BalanceConfig {
     this.config = cloneBalanceConfig(BALANCE_PRESETS[preset]);
     this.sim.setConfig(this.config);
@@ -833,6 +910,7 @@ export class GameEngine {
       cameraMode: this.cameraRig.mode,
       smoothCamera: this.cameraRig.smoothSwitch,
       muted: this.sound.isMuted(),
+      marbleCount: this.marbleCount,
       progressRatio: this.sim.getProgressRatio(),
       starsCollected: [...this.sim.collectedStars],
       activeGimmick: this.sim.getActiveGimmickInfo(),
@@ -918,18 +996,28 @@ export class GameEngine {
   private installDebugApi(): void {
     window.__OUCHI_MARBLE_DEBUG__ = {
       getState: () => ({
+        physicsEngine: this.sim.physicsEngine,
         screen: this.screen,
         courseId: this.sim.course.id,
         phase: this.sim.phase,
         cameraMode: this.cameraRig.mode,
         smoothCamera: this.cameraRig.smoothSwitch,
         muted: this.sound.isMuted(),
+        marbleCount: this.marbleCount,
         preset: this.config.presetName,
         balanceConfig: cloneBalanceConfig(this.config),
         segIndex: this.sim.segIndex,
         segT: Math.round(this.sim.segT * 10000) / 10000,
         progressRatio: Math.round(this.sim.getProgressRatio() * 10000) / 10000,
         marblePos: [...this.sim.marblePos],
+        marbleQuat: [...this.sim.marbleQuat],
+        marbleSpeed: Math.round(this.sim.marbleSpeed * 1000) / 1000,
+        marbleAngularSpeed:
+          Math.round(this.sim.marbleAngularSpeed * 1000) / 1000,
+        marbleGrounded: this.sim.marbleGrounded,
+        collisionCount: this.sim.collisionCount,
+        marbleCollisionCount: this.sim.marbleCollisionCount,
+        stuckRecoveryCount: this.sim.stuckRecoveryCount,
         marbleVisible: this.marbleGroup.visible,
         cameraPos: [
           Math.round(this.cameraRig.camera.position.x * 1000) / 1000,
@@ -952,6 +1040,7 @@ export class GameEngine {
       setCamera: (mode, instant = false) => this.setCameraMode(mode, instant),
       setSmoothCamera: (smooth) => this.setSmoothCamera(smooth),
       setMuted: (muted) => this.setMuted(muted),
+      setMarbleCount: (count) => this.setMarbleCount(count),
       goTitle: () => this.goTitle(),
       startReplay: () => this.startReplay(),
       stepSimulation: (seconds) => {
@@ -998,6 +1087,7 @@ export class GameEngine {
     document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     window.removeEventListener('pagehide', this.handlePageHide);
     window.removeEventListener('pageshow', this.handlePageShow);
+    this.sim.dispose();
     this.sound.dispose();
     this.room?.dispose();
     this.particles.dispose();

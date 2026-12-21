@@ -23,7 +23,7 @@ try {
       outDir: tmpOutDir,
       emptyOutDir: true,
       cssCodeSplit: false,
-      chunkSizeWarningLimit: 1000,
+      chunkSizeWarningLimit: 6000,
       assetsInlineLimit: 1024 * 1024,
       rollupOptions: {
         input: resolve(rootDir, 'index.html'),

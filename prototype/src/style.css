@@ -420,14 +420,35 @@ button:focus-visible {
   pointer-events: auto;
 }
 
+.title-cam-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .title-cam-label {
   font-size: 15px;
   font-weight: 800;
+  white-space: nowrap;
 }
 
 .title-cam-buttons {
   display: flex;
   gap: 12px;
+}
+
+.hud-btn.marble-count-btn {
+  min-width: 60px;
+  min-height: 56px;
+  background: #ffffff;
+  border-color: #81d4fa;
+  color: var(--text-main);
+}
+
+.hud-btn.marble-count-btn.is-multi {
+  background: linear-gradient(135deg, #fff8e1 0%, #ffe082 100%);
+  border-color: #ff8f00;
+  color: #bf360c;
 }
 
 .portrait-hint {
@@ -1088,8 +1109,13 @@ button:focus-visible {
 
   .title-cam-selector {
     padding: 5px 12px;
-    gap: 10px;
+    gap: 12px;
     border-radius: 16px;
+    flex-wrap: nowrap;
+  }
+
+  .title-cam-meta {
+    gap: 12px;
   }
 
   .title-cam-label {
@@ -1322,8 +1348,16 @@ button:focus-visible {
   .title-cam-selector {
     width: 100%;
     padding: 8px 10px;
-    gap: 8px;
+    gap: 12px;
     border-radius: 18px;
+    flex-direction: column;
+  }
+
+  .title-cam-meta {
+    width: 100%;
+    justify-content: space-between;
+    padding: 0 4px;
+    gap: 12px;
   }
 
   .title-cam-label {

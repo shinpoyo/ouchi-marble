@@ -1,5 +1,8 @@
 export type Vec3 = readonly [number, number, number];
 export type MutableVec3 = [number, number, number];
+export type MutableVec4 = [number, number, number, number];
+
+export type MarbleCount = 1 | 3;
 
 export type CourseId = 'desk' | 'breakfast' | 'bath';
 
@@ -107,6 +110,24 @@ export interface StarDef {
   segT: number;
 }
 
+export type BumperStyle =
+  | 'pushpin_red'
+  | 'pushpin_blue'
+  | 'pushpin_yellow'
+  | 'sugar_cube'
+  | 'foam_bubble';
+
+export interface BumperDef {
+  id: string;
+  segIndex: number;
+  segT: number;
+  /** 進行方向右向きを正としたトラック中心からのオフセット */
+  lateralOffset: number;
+  radius: number;
+  height: number;
+  style: BumperStyle;
+}
+
 export interface CourseDef {
   id: CourseId;
   name: string;
@@ -117,6 +138,7 @@ export interface CourseDef {
   segments: readonly SegmentDef[];
   gimmicks: readonly GimmickDef[];
   stars: readonly StarDef[];
+  bumpers: readonly BumperDef[];
 }
 
 export type GamePhase =
@@ -160,9 +182,28 @@ export interface CameraLogEntry {
   phase: GamePhase;
 }
 
+export type CollisionSurfaceKind =
+  | SurfaceType
+  | 'can'
+  | 'bumper'
+  | 'marble'
+  | 'catcher';
+
+export interface CollisionImpactEvent {
+  surface: CollisionSurfaceKind;
+  impactSpeed: number;
+  pos: MutableVec3;
+}
+
+export interface ExtraMarblePose {
+  pos: MutableVec3;
+  quat: MutableVec4;
+}
+
 export interface ReplayFrame {
   timeSec: number;
   pos: MutableVec3;
+  quat: MutableVec4;
   tangent: MutableVec3;
   segIndex: number;
   segT: number;
@@ -170,6 +211,8 @@ export interface ReplayFrame {
   progressRatio: number;
   gimmickAnim: Record<string, number>;
   collectedStars: boolean[];
+  extraMarbles?: ExtraMarblePose[];
+  collisions?: CollisionImpactEvent[];
 }
 
 export interface CourseSaveRecord {
@@ -185,6 +228,7 @@ export interface SaveData {
   defaultCamera: CameraMode;
   smoothCamera: boolean;
   muted: boolean;
+  marbleCount: MarbleCount;
 }
 
 export interface ActiveGimmickInfo {

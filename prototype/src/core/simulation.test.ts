@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   createBalanceConfig,
   DEFAULT_BALANCE_CONFIG,
@@ -6,9 +6,14 @@ import {
   resolvePresetFromSearch,
   SPEC_BASELINE_CONFIG,
 } from '../balanceConfig';
-import type { BalanceConfig, CourseId, RunMetrics } from '../types';
+import type { BalanceConfig, CourseId, MarbleCount, RunMetrics } from '../types';
 import { COURSE_ORDER } from './courses';
+import { initRapier } from './physicsRuntime';
 import { MarbleSimulation } from './simulation';
+
+beforeAll(async () => {
+  await initRapier();
+});
 
 type StrategyName =
   | 'idle'
@@ -25,27 +30,62 @@ interface SimRunResult {
   cleared: boolean;
   metrics: RunMetrics;
   sim: MarbleSimulation;
+  maxSpeed: number;
+  maxAngularSpeed: number;
+  observedGrounded: boolean;
+  observedAirborne: boolean;
+  finalCanHorizDist: number;
+  finalY: number;
 }
 
 function runHeadlessStrategy(
   courseId: CourseId,
   strategy: StrategyName,
   config: BalanceConfig,
-  maxSeconds = 35
+  maxSeconds = 35,
+  marbleCount: MarbleCount = 1
 ): SimRunResult {
-  const sim = new MarbleSimulation(courseId, config);
-  sim.startCourse(courseId, 'third');
+  const sim = new MarbleSimulation(courseId, config, marbleCount);
+  sim.startCourse(courseId, 'third', marbleCount);
   const dt = config.fixedDt;
   const totalSteps = Math.round(maxSeconds / dt);
   let spamTimer = 0;
   let skippedFirstFail = false;
   const earlyTappedGimmicks = new Set<string>();
+  let maxSpeed = 0;
+  let maxAngularSpeed = 0;
+  let observedGrounded = false;
+  let observedAirborne = false;
+
+  const finish = (cleared: boolean): SimRunResult => {
+    const [canX, , canZ] = sim.course.goalCanPos;
+    const finalCanHorizDist = Math.hypot(
+      sim.marblePos[0] - canX,
+      sim.marblePos[2] - canZ
+    );
+    const finalY = sim.marblePos[1];
+    return {
+      cleared,
+      metrics: sim.getMetrics(),
+      sim,
+      maxSpeed,
+      maxAngularSpeed,
+      observedGrounded,
+      observedAirborne,
+      finalCanHorizDist,
+      finalY,
+    };
+  };
 
   for (let i = 0; i < totalSteps; i++) {
     sim.step(dt);
+    maxSpeed = Math.max(maxSpeed, sim.marbleSpeed);
+    maxAngularSpeed = Math.max(maxAngularSpeed, sim.marbleAngularSpeed);
+    if (sim.marbleGrounded) observedGrounded = true;
+    else observedAirborne = true;
 
     if (sim.phase === 'goal') {
-      return { cleared: true, metrics: sim.getMetrics(), sim };
+      return finish(true);
     }
 
     if (sim.phase !== 'running') {
@@ -145,7 +185,7 @@ function runHeadlessStrategy(
     }
   }
 
-  return { cleared: false, metrics: sim.getMetrics(), sim };
+  return finish(false);
 }
 
 describe('Headless strategy simulations (playtest hypotheses H2/H3/H4/H7/H8)', () => {
@@ -181,12 +221,45 @@ describe('Headless strategy simulations (playtest hypotheses H2/H3/H4/H7/H8)', (
       expect(niceRes.metrics.niceCount).toBe(3);
       expect(niceRes.metrics.perfectCount).toBe(0);
       expect(niceRes.metrics.failCount).toBe(0);
+      expect(niceRes.sim.physicsEngine).toBe('rapier3d');
+      expect(niceRes.sim.stuckRecoveryCount).toBe(0);
+      expect(niceRes.sim.collisionCount).toBeGreaterThan(0);
+      expect(niceRes.maxSpeed).toBeGreaterThan(1.5);
+      expect(niceRes.maxAngularSpeed).toBeGreaterThan(1.0);
+      expect(niceRes.observedGrounded).toBe(true);
+      expect(niceRes.observedAirborne).toBe(true);
+      expect(niceRes.finalCanHorizDist).toBeLessThan(1.08);
+      expect(niceRes.finalY).toBeLessThan(1.3);
 
       expect(perfRes.cleared).toBe(true);
       expect(perfRes.metrics.starsCollected).toBe(3);
       expect(perfRes.metrics.perfectCount).toBe(3);
       expect(perfRes.metrics.failCount).toBe(0);
+      expect(perfRes.sim.stuckRecoveryCount).toBe(0);
+      expect(perfRes.sim.collisionCount).toBeGreaterThan(0);
+      expect(perfRes.finalCanHorizDist).toBeLessThan(1.08);
       expect(perfRes.metrics.score).toBeGreaterThan(niceRes.metrics.score);
+      niceRes.sim.dispose();
+      perfRes.sim.dispose();
+    });
+
+    it(`[${courseId}] 3-marble mode completes cleanly with zero stuck and genuine marble-to-marble collisions`, () => {
+      const res = runHeadlessStrategy(
+        courseId,
+        'late_perfect',
+        DEFAULT_BALANCE_CONFIG,
+        35,
+        3
+      );
+      expect(res.cleared).toBe(true);
+      expect(res.sim.marbleCount).toBe(3);
+      expect(res.sim.stuckRecoveryCount).toBe(0);
+      expect(res.sim.collisionCount).toBeGreaterThan(10);
+      expect(res.sim.marbleCollisionCount).toBeGreaterThan(0);
+      expect(res.finalCanHorizDist).toBeLessThan(1.08);
+      expect(res.metrics.starsCollected).toBe(3);
+      expect(res.sim.replayFrames.some((f) => (f.extraMarbles?.length ?? 0) === 2)).toBe(true);
+      res.sim.dispose();
     });
 
     it(`[${courseId}] H2: spam clears spec-baseline, but proposal-balanced blocks mindless spam while saving single early taps`, () => {
@@ -263,12 +336,22 @@ describe('Headless strategy simulations (playtest hypotheses H2/H3/H4/H7/H8)', (
         'late_perfect',
         PROPOSAL_BALANCED_CONFIG
       );
-      // 提案2適用後はぴったんこの方が速くなり、タイム逆転が解消される
+      // 提案2適用後はぴったんこの方が速くなり、タイム逆転が解消される（かつスタック0＆空き缶イン）
+      expect(niceProp.cleared).toBe(true);
+      expect(niceProp.sim.stuckRecoveryCount).toBe(0);
+      expect(niceProp.finalCanHorizDist).toBeLessThan(1.08);
+      expect(perfProp.cleared).toBe(true);
+      expect(perfProp.sim.stuckRecoveryCount).toBe(0);
+      expect(perfProp.finalCanHorizDist).toBeLessThan(1.08);
       expect(perfProp.metrics.perfectCount).toBe(3);
       expect(perfProp.metrics.cleanRunTimeSec).toBeLessThan(
         niceProp.metrics.cleanRunTimeSec
       );
       expect(perfProp.metrics.score).toBeGreaterThan(niceProp.metrics.score);
+      niceBase.sim.dispose();
+      perfBase.sim.dispose();
+      niceProp.sim.dispose();
+      perfProp.sim.dispose();
     });
 
     it(`[${courseId}] H4 & H7: failing once auto-recovers and produces a clean seamless replay`, () => {
@@ -282,12 +365,19 @@ describe('Headless strategy simulations (playtest hypotheses H2/H3/H4/H7/H8)', (
       expect(res.metrics.starsCollected).toBe(3);
       expect(res.metrics.cleanRunTimeSec).toBeLessThan(res.metrics.elapsedSec);
 
-      // リプレイのタイムラインが単調増加で失敗区間が綺麗にカットされていること
+      // リプレイのタイムラインが単調増加＆物理クォータニオンが記録され、失敗区間が綺麗にカットされていること
       const frames = res.sim.replayFrames;
       expect(frames.length).toBeGreaterThan(100);
+      let rotChanged = false;
       for (let i = 1; i < frames.length; i++) {
         expect(frames[i].timeSec).toBeGreaterThanOrEqual(frames[i - 1].timeSec);
+        const q = frames[i].quat;
+        const qLen = Math.hypot(q[0], q[1], q[2], q[3]);
+        expect(qLen).toBeGreaterThan(0.99);
+        expect(qLen).toBeLessThan(1.01);
+        if (Math.abs(q[3]) < 0.98) rotChanged = true;
       }
+      expect(rotChanged).toBe(true);
 
       // リプレイ再生が最後まで完了し goal に戻ること
       expect(res.sim.startReplay()).toBe(true);

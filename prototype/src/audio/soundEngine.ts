@@ -1,4 +1,8 @@
-import type { GimmickSoundKind, SurfaceType } from '../types';
+import type {
+  CollisionSurfaceKind,
+  GimmickSoundKind,
+  SurfaceType,
+} from '../types';
 
 /**
  * Web Audio API による完全手続き合成サウンドエンジン（外部音声ファイルなし）
@@ -12,6 +16,7 @@ export class SoundEngine {
   private rollStarted = false;
   private muted = false;
   private ceramicChimeAcc = 0;
+  private lastImpactMs = 0;
   private silentPrimed = false;
   private lifecycleBound = false;
 
@@ -214,62 +219,150 @@ export class SoundEngine {
     }
   }
 
-  public updateRolling(surface: SurfaceType, speed: number, dt: number): void {
+  public updateRolling(
+    surface: SurfaceType,
+    speed: number,
+    dt: number,
+    grounded = true
+  ): void {
     if (!this.ctx || !this.rollFilter || !this.rollGain || this.muted) {
       return;
     }
     if (this.ctx.state !== 'running') return;
 
     const now = this.ctx.currentTime;
-    const speedFactor = Math.min(1.4, Math.max(0, speed / 2.2));
-    if (surface === 'air' || speedFactor < 0.05) {
-      this.rollGain.gain.setTargetAtTime(0, now, 0.04);
+    const speedFactor = Math.min(1.8, Math.max(0, speed / 2.2));
+    if (!grounded || surface === 'air' || speedFactor < 0.05) {
+      this.rollGain.gain.setTargetAtTime(0, now, 0.03);
       return;
     }
 
     switch (surface) {
       case 'wood':
         this.rollFilter.type = 'lowpass';
-        this.rollFilter.frequency.setTargetAtTime(220 + speedFactor * 140, now, 0.05);
+        this.rollFilter.frequency.setTargetAtTime(200 + speedFactor * 180, now, 0.04);
         this.rollFilter.Q.value = 1.0;
-        this.rollGain.gain.setTargetAtTime(0.06 * speedFactor, now, 0.04);
+        this.rollGain.gain.setTargetAtTime(0.06 * Math.min(speedFactor, 1.3), now, 0.04);
         break;
       case 'paper':
         this.rollFilter.type = 'lowpass';
-        this.rollFilter.frequency.setTargetAtTime(520, now, 0.05);
+        this.rollFilter.frequency.setTargetAtTime(460 + speedFactor * 140, now, 0.04);
         this.rollFilter.Q.value = 0.8;
-        this.rollGain.gain.setTargetAtTime(0.04 * speedFactor, now, 0.04);
+        this.rollGain.gain.setTargetAtTime(0.042 * Math.min(speedFactor, 1.3), now, 0.04);
         break;
       case 'ceramic':
         this.rollFilter.type = 'bandpass';
-        this.rollFilter.frequency.setTargetAtTime(980, now, 0.05);
+        this.rollFilter.frequency.setTargetAtTime(880 + speedFactor * 240, now, 0.04);
         this.rollFilter.Q.value = 4.0;
-        this.rollGain.gain.setTargetAtTime(0.05 * speedFactor, now, 0.04);
-        this.stepChimeGrain(dt, 1480);
+        this.rollGain.gain.setTargetAtTime(0.05 * Math.min(speedFactor, 1.3), now, 0.04);
+        this.stepChimeGrain(dt, 1420 + speedFactor * 160);
         break;
       case 'metal':
         this.rollFilter.type = 'bandpass';
-        this.rollFilter.frequency.setTargetAtTime(1600, now, 0.05);
+        this.rollFilter.frequency.setTargetAtTime(1450 + speedFactor * 300, now, 0.04);
         this.rollFilter.Q.value = 6.0;
-        this.rollGain.gain.setTargetAtTime(0.05 * speedFactor, now, 0.04);
-        this.stepChimeGrain(dt, 2100);
+        this.rollGain.gain.setTargetAtTime(0.05 * Math.min(speedFactor, 1.3), now, 0.04);
+        this.stepChimeGrain(dt, 2000 + speedFactor * 220);
         break;
       case 'soap':
         this.rollFilter.type = 'highpass';
-        this.rollFilter.frequency.setTargetAtTime(1400, now, 0.05);
+        this.rollFilter.frequency.setTargetAtTime(1250 + speedFactor * 260, now, 0.04);
         this.rollFilter.Q.value = 1.0;
-        this.rollGain.gain.setTargetAtTime(0.045 * speedFactor, now, 0.04);
+        this.rollGain.gain.setTargetAtTime(0.045 * Math.min(speedFactor, 1.3), now, 0.04);
         break;
       case 'water':
         this.rollFilter.type = 'bandpass';
         this.rollFilter.frequency.setTargetAtTime(
-          650 + Math.sin(now * 9) * 140,
+          620 + speedFactor * 120 + Math.sin(now * 9) * 140,
           now,
-          0.05
+          0.04
         );
         this.rollFilter.Q.value = 1.6;
-        this.rollGain.gain.setTargetAtTime(0.06 * speedFactor, now, 0.04);
+        this.rollGain.gain.setTargetAtTime(0.06 * Math.min(speedFactor, 1.3), now, 0.04);
         break;
+    }
+  }
+
+  /**
+   * 物理衝突インパルス（速度）に応じたリアルタイム衝突音合成
+   * - 空き缶: カラン！コロン！（金属倍音）
+   * - ビー玉同士: カチッ！チリン！（ガラス玉高音）
+   * - バンパー: コツン！カツン！
+   * - 床/壁/受け皿: 材質別インパクト音
+   */
+  public playCollisionImpact(
+    surface: CollisionSurfaceKind,
+    impactSpeed: number
+  ): void {
+    if (!this.ctx || !this.masterGain || this.muted) return;
+    if (this.ctx.state !== 'running') return;
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (nowMs - this.lastImpactMs < 35) return;
+    this.lastImpactMs = nowMs;
+
+    const strength = Math.min(1, Math.max(0.1, (impactSpeed - 0.2) / 5.2));
+    const jitter = 0.94 + Math.random() * 0.12;
+
+    switch (surface) {
+      case 'can': {
+        // 金属空き缶「カラン！コロン！」
+        const gain = 0.07 + strength * 0.14;
+        this.playTone('sine', 740 * jitter, 710 * jitter, 0.2, gain, 0);
+        this.playTone('sine', 1190 * jitter, 1140 * jitter, 0.17, gain * 0.75, 0);
+        this.playTone('sine', 1940 * jitter, 1860 * jitter, 0.13, gain * 0.5, 0);
+        this.playTone('sine', 2680 * jitter, 2550 * jitter, 0.08, gain * 0.28, 0.01);
+        break;
+      }
+      case 'marble': {
+        // ガラス玉同士「カチッ！チリン！」
+        const gain = 0.06 + strength * 0.13;
+        this.playTone('sine', 2480 * jitter, 2320 * jitter, 0.045, gain, 0);
+        this.playTone('sine', 3920 * jitter, 3700 * jitter, 0.032, gain * 0.65, 0);
+        break;
+      }
+      case 'bumper': {
+        // 押しピン・角砂糖・あわバンパー「コツン！カツン！」
+        const gain = 0.06 + strength * 0.14;
+        this.playTone('triangle', 960 * jitter, 640 * jitter, 0.065, gain, 0);
+        this.playTone('sine', 1860 * jitter, 1520 * jitter, 0.04, gain * 0.55, 0);
+        break;
+      }
+      case 'metal': {
+        const gain = 0.05 + strength * 0.1;
+        this.playTone('sine', 1420 * jitter, 1340 * jitter, 0.09, gain, 0);
+        this.playTone('sine', 2280 * jitter, 2140 * jitter, 0.06, gain * 0.5, 0);
+        break;
+      }
+      case 'ceramic': {
+        const gain = 0.05 + strength * 0.11;
+        this.playTone('sine', 1240 * jitter, 1080 * jitter, 0.07, gain, 0);
+        this.playTone('triangle', 620 * jitter, 520 * jitter, 0.05, gain * 0.55, 0);
+        break;
+      }
+      case 'water': {
+        const gain = 0.05 + strength * 0.1;
+        this.playTone('sine', 420 * jitter, 240 * jitter, 0.1, gain, 0);
+        this.playNoiseBurst(860, 0.07, gain * 0.7, 0);
+        break;
+      }
+      case 'soap': {
+        const gain = 0.04 + strength * 0.09;
+        this.playTone('sine', 540 * jitter, 760 * jitter, 0.06, gain, 0);
+        break;
+      }
+      case 'catcher':
+      case 'paper': {
+        const gain = 0.05 + strength * 0.1;
+        this.playTone('triangle', 260 * jitter, 165 * jitter, 0.08, gain, 0);
+        break;
+      }
+      case 'wood':
+      default: {
+        const gain = 0.045 + strength * 0.11;
+        this.playTone('triangle', 460 * jitter, 290 * jitter, 0.06, gain, 0);
+        this.playTone('sine', 880 * jitter, 680 * jitter, 0.03, gain * 0.4, 0);
+        break;
+      }
     }
   }
 

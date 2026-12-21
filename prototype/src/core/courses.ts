@@ -165,6 +165,35 @@ export const DESK_COURSE: CourseDef = {
     { id: 'desk_star2', pos: [-2.6, 2.9, 2.1], segIndex: 5, segT: 0.5 },
     { id: 'desk_star3', pos: [-8.6, 2.95, 2.1], segIndex: 7, segT: 0.5 },
   ],
+  bumpers: [
+    {
+      id: 'desk_b1',
+      segIndex: 0,
+      segT: 0.34,
+      lateralOffset: 0.31,
+      radius: 0.105,
+      height: 0.36,
+      style: 'pushpin_red',
+    },
+    {
+      id: 'desk_b2',
+      segIndex: 0,
+      segT: 0.68,
+      lateralOffset: -0.31,
+      radius: 0.105,
+      height: 0.36,
+      style: 'pushpin_blue',
+    },
+    {
+      id: 'desk_b3',
+      segIndex: 4,
+      segT: 0.32,
+      lateralOffset: 0.31,
+      radius: 0.105,
+      height: 0.36,
+      style: 'pushpin_yellow',
+    },
+  ],
 };
 
 export const BREAKFAST_COURSE: CourseDef = {
@@ -317,6 +346,35 @@ export const BREAKFAST_COURSE: CourseDef = {
     { id: 'bf_star1', pos: [-4.2, 4.65, -1.2], segIndex: 1, segT: 0.5 },
     { id: 'bf_star2', pos: [1.25, 5.6, -0.8], segIndex: 3, segT: 0.5 },
     { id: 'bf_star3', pos: [9.4, 3.1, 0.6], segIndex: 6, segT: 0.5 },
+  ],
+  bumpers: [
+    {
+      id: 'bf_b1',
+      segIndex: 0,
+      segT: 0.34,
+      lateralOffset: 0.31,
+      radius: 0.105,
+      height: 0.3,
+      style: 'sugar_cube',
+    },
+    {
+      id: 'bf_b2',
+      segIndex: 2,
+      segT: 0.28,
+      lateralOffset: -0.31,
+      radius: 0.105,
+      height: 0.3,
+      style: 'sugar_cube',
+    },
+    {
+      id: 'bf_b3',
+      segIndex: 5,
+      segT: 0.24,
+      lateralOffset: 0.31,
+      radius: 0.105,
+      height: 0.3,
+      style: 'sugar_cube',
+    },
   ],
 };
 
@@ -483,6 +541,35 @@ export const BATH_COURSE: CourseDef = {
     { id: 'bath_star1', pos: [-4.4, 4.45, 0.0], segIndex: 1, segT: 0.5 },
     { id: 'bath_star2', pos: [0.9, 1.25, 0.6], segIndex: 3, segT: 0.5 },
     { id: 'bath_star3', pos: [4.8, 4.9, 0.6], segIndex: 5, segT: 0.96 },
+  ],
+  bumpers: [
+    {
+      id: 'bath_b1',
+      segIndex: 0,
+      segT: 0.32,
+      lateralOffset: 0.31,
+      radius: 0.11,
+      height: 0.32,
+      style: 'foam_bubble',
+    },
+    {
+      id: 'bath_b2',
+      segIndex: 0,
+      segT: 0.54,
+      lateralOffset: -0.31,
+      radius: 0.11,
+      height: 0.32,
+      style: 'foam_bubble',
+    },
+    {
+      id: 'bath_b3',
+      segIndex: 6,
+      segT: 0.44,
+      lateralOffset: 0.31,
+      radius: 0.11,
+      height: 0.32,
+      style: 'foam_bubble',
+    },
   ],
 };
 
