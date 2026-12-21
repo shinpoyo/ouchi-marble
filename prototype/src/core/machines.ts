@@ -1,20 +1,22 @@
 import type { CourseId, GimmickDef, Machine, SegmentDef } from '../types';
-import { getSegmentLength } from './trackMath';
 
 export const GATE_T = 0.84;
-export const UNLATCH = 0.88;
 export const hasGate = (kind?: Machine) =>
   kind === 'domino' || kind === 'gears' || kind === 'bucket';
 
-// Fractions of the mechanism's recorded motion. Keep each strike in sync on replay.
+// Key positions along the rail. Gated mechanisms use one input plate.
 export const MACHINE_SPAN = 0.84;
 const beats = (count: number, start: number, end: number) =>
   Array.from({ length: count }, (_, i) => start + (end - start) * i / (count - 1));
-export const cues: Record<Machine, number[]> = {
-  domino: beats(9, 0.06, 0.68), gears: beats(10, 0.06, 0.79),
-  bucket: beats(6, 0.20, 0.67), chimes: beats(7, 0.03, 0.88),
+export const keyOffsets: Record<Machine, number[]> = {
+  domino: [0], gears: [0], bucket: [0], chimes: beats(7, 0.03, 0.88),
   flags: beats(5, 0.03, 0.77), toast: beats(3, 0.05, 0.68), fountains: beats(5, 0.03, 0.76),
 };
+
+export const strikeCount: Record<Machine, number> = {
+  domino: 9, gears: 10, bucket: 6, chimes: 7, flags: 5, toast: 3, fountains: 5,
+};
+export const gateClearance = 0.42;
 
 const labels: Record<Machine, string> = {
   domino: 'ドミノ ふみきり', gears: 'はぐるま ゲート', bucket: 'バケツの すいもん',
@@ -42,10 +44,8 @@ export function buildMachines(id: CourseId, segments: SegmentDef[]): GimmickDef[
     const segIndex = segments.findIndex(s => s.id === key);
     const seg = segments[segIndex];
     if (!seg || seg.kind !== 'line') throw new Error('Missing ramp for ' + key);
-    const runTime = getSegmentLength(seg) / seg.speed;
     return {
       id: key + '_' + machine, name: labels[machine], machine, segIndex, triggerT: 0.1,
-      animDurationSec: hasGate(machine) ? runTime * 0.82 + 0.65 : runTime,
     };
   });
 }

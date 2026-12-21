@@ -1,4 +1,4 @@
-import { cues } from '../core/machines';
+import { strikeCount } from '../core/machines';
 import * as THREE from 'three';
 import {
   cloneBalanceConfig,
@@ -121,6 +121,15 @@ export class GameEngine {
   private rafId = 0;
   private lastFrameMs = 0;
   private accumulator = 0;
+  private previousFrame?: {
+    pos: MutableVec3;
+    quat: MutableVec4;
+    extras: MarbleSimulation['extraMarbles'];
+    mechanisms: Record<string, number>;
+    segment: number;
+    t: number;
+  };
+  private readonly rotationBuffer = new THREE.Quaternion();
   private visualTime = 0;
   private soapBubbleAcc = 0;
   private overviewPointer: THREE.Sprite;
@@ -345,11 +354,16 @@ export class GameEngine {
 
     this.accumulator += rawDt;
     while (this.accumulator >= fixedDt) {
+      // Keep the last pair of solved poses even on displays faster than 60 Hz.
+      this.previousFrame = {
+        pos: this.sim.marblePos, quat: this.sim.marbleQuat, extras: this.sim.extraMarbles,
+        mechanisms: this.sim.getAllGimmickAnimProgress(), segment: this.sim.segIndex, t: this.sim.segT,
+      };
       this.stepFixed(fixedDt);
       this.accumulator -= fixedDt;
     }
 
-    this.syncVisuals(rawDt);
+    this.syncVisuals(rawDt, this.accumulator / fixedDt);
     this.renderer.render(this.scene, this.cameraRig.camera);
     this.emitUi();
   }
@@ -368,9 +382,9 @@ export class GameEngine {
       for (const g of this.sim.course.gimmicks) {
         if (!g.machine) continue;
         const progress = this.sim.getGimmickAnimProgress(g.id);
-        const timing = cues[g.machine];
+        const count = strikeCount[g.machine];
         let beat = this.nextBeat.get(g.id) ?? 0;
-        while (beat < timing.length && progress >= timing[beat]) {
+        while (beat < count && progress * count >= beat + 0.5) {
           this.sound.playMachineBeat(g.machine, beat++);
           this.nextBeat.set(g.id, beat);
         }
@@ -409,14 +423,6 @@ export class GameEngine {
     } else {
       this.sound.stopRolling();
     }
-
-    this.cameraRig.updatePlay(
-      dt,
-      this.sim.course,
-      this.sim.marblePos,
-      this.sim.segIndex,
-      this.sim.segT,
-    );
   }
 
   private processReplayEffects(): void {
@@ -535,20 +541,25 @@ export class GameEngine {
     }
   }
 
-  private syncVisuals(dt: number): void {
-    // 本物の Rapier 剛体 translation / rotation をそのまま反映！
-    this.marbleGroup.position.set(
-      this.sim.marblePos[0],
-      this.sim.marblePos[1],
-      this.sim.marblePos[2]
-    );
-    this.marbleGroup.quaternion.set(
-      this.sim.marbleQuat[0],
-      this.sim.marbleQuat[1],
-      this.sim.marbleQuat[2],
-      this.sim.marbleQuat[3]
-    );
-    this.marbleGroup.visible = !this.cameraRig.shouldHideMarble(this.sim.marblePos);
+  private syncVisuals(dt: number, alpha = 1): void {
+    if (alpha === 1) this.previousFrame = undefined;
+    const prev = this.previousFrame;
+    const setPose = (group: THREE.Group, pos: MutableVec3, quat: MutableVec4,
+      last?: { pos: MutableVec3; quat: MutableVec4 }) => {
+      group.position.set(...pos);
+      group.quaternion.set(...quat);
+      if (last) {
+        group.position.x += (last.pos[0] - pos[0]) * (1 - alpha);
+        group.position.y += (last.pos[1] - pos[1]) * (1 - alpha);
+        group.position.z += (last.pos[2] - pos[2]) * (1 - alpha);
+        group.quaternion.slerp(this.rotationBuffer.set(...last.quat), 1 - alpha);
+      }
+    };
+    setPose(this.marbleGroup, this.sim.marblePos, this.sim.marbleQuat, prev);
+    const pos: MutableVec3 = this.marbleGroup.position.toArray();
+    const t = prev?.segment === this.sim.segIndex ? THREE.MathUtils.lerp(prev.t, this.sim.segT, alpha) : this.sim.segT;
+    if (alpha !== 1) this.cameraRig.updatePlay(dt, this.sim.course, pos, this.sim.segIndex, t);
+    this.marbleGroup.visible = !this.cameraRig.shouldHideMarble(pos);
 
     this.overviewPointer.visible = this.cameraRig.mode === 'overview';
     if (this.overviewPointer.visible) {
@@ -566,17 +577,17 @@ export class GameEngine {
         grp.visible = false;
         return;
       }
-      grp.position.set(pose.pos[0], pose.pos[1], pose.pos[2]);
-      grp.quaternion.set(pose.quat[0], pose.quat[1], pose.quat[2], pose.quat[3]);
+      setPose(grp, pose.pos, pose.quat, prev?.extras[idx]);
       grp.visible = !this.cameraRig.shouldHideMarble(pose.pos);
     });
 
     this.room?.updateAmbient(this.visualTime, dt);
     this.room?.updateVisibility(this.sim.segIndex, this.cameraRig.mode, this.cameraRig.camera.position, this.sim.marblePos);
-    this.room?.updateGimmicks(
-      this.sim.getAllGimmickAnimProgress(),
-      this.visualTime
-    );
+    const motion = this.sim.getAllGimmickAnimProgress();
+    if (prev) {
+      for (const k in motion) motion[k] = THREE.MathUtils.lerp(prev.mechanisms[k] ?? 0, motion[k], alpha);
+    }
+    this.room?.updateGimmicks(motion, this.visualTime);
     this.room?.updateStars(this.sim.collectedStars, this.visualTime, dt);
     this.particles.update(dt);
   }
@@ -859,6 +870,7 @@ export class GameEngine {
         for (let i = 0; i < steps; i++) {
           this.visualTime += dt;
           this.stepFixed(dt);
+          this.cameraRig.updatePlay(dt, this.sim.course, this.sim.marblePos, this.sim.segIndex, this.sim.segT);
         }
         this.syncVisuals(dt);
         this.renderer.render(this.scene, this.cameraRig.camera);

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { cues, GATE_T, hasGate, UNLATCH } from './machines';
+import { strikeCount, GATE_T, hasGate, gateClearance } from './machines';
 import { initRapier } from './physicsRuntime';
 import { COURSE_ORDER } from './courses';
 import { MarbleSimulation } from './simulation';
@@ -41,7 +41,8 @@ describe('Hands-free marble runs', () => {
             let index = 0;
             for (const g of machines) {
               const p = sim.getGimmickAnimProgress(g.id);
-              for (const cue of cues[g.machine!]) {
+              for (let k = 0; k < strikeCount[g.machine!]; k++) {
+                const cue = (k + 0.5) / strikeCount[g.machine!];
                 if (p >= cue) times[index] ??= seconds;
                 index++;
               }
@@ -50,6 +51,7 @@ describe('Hands-free marble runs', () => {
           const visited = new Set<number>();
           let maxOffset = 0;
           let maxRise = 0;
+          let stalledOnRail = 0;
           const closedGates = new Set<string>();
           let maxStep = 0;
           let maxSeparation = 0;
@@ -62,6 +64,11 @@ describe('Hands-free marble runs', () => {
             visited.add(sim.segIndex);
             const seg = course.segments[sim.segIndex];
             const onRail = seg.kind === 'line' || seg.kind === 'arcXZ';
+            const boarding = course.segments[sim.segIndex + 1]?.kind === 'ferry' ||
+              course.segments[sim.segIndex + 1]?.kind === 'arcXY';
+            if (onRail && !boarding && sim.phase === 'running' && sim.segT > 0.02 && sim.marbleSpeed < 0.38) {
+              stalledOnRail += fixedDt;
+            }
             if (onRail) maxRise = Math.max(maxRise, sim.marblePos[1] - prev[1]);
             for (const [k, m] of sim.extraMarbles.entries()) {
               if (!before[k]) continue;
@@ -70,8 +77,8 @@ describe('Hands-free marble runs', () => {
               maxSeparation = Math.max(maxSeparation, dist3(m.pos, sim.marblePos));
             }
             const g = sim.getGimmickForSegment(sim.segIndex);
-            if (g && hasGate(g.machine) && sim.getGimmickAnimProgress(g.id) < UNLATCH) {
-              if (sim.segT > GATE_T - 0.13) closedGates.add(g.id);
+            if (g && hasGate(g.machine) && sim.getGimmickAnimProgress(g.id + ':lift') < gateClearance) {
+              if (sim.segT > 0.1) closedGates.add(g.id);
               if (sim.segT >= GATE_T) throw Error('Crossed closed gate ' + g.id);
             }
             if (sim.segIndex < course.upperCount) {
@@ -82,9 +89,10 @@ describe('Hands-free marble runs', () => {
               if (event.type === 'gimmick_triggered') triggered.push(event.gimmick.id);
             }
           }
+          expect(stalledOnRail).toBeLessThan(0.1);
           expect(maxRise).toBeLessThan(0.04);
           expect(closedGates.size).toBe(course.gimmicks.filter(g => hasGate(g.machine)).length);
-          expect(maxStep).toBeLessThan(0.4);
+          expect(maxStep).toBeLessThan(0.16);
           expect(maxSeparation).toBeLessThan(4);
           expect(sim.phase).toBe('goal');
           expect(visited.size).toBe(course.segments.length);
@@ -108,7 +116,7 @@ describe('Hands-free marble runs', () => {
             sim.step(fixedDt);
             recordBeats(replayBeats, sim.replayPlayTime);
           }
-          expect(liveBeats.length).toBe(machines.reduce((n, g) => n + cues[g.machine!].length, 0));
+          expect(liveBeats.length).toBe(machines.reduce((n, g) => n + strikeCount[g.machine!], 0));
           for (const [i, time] of liveBeats.entries()) {
             expect(Math.abs(time - replayBeats[i])).toBeLessThan(0.06);
           }

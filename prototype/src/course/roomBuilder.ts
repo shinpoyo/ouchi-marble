@@ -1,3 +1,4 @@
+import { DEFAULT_BALANCE_CONFIG } from '../balanceConfig';
 import { buildMachine } from './machineModels';
 import { buildUpperScenery } from './upperScenery';
 import * as THREE from 'three';
@@ -17,7 +18,7 @@ import type {
 } from '../types';
 
 export interface GimmickVisualHandle {
-  applyAnim(progress: number, timeSec: number): void;
+  applyAnim(progress: number, timeSec: number, state: Record<string, number>): void;
 }
 
 export interface BuiltRoom {
@@ -37,7 +38,7 @@ export interface BuiltRoom {
 }
 
 const MARBLE_R = 0.25;
-const TRACK_W = 1.2;
+const TRACK_W = DEFAULT_BALANCE_CONFIG.trackWidth;
 
 export type MarbleColorVariant = 'blue' | 'red' | 'yellow';
 
@@ -324,7 +325,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       piece.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(dirNorm, up, right));
 
       const bed = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(segLen + 0.08, 0.14, 1.05)),
+        trackGeo(new THREE.BoxGeometry(segLen + 0.08, 0.14, TRACK_W)),
         mat
       );
       bed.position.y = -0.07;
@@ -339,7 +340,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
         trackGeo(new THREE.BoxGeometry(segLen + 0.08, 0.22, 0.1)),
         railMat
       );
-      outerRail.position.set(0, 0.08, outSign * 0.5);
+      outerRail.position.set(0, 0.08, outSign * (TRACK_W / 2 + 0.04));
       piece.add(outerRail);
 
       group.add(piece);
@@ -738,7 +739,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       const p = evaluateSegment(seg5, t);
       for (const side of [-1, 1]) {
         const cube = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.32, 0.32, 0.32)), sugarMat);
-        cube.position.set(p[0] - side * 0.22, p[1] - 0.05, p[2] + side * 0.68);
+        cube.position.set(p[0], p[1] - 0.05, p[2] + side * (TRACK_W / 2 + 0.15));
         cube.castShadow = true;
         group.add(cube);
       }
@@ -816,7 +817,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
 
       const knifeGroup = new THREE.Group();
       const blade = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(knifeLen * 0.78, 0.14, 1.18)),
+        trackGeo(new THREE.BoxGeometry(knifeLen * 0.78, 0.14, TRACK_W)),
         bladeMat
       );
       blade.position.set(knifeLen * 0.61, -0.07, 0);
@@ -824,7 +825,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       knifeGroup.add(blade);
 
       const handleMesh = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(knifeLen * 0.28, 0.22, 0.9)),
+        trackGeo(new THREE.BoxGeometry(knifeLen * 0.28, 0.15, TRACK_W)),
         handleMat
       );
       handleMesh.position.set(knifeLen * 0.11, -0.07, 0);
@@ -971,7 +972,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       roughness: 0.24,
       railColor: 0x81d4fa,
     });
-    addLineTrack(lower[6] as LineSegmentDef, {
+    addLineTrack(lower[7] as LineSegmentDef, {
       bedColor: 0x80cbc4,
       roughness: 0.2,
       railColor: 0xe0f2f1,
@@ -1012,6 +1013,9 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       body.scale.set(1.45, 0.5, 1.05);
       body.castShadow = true;
       duckGroup.add(body);
+      const deck = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.88, 0.12, TRACK_W)), duckMat);
+      deck.position.y = 0.28;
+      duckGroup.add(deck);
 
       // 頭（前方 +X 寄り）
       const headGroup = new THREE.Group();
@@ -1085,11 +1089,11 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
 
       // The carrier stays horizontal while the spokes turn around the axle.
       const tray = new THREE.Group();
-      const platform = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.28, 0.12, 1.32)), hubMat);
+      const platform = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.88, 0.12, TRACK_W)), hubMat);
       platform.position.y = -MARBLE_R - 0.06;
       tray.add(platform);
       for (const side of [-1, 1]) {
-        const rail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.28, 0.19, 0.08)), bladeMat);
+        const rail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.88, 0.19, 0.08)), bladeMat);
         rail.position.set(0, -0.16, side * 0.68);
         tray.add(rail);
       }
@@ -1299,7 +1303,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
     updateGimmicks(animMap, timeSec) {
       for (const [id, handle] of gimmicks.entries()) {
         const p = animMap[id] ?? 0;
-        handle.applyAnim(p, timeSec);
+        handle.applyAnim(p, timeSec, animMap);
       }
     },
     updateStars(collected, timeSec, dt) {

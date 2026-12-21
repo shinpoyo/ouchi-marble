@@ -88,7 +88,6 @@ export interface GimmickDef {
   segIndex: number;
   triggerT: number;
   machine?: Machine;
-  animDurationSec: number;
   soundKind?: GimmickSoundKind;
   /** 連動する次セグメントがあるか（アヒルボートや水車など） */
   syncNextSeg?: boolean;

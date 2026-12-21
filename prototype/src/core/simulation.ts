@@ -1,4 +1,4 @@
-import { GATE_T, MACHINE_SPAN, hasGate, UNLATCH } from './machines';
+import { GATE_T, hasGate, gateClearance } from './machines';
 import { cloneBalanceConfig, DEFAULT_BALANCE_CONFIG } from '../balanceConfig';
 import type {
   BalanceConfig,
@@ -105,12 +105,8 @@ export class MarbleSimulation {
 
   private triggered = new Set<string>();
   private gimmickAnimProgress: Record<string, number> = {};
-  private gimmickAnimActive = new Set<string>();
 
-  private ferryElapsedSec = 0;
-  private ferryDurationSec = 2.3;
-  private wheelElapsedSec = 0;
-  private wheelDurationSec = 2.6;
+  private carrierSpeed = 0;
   private canEntered = false;
   private canSettleElapsedSec = 0;
   private stuckElapsedSec = 0;
@@ -201,13 +197,11 @@ export class MarbleSimulation {
 
     this.triggered.clear();
     this.gimmickAnimProgress = {};
-    this.gimmickAnimActive.clear();
     for (const g of this.course.gimmicks) {
       this.gimmickAnimProgress[g.id] = 0;
     }
 
-    this.ferryElapsedSec = 0;
-    this.wheelElapsedSec = 0;
+    this.carrierSpeed = 0;
     this.canEntered = false;
     this.canSettleElapsedSec = 0;
     this.stuckElapsedSec = 0;
@@ -332,7 +326,7 @@ export class MarbleSimulation {
     }
 
     this.elapsedSec += dt;
-    this.updateGimmickAnimations(dt);
+
 
     const prevPos: MutableVec3 = [...this.marblePos];
 
@@ -355,6 +349,7 @@ export class MarbleSimulation {
   private stepPhysicsWorld(dt: number): void {
     if (!this.physics) return;
     const impacts = this.physics.step(dt);
+    Object.assign(this.gimmickAnimProgress, this.physics.motion);
     this.syncFromPhysics();
     for (const impact of impacts) {
       this.pushEvent({ type: 'collision', impact });
@@ -401,31 +396,6 @@ export class MarbleSimulation {
       extra.push({ pos: m.pos, quat: m.quat });
     }
     this.extraMarbles = extra;
-  }
-
-  private updateGimmickAnimations(dt: number): void {
-    for (const id of [...this.gimmickAnimActive]) {
-      const g = this.course.gimmicks.find((item) => item.id === id);
-      if (!g) {
-        this.gimmickAnimActive.delete(id);
-        continue;
-      }
-      const next =
-        (this.gimmickAnimProgress[id] ?? 0) +
-        dt / Math.max(g.animDurationSec, 0.1);
-      if (hasGate(g.machine) && next >= UNLATCH && this.gimmickAnimProgress[id] < UNLATCH) {
-        this.physics?.openGate(id);
-      }
-      if (this.course.segments[g.segIndex + 1]?.visualStyle === 'butter_knife' && next >= 1) {
-        this.physics?.setBridgeEnabled(true);
-      }
-      if (next >= 1) {
-        this.gimmickAnimProgress[id] = 1;
-        this.gimmickAnimActive.delete(id);
-      } else {
-        this.gimmickAnimProgress[id] = next;
-      }
-    }
   }
 
   private stepIntro(dt: number): void {
@@ -479,13 +449,8 @@ export class MarbleSimulation {
       return;
     }
 
-    if (seg.kind === 'ferry') {
-      this.stepFerrySegment(dt);
-      return;
-    }
-
-    if (seg.kind === 'arcXY') {
-      this.stepWaterwheelSegment(dt);
+    if (seg.kind === 'ferry' || seg.kind === 'arcXY') {
+      this.stepCarrier(seg, dt);
       return;
     }
 
@@ -496,25 +461,17 @@ export class MarbleSimulation {
     const preProj = projectPointOntoSegment(seg, this.marblePos);
     this.segT = preProj.t;
 
-    // Fire the mechanism just before contact. The bridge needs time to unfold.
-    if (gimmick && this.segT >= gimmick.triggerT && !this.triggered.has(gimmick.id)) {
+    if (gimmick && !this.triggered.has(gimmick.id) &&
+        (gimmick.syncNextSeg ? this.segT >= gimmick.triggerT : this.physics?.engaged(gimmick.id))) {
       this.triggered.add(gimmick.id);
-      if (!gimmick.syncNextSeg && (!gimmick.machine || hasGate(gimmick.machine))) {
-        this.gimmickAnimProgress[gimmick.id] = 0.001;
-        this.gimmickAnimActive.add(gimmick.id);
-      }
       this.pushEvent({ type: 'gimmick_triggered', gimmick, pos: [...this.marblePos] });
     }
 
-    // Notes, flags and water jets follow the marble, even if a collision slows it.
-    if (gimmick?.machine && !hasGate(gimmick.machine)) {
-      this.gimmickAnimProgress[gimmick.id] = Math.max(this.gimmickAnimProgress[gimmick.id],
-        clamp((this.segT - gimmick.triggerT) / MACHINE_SPAN, 0, 1));
-    }
     let speed = seg.speed;
-    if (gimmick && hasGate(gimmick.machine) && this.gimmickAnimProgress[gimmick.id] < UNLATCH) {
+    if (gimmick && hasGate(gimmick.machine)) {
       const remaining = (GATE_T - this.segT) * getSegmentLength(seg);
-      speed = clamp(remaining * 2.3, 0.55, speed);
+      const lift = this.gimmickAnimProgress[gimmick.id + ':lift'] ?? 0;
+      if (lift < gateClearance) speed = Math.min(speed, Math.sqrt(Math.max(0.36, 6 * (remaining - 0.24))));
     }
     if (this.physics && this.marbleGrounded) {
       const frame = computeSegmentFrame(seg, this.segT);
@@ -534,7 +491,8 @@ export class MarbleSimulation {
       const next = this.course.segments[this.segIndex + 1];
       if (next?.kind === 'ferry' || next?.kind === 'arcXY') {
         const dockX = evaluateSegment(next, 0)[0];
-        if (this.extraMarbles.some(m => m.pos[0] < dockX - 0.3)) {
+        const rearLimit = 0.63;
+        if (this.extraMarbles.some(m => m.pos[0] < dockX - rearLimit)) {
           this.recordReplayFrame(false, dt);
           return;
         }
@@ -552,100 +510,28 @@ export class MarbleSimulation {
     this.recordReplayFrame(false, dt);
   }
 
-  private stepFerrySegment(dt: number): void {
-    const seg = this.course.segments[this.segIndex];
-    if (seg.kind !== 'ferry') return;
-    const effectiveDur = Math.max(
-      this.ferryDurationSec,
-      0.35
-    );
-    this.ferryElapsedSec += dt;
-    const progress = clamp(this.ferryElapsedSec / effectiveDur, 0, 1);
-    this.segT = progress;
-
-    // 連動ギミックアニメ同期
-    const prevGimmick = this.course.gimmicks.find(
-      (g) => g.syncNextSeg && g.segIndex + 1 === this.segIndex
-    );
-    if (prevGimmick) {
-      this.gimmickAnimProgress[prevGimmick.id] = progress;
-    }
-
-    const boatPos = evaluateSegment(seg, progress);
-    const frontOpen = progress >= 0.96;
-    this.physics?.setFerryState(true, boatPos, frontOpen, false);
-
+  // Guided motor with finite thrust and braking, including the mass of the load.
+  private stepCarrier(seg: Extract<CourseDef['segments'][number], {kind: 'ferry' | 'arcXY'}>, dt: number) {
+    const ferry = seg.kind === 'ferry';
+    const distance = ferry ? dist3(seg.from, seg.to) : getSegmentLength(seg);
+    const cruise = ferry ? distance / seg.durationSec : seg.speed;
+    const mass = 1.3 + this.marbleCount * 0.164;
+    const thrust = ferry ? 6.2 : 7.4;
+    const remaining = distance * (1 - this.segT);
+    const desired = Math.min(cruise, Math.sqrt(2 * thrust * remaining / mass));
+    const force = clamp((desired - this.carrierSpeed) * mass / dt, -thrust, thrust);
+    this.carrierSpeed += force * dt / mass;
+    this.segT = Math.min(1, this.segT + this.carrierSpeed * dt / distance);
+    const drive = this.getGimmickForSegment(this.segIndex - 1);
+    if (drive) this.gimmickAnimProgress[drive.id] = this.segT;
+    const pos = evaluateSegment(seg, this.segT);
+    const open = this.segT >= 0.989;
+    if (ferry) this.physics?.setFerryState(true, pos, open);
+    else this.physics?.setWheelState(true, pos, open);
     this.stepPhysicsWorld(dt);
     this.checkStars();
     this.recordReplayFrame(false, dt);
-
-    if (progress >= 1.0) {
-      // 対岸到着: 前ゲートを開放してタイル桟橋へ物理インパルスで降りる
-      const nextSeg = this.course.segments[this.segIndex + 1];
-      const nextFrame = nextSeg ? computeSegmentFrame(nextSeg, 0) : null;
-      if (this.physics && nextFrame) {
-        const total = this.physics.getMarbleCount();
-        for (let i = 0; i < total; i++) {
-          this.physics.applyMarbleVelocityWithRoll(i, [
-            nextFrame.tangent[0] * 1.9,
-            0,
-            nextFrame.tangent[2] * 1.9,
-          ]);
-        }
-      }
-      this.advanceToNextSegment();
-    }
-  }
-
-  /**
-   * シャワー水車 Kinematic ゴンドラ物理リフト（bath_s5）
-   */
-  private stepWaterwheelSegment(dt: number): void {
-    const seg = this.course.segments[this.segIndex];
-    if (seg.kind !== 'arcXY') return;
-    const effectiveDur = Math.max(
-      this.wheelDurationSec,
-      0.45
-    );
-    this.wheelElapsedSec += dt;
-    const progress = clamp(this.wheelElapsedSec / effectiveDur, 0, 1);
-    this.segT = progress;
-
-    const prevGimmick = this.course.gimmicks.find(
-      (g) => g.syncNextSeg && g.segIndex + 1 === this.segIndex
-    );
-    if (prevGimmick) {
-      this.gimmickAnimProgress[prevGimmick.id] = progress;
-    }
-
-    const bucketPos = evaluateSegment(seg, progress);
-    const frontOpen = progress >= 0.96;
-    this.physics?.setWheelState(true, bucketPos, frontOpen, false);
-
-    this.stepPhysicsWorld(dt);
-    this.checkStars();
-    this.recordReplayFrame(false, dt);
-
-    if (progress >= 1.0) {
-      // 頂点で次のレールへ水平に送り出す
-      const nextSeg = this.course.segments[this.segIndex + 1];
-      const nextFrame = nextSeg ? computeSegmentFrame(nextSeg, 0) : null;
-      if (this.physics && nextFrame) {
-        const exitSpeed = 2.3;
-        const total = this.physics.getMarbleCount();
-        for (let i = 0; i < total; i++) {
-          const factor = i === 0 ? 1.0 : 0.94;
-          this.physics.applyMarbleVelocityWithRoll(i, [
-            nextFrame.tangent[0] * exitSpeed * factor,
-            0,
-            nextFrame.tangent[2] * exitSpeed * factor,
-          ]);
-        }
-      }
-      // 前ゲート開放（床はそのまま残し、スライダーへ滑らかに乗り移らせる）
-      this.physics?.setWheelState(true, bucketPos, true, false);
-      this.advanceToNextSegment();
-    }
+    if (this.segT >= 1) this.advanceToNextSegment();
   }
 
   /**
@@ -722,8 +608,6 @@ export class MarbleSimulation {
       return;
     }
 
-    const previous = this.getGimmickForSegment(this.segIndex);
-    if (previous?.machine) this.gimmickAnimProgress[previous.id] = 1;
     this.segIndex += 1;
     this.segT = 0;
     this.stuckElapsedSec = 0;
@@ -734,12 +618,8 @@ export class MarbleSimulation {
       this.canEntered = false;
       this.canSettleElapsedSec = 0;
       this.physics?.setMarbleLinearDamping(0, 0.04);
-    } else if (seg.kind === 'ferry') {
-      this.ferryElapsedSec = 0;
-      this.ferryDurationSec = seg.durationSec;
-    } else if (seg.kind === 'arcXY') {
-      this.wheelElapsedSec = 0;
-      this.wheelDurationSec = getSegmentLength(seg) / Math.max(seg.speed, 0.5);
+    } else if (seg.kind === 'ferry' || seg.kind === 'arcXY') {
+      this.carrierSpeed = 0;
     }
 
     // Dock with the entrance open so even the last marble rolls onto the tray.
@@ -811,7 +691,7 @@ export class MarbleSimulation {
 
     const outOfBounds = this.marblePos[1] < OUT_OF_BOUNDS_Y;
     const mechanism = this.getGimmickForSegment(this.segIndex);
-    const waiting = mechanism && hasGate(mechanism.machine) && this.gimmickAnimActive.has(mechanism.id);
+    const waiting = mechanism && hasGate(mechanism.machine) && (this.gimmickAnimProgress[mechanism.id + ':lift'] ?? 0) < gateClearance;
     if (!waiting && this.marbleSpeed < STUCK_SPEED_THRESHOLD) {
       this.stuckElapsedSec += dt;
     } else {
@@ -1006,10 +886,8 @@ export class MarbleSimulation {
     this.segT = a.segIndex === b.segIndex ? lerp(a.segT, b.segT, alpha) : a.segT;
     this.currentSurface = a.surface;
     this.collectedStars = [...a.collectedStars];
-    for (const g of this.course.gimmicks) {
-      const va = a.gimmickAnim[g.id] ?? 0;
-      const vb = b.gimmickAnim[g.id] ?? 0;
-      this.gimmickAnimProgress[g.id] = lerp(va, vb, alpha);
+    for (const key in b.gimmickAnim) {
+      this.gimmickAnimProgress[key] = lerp(a.gimmickAnim[key] ?? 0, b.gimmickAnim[key], alpha);
     }
     if (a.extraMarbles && b.extraMarbles && a.extraMarbles.length === b.extraMarbles.length) {
       this.extraMarbles = a.extraMarbles.map((ea, idx) => {

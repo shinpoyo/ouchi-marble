@@ -1,4 +1,5 @@
-import { GATE_T, hasGate } from './machines';
+import { Mechanism } from './mechanismPhysics';
+import { GATE_T, hasGate, keyOffsets, MACHINE_SPAN } from './machines';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type {
   CollisionImpactEvent,
@@ -196,7 +197,7 @@ function getCourseTrackGroups(course: CourseDef): TrackGroupSpec[] {
     const firstIdx = current[0];
     const prevSeg = firstIdx > 0 ? course.segments[firstIdx - 1] : null;
     const isStart = firstIdx === 0;
-    const afterWheel = prevSeg?.kind === 'arcXY';
+    const afterWheel = prevSeg?.visualStyle === 'tray';
     const afterFerry = prevSeg?.kind === 'ferry';
     const afterBridge = prevSeg?.visualStyle === 'butter_knife';
 
@@ -211,7 +212,7 @@ function getCourseTrackGroups(course: CourseDef): TrackGroupSpec[] {
         : afterWheel
             ? 0
             : isStart
-              ? 0.35
+              ? 1.56
               : 0.12,
     });
     current = [];
@@ -219,7 +220,7 @@ function getCourseTrackGroups(course: CourseDef): TrackGroupSpec[] {
 
   for (let i = 0; i < course.segments.length; i++) {
     const seg = course.segments[i];
-    if (seg.kind !== 'line' && seg.kind !== 'arcXZ') {
+    if (seg.visualStyle === 'tray' || (seg.kind !== 'line' && seg.kind !== 'arcXZ')) {
       flush();
       continue;
     }
@@ -261,8 +262,12 @@ export class PhysicsCourseWorld {
   private marbles: MarblePhysicsEntry[] = [];
 
   // 可動ギミック物理要素
-  private gates = new Map<string, RAPIER.Collider>();
+  private gates = new Map<string, { collider: RAPIER.Collider; origin: MutableVec3; up: MutableVec3 }>();
+  private plates = new Map<number, { id: string; index: number }>();
+  private mechanisms = new Map<string, Mechanism>();
+  public motion: Record<string, number> = {};
   private bridgeColliders: RAPIER.Collider[] = [];
+  private transit?: { body: RAPIER.RigidBody; from: RAPIER.Vector; to: RAPIER.Vector };
   private ferryBody: RAPIER.RigidBody | null = null;
   private ferryColliders: RAPIER.Collider[] = [];
   private ferryBackGate: RAPIER.Collider | null = null;
@@ -322,7 +327,7 @@ export class PhysicsCourseWorld {
         const f0 = computeSegmentFrame(firstSeg, 0);
         const backPos = addVec3(f0.pos, f0.tangent, -grp.startExtendBack);
         const startHalfW = grp.startFunnel
-          ? this.trackHalfWidth * 1.48
+          ? this.trackHalfWidth * 1.08
           : this.trackHalfWidth;
         const wallH = grp.startFunnel ? 0.92 : 0.62;
         samples.push({
@@ -341,8 +346,8 @@ export class PhysicsCourseWorld {
         const segLen = getSegmentLength(seg);
         const stepCount =
           seg.kind === 'arcXZ'
-            ? 28
-            : Math.max(8, Math.ceil(segLen / 0.45));
+            ? Math.max(28, Math.ceil(segLen / 0.092))
+            : Math.max(8, Math.ceil(segLen / 0.24));
 
         const startI = gIdx === 0 ? 0 : 1;
         for (let i = startI; i <= stepCount; i++) {
@@ -357,7 +362,7 @@ export class PhysicsCourseWorld {
           // ボート・水車の出口のハの字ファンネル（最初の 1.1m で滑らかに絞る）
           if (grp.startFunnel && distFromGroupStart < 1.15) {
             const k = clamp(distFromGroupStart / 1.15, 0, 1);
-            halfW = lerp(this.trackHalfWidth * 1.42, this.trackHalfWidth, k);
+            halfW = lerp(this.trackHalfWidth * 1.08, this.trackHalfWidth, k);
             wallLeft = lerp(0.92, 0.56, k);
             wallRight = lerp(0.92, 0.56, k);
           }
@@ -398,7 +403,7 @@ export class PhysicsCourseWorld {
         grp.startFunnel ? 1.1 : 0.72
       );
 
-      const desc = this.RAPIER.ColliderDesc.trimesh(mesh.vertices, mesh.indices)
+      const desc = this.RAPIER.ColliderDesc.trimesh(mesh.vertices, mesh.indices, this.RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES)
         .setFriction(
           groupBaseSurface === 'soap'
             ? 0.08
@@ -406,7 +411,7 @@ export class PhysicsCourseWorld {
               ? 0.16
               : 0.24
         )
-        .setRestitution(0.12)
+        .setRestitution(0.015)
         .setActiveEvents(this.RAPIER.ActiveEvents.COLLISION_EVENTS);
 
       if (grp.isBridge) {
@@ -447,7 +452,7 @@ export class PhysicsCourseWorld {
         bumper.radius
       )
         .setTranslation(centerPos[0], centerPos[1], centerPos[2])
-        .setRestitution(0.32)
+        .setRestitution(0.09)
         .setFriction(0.05)
         .setActiveEvents(this.RAPIER.ActiveEvents.COLLISION_EVENTS);
 
@@ -517,18 +522,34 @@ export class PhysicsCourseWorld {
       this.course.id === 'bath' ? 'water' : 'wood';
 
     for (const g of this.course.gimmicks) {
+      if (g.syncNextSeg) continue;
+      const seg = this.course.segments[g.segIndex];
+      this.mechanisms.set(g.id, new Mechanism(g, seg));
+      const offsets = g.machine ? keyOffsets[g.machine] : [0];
+      offsets.forEach((offset, index) => {
+        const f = computeSegmentFrame(seg, g.triggerT + offset * MACHINE_SPAN);
+        const pos = addVec3(f.pos, f.up, -this.marbleRadius + 0.04);
+        const yaw = -Math.atan2(f.tangent[2], f.tangent[0]);
+        const sensor = this.world.createCollider(
+          this.RAPIER.ColliderDesc.cuboid(0.045, 0.048, this.trackHalfWidth)
+            .setSensor(true).setTranslation(...pos)
+            .setRotation({ x: 0, y: Math.sin(yaw/2), z: 0, w: Math.cos(yaw/2) })
+            .setActiveEvents(this.RAPIER.ActiveEvents.COLLISION_EVENTS)
+        );
+        this.plates.set(sensor.handle, { id: g.id, index });
+      });
       if (!hasGate(g.machine)) continue;
       const f = computeSegmentFrame(this.course.segments[g.segIndex], GATE_T);
       const [x,y,z] = f.pos;
       const yaw = -Math.atan2(f.tangent[2], f.tangent[0]);
       const gate = this.world.createCollider(
-        this.RAPIER.ColliderDesc.cuboid(0.055, 0.39, this.trackHalfWidth + 0.04)
-          .setTranslation(x, y + 0.14, z)
+        this.RAPIER.ColliderDesc.cuboid(0.06, 0.19, this.trackHalfWidth + 0.04)
+          .setTranslation(x, y + 0.12, z)
           .setRotation({ x: 0, y: Math.sin(yaw/2), z: 0, w: Math.cos(yaw/2) })
           .setRestitution(0).setFriction(0)
           .setActiveEvents(this.RAPIER.ActiveEvents.COLLISION_EVENTS)
       );
-      this.gates.set(g.id, gate);
+      this.gates.set(g.id, { collider: gate, origin: [x, y + 0.12, z], up: f.up });
       this.registerCollider(gate, {role: 'gate', surface: 'wood', gimmickId: g.id});
     }
 
@@ -572,18 +593,18 @@ export class PhysicsCourseWorld {
         isBackGate?: boolean;
       }> = [
         // 底板
-        { hx: 0.72, hy: 0.06, hz: 0.66, ox: 0, oy: floorY - 0.06, oz: 0 },
+        { hx: 0.94, hy: 0.06, hz: this.trackHalfWidth, ox: 0, oy: floorY - 0.06, oz: 0 },
         // 左右壁
-        { hx: 0.72, hy: 0.36, hz: 0.05, ox: 0, oy: floorY + 0.3, oz: 0.68 },
-        { hx: 0.72, hy: 0.36, hz: 0.05, ox: 0, oy: floorY + 0.3, oz: -0.68 },
+        { hx: 0.94, hy: 0.36, hz: 0.05, ox: 0, oy: floorY + 0.3, oz: this.trackHalfWidth + 0.05 },
+        { hx: 0.94, hy: 0.36, hz: 0.05, ox: 0, oy: floorY + 0.3, oz: -this.trackHalfWidth - 0.05 },
         // 後ろ壁
-        { hx: 0.05, hy: 0.36, hz: 0.68, ox: -0.72, oy: floorY + 0.3, oz: 0, isBackGate: true },
+        { hx: 0.05, hy: 0.36, hz: this.trackHalfWidth, ox: -0.94, oy: floorY + 0.3, oz: 0, isBackGate: true },
         // 前ゲート壁
         {
           hx: 0.05,
           hy: 0.36,
-          hz: 0.68,
-          ox: 0.72,
+          hz: this.trackHalfWidth,
+          ox: 0.94,
           oy: floorY + 0.3,
           oz: 0,
           isFrontGate: true,
@@ -630,20 +651,20 @@ export class PhysicsCourseWorld {
         isBackGate?: boolean;
       }> = [
         // ゴンドラ底板
-        { hx: 0.64, hy: 0.06, hz: 0.66, ox: 0, oy: floorY - 0.06, oz: 0 },
+        { hx: 0.94, hy: 0.06, hz: this.trackHalfWidth, ox: 0, oy: floorY - 0.06, oz: 0 },
         // 上昇減速時の飛び出しを防ぐ天井ガイド（頂点到達まで安全に保持）
-        { hx: 0.64, hy: 0.05, hz: 0.66, ox: 0, oy: floorY + 0.66, oz: 0 },
+        { hx: 0.94, hy: 0.05, hz: this.trackHalfWidth, ox: 0, oy: floorY + 0.66, oz: 0 },
         // 左右壁
-        { hx: 0.64, hy: 0.36, hz: 0.05, ox: 0, oy: floorY + 0.3, oz: 0.68 },
-        { hx: 0.64, hy: 0.36, hz: 0.05, ox: 0, oy: floorY + 0.3, oz: -0.68 },
+        { hx: 0.94, hy: 0.36, hz: 0.05, ox: 0, oy: floorY + 0.3, oz: this.trackHalfWidth + 0.05 },
+        { hx: 0.94, hy: 0.36, hz: 0.05, ox: 0, oy: floorY + 0.3, oz: -this.trackHalfWidth - 0.05 },
         // 後ろ壁 (-X)
-        { hx: 0.05, hy: 0.36, hz: 0.68, ox: -0.64, oy: floorY + 0.3, oz: 0, isBackGate: true },
+        { hx: 0.05, hy: 0.36, hz: this.trackHalfWidth, ox: -0.94, oy: floorY + 0.3, oz: 0, isBackGate: true },
         // 前ゲート壁 (+X: 頂点で開放してシャンプースライダーへ送り出す)
         {
           hx: 0.05,
           hy: 0.36,
-          hz: 0.68,
-          ox: 0.64,
+          hz: this.trackHalfWidth,
+          ox: 0.94,
           oy: floorY + 0.3,
           oz: 0,
           isFrontGate: true,
@@ -687,7 +708,7 @@ export class PhysicsCourseWorld {
         this.RAPIER.ColliderDesc.ball(this.marbleRadius)
           .setDensity(2.5)
           .setFriction(0.32)
-          .setRestitution(0.18)
+          .setRestitution(0.055)
           .setActiveEvents(this.RAPIER.ActiveEvents.COLLISION_EVENTS),
         body
       );
@@ -712,17 +733,8 @@ export class PhysicsCourseWorld {
     frame: ReturnType<typeof computeSegmentFrame>,
     index: number
   ): MutableVec3 {
-    if (index === 0) {
-      return [frame.pos[0], frame.pos[1] + 0.45, frame.pos[2]];
-    }
-    const side = index === 1 ? -0.34 : 0.34;
-    const forward = index === 1 ? 0.24 : -0.14;
-    const extraY = index === 1 ? 0.62 : 0.78;
-    return [
-      frame.pos[0] + frame.right[0] * side + frame.tangent[0] * forward,
-      frame.pos[1] + extraY,
-      frame.pos[2] + frame.right[2] * side + frame.tangent[2] * forward,
-    ];
+    const pos = addVec3(frame.pos, frame.tangent, -0.59 * index);
+    return addVec3(pos, frame.up, 0.065);
   }
 
   public getMarbleCount(): number {
@@ -753,7 +765,11 @@ export class PhysicsCourseWorld {
     this.simClockSec = 0;
     this.eventQueue.clear();
 
-    for (const gate of this.gates.values()) gate.setEnabled(true);
+    this.motion = {};
+    for (const [id, m] of this.mechanisms) {
+      this.mechanisms.set(id, new Mechanism(m.def, this.course.segments[m.def.segIndex]));
+      this.moveBarrier(id, 0);
+    }
     this.setBridgeEnabled(false);
 
     const ferrySeg = this.course.segments.find((s) => s.kind === 'ferry');
@@ -787,8 +803,15 @@ export class PhysicsCourseWorld {
     this.world.propagateModifiedBodyPositionsToColliders();
   }
 
-  public openGate(id: string): void {
-    this.gates.get(id)?.setEnabled(false);
+  private moveBarrier(id: string, height: number) {
+    const gate = this.gates.get(id);
+    if (!gate) return;
+    const [x, y, z] = addVec3(gate.origin, gate.up, height);
+    gate.collider.setTranslation({ x, y, z });
+  }
+
+  public engaged(id: string) {
+    return this.mechanisms.get(id)?.started ?? false;
   }
 
   public setBridgeEnabled(enabled: boolean): void {
@@ -817,7 +840,7 @@ export class PhysicsCourseWorld {
       if (docked) {
         this.ferryBody.setTranslation(vec, true);
       } else {
-        this.ferryBody.setNextKinematicTranslation(vec);
+        this.transit = { body: this.ferryBody, from: this.ferryBody.translation(), to: vec };
       }
     }
   }
@@ -842,7 +865,7 @@ export class PhysicsCourseWorld {
       if (docked) {
         this.wheelBody.setTranslation(vec, true);
       } else {
-        this.wheelBody.setNextKinematicTranslation(vec);
+        this.transit = { body: this.wheelBody, from: this.wheelBody.translation(), to: vec };
       }
     }
   }
@@ -932,10 +955,26 @@ export class PhysicsCourseWorld {
 
     for (let s = 0; s < PHYSICS_SUBSTEPS; s++) {
       this.simClockSec += subDt;
+      for (const [id, m] of this.mechanisms) {
+        const lift = m.lift;
+        const closed = m.closedBridge;
+        m.step(subDt, this.motion);
+        if (lift !== m.lift) this.moveBarrier(id, m.lift);
+        if (!closed && m.closedBridge) this.setBridgeEnabled(true);
+      }
+      // Advance the tray at every substep so the contact velocity is continuous.
+      if (this.transit) {
+        const { body, from, to } = this.transit;
+        const t = (s + 1) / PHYSICS_SUBSTEPS;
+        body.setNextKinematicTranslation({
+          x: lerp(from.x, to.x, t), y: lerp(from.y, to.y, t), z: lerp(from.z, to.z, t),
+        });
+      }
       this.world.step(this.eventQueue);
       this.processCollisionEvents();
     }
 
+    this.transit = undefined;
     this.refreshGroundedStates();
     return this.stepCollisions;
   }
@@ -945,6 +984,20 @@ export class PhysicsCourseWorld {
       if (!started) return;
       const m1 = this.colliderMeta.get(h1);
       const m2 = this.colliderMeta.get(h2);
+      const plate = this.plates.get(h1) ?? this.plates.get(h2);
+      if (plate) {
+        const index = m1?.marbleIndex ?? m2?.marbleIndex;
+        if (index !== undefined) {
+          const body = this.marbles[index].body;
+          const v = body.linvel();
+          const speed = Math.hypot(v.x, v.z);
+          const impulse = this.mechanisms.get(plate.id)?.contact(plate.index, speed, body.mass());
+          if (impulse && speed > 0) {
+            body.applyImpulse({ x: -v.x * impulse / speed, y: 0, z: -v.z * impulse / speed }, true);
+          }
+        }
+        return;
+      }
       if (!m1 || !m2) return;
 
       const isMarble1 = m1.role === 'marble';

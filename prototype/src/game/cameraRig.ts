@@ -279,7 +279,9 @@ export class CameraRig {
   ): CameraTargetState {
     const safeSegIdx = clamp(segIndex, 0, course.segments.length - 1);
     const seg = course.segments[safeSegIdx];
-    const th = evaluateHorizontalTangent(seg, segT, this.lastHorizTan);
+    // The lift changes horizontal direction twice. Keep looking toward its exit.
+    const th: MutableVec3 = seg.kind === 'arcXY' ? [1, 0, 0]
+      : evaluateHorizontalTangent(seg, segT, this.lastHorizTan);
     this.lastHorizTan = th;
 
     const aspect = this.camera.aspect;
@@ -325,6 +327,7 @@ export class CameraRig {
       case 'third': {
         // Frame the entire first chain, then ease back behind the ball before the turn.
         const wide = safeSegIdx === 0 ? 1 - THREE.MathUtils.smoothstep(segT, 0.5, 1) : 0;
+        const liftView = seg.kind === 'arcXY' ? Math.sin(segT * Math.PI) : 0;
         const tunnelW = this.computeDeskTunnelWeight(course, safeSegIdx, segT);
         const backDist = elevated ? 2.95 :
           lerp(3.4, 2.35, tunnelW) +
@@ -336,10 +339,10 @@ export class CameraRig {
           lerp(0.2, 0.08, tunnelW) -
           lerp(0.42, 0.22, tunnelW) * portraitFactor;
 
-        let cx = px - th[0] * backDist;
+        let cx = px - th[0] * backDist * (1 - 0.7 * liftView);
         const bucketView = course.id === 'bath' ? wide : 0;
         const cy = py + heightOffset + 0.94 * wide + bucketView;
-        let cz = pz - th[2] * backDist + zSideOffset + 2.65 * wide + 1.5 * bucketView;
+        let cz = pz - th[2] * backDist + zSideOffset + 2.65 * wide + 1.5 * bucketView + 3.2 * liftView;
         cz = Math.max(cz, elevated ? -5.7 : -2.5);
         // ゴール落下中などで水平方向が小さくなったときの安定化
         if (!Number.isFinite(cx)) cx = px;

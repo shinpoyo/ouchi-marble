@@ -58,7 +58,7 @@ describe('Course geometry and labels', () => {
         expect(
           oppositeGap,
           `${b.id} opposite passage gap=${oppositeGap.toFixed(3)}`
-        ).toBeGreaterThanOrEqual(0.75);
+        ).toBeGreaterThanOrEqual(2 * DEFAULT_BALANCE_CONFIG.marbleRadius + 0.15);
         const segGimmick = course.gimmicks.find(
           (g) => g.segIndex === b.segIndex
         );
@@ -68,6 +68,12 @@ describe('Course geometry and labels', () => {
       }
     });
   }
+
+  it('keeps a single file with enough space beside the bumpers', () => {
+    const { trackWidth, marbleRadius } = DEFAULT_BALANCE_CONFIG;
+    expect(trackWidth).toBeLessThan(4 * marbleRadius);
+    expect(trackWidth).toBeGreaterThan(2 * marbleRadius);
+  });
 
   it('AC2: all UI strings and course labels contain zero kanji characters', () => {
     for (const [key, value] of Object.entries(UI_STRINGS)) {

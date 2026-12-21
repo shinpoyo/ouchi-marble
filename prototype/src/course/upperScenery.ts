@@ -1,3 +1,4 @@
+import { DEFAULT_BALANCE_CONFIG } from '../balanceConfig';
 import * as THREE from 'three';
 import { computeSegmentFrame, getSegmentLength } from '../core/trackMath';
 import type { CameraMode, CourseDef, Vec3 } from '../types';
@@ -94,6 +95,7 @@ export function buildUpperScenery(
     const edge = new THREE.Color(palette.edge);
     const bed = new THREE.Color(palette.bed);
     const stripe = new THREE.Color(0xfffcf0);
+    const scale = DEFAULT_BALANCE_CONFIG.trackWidth / 1.18;
     const profile = [
       [-0.67, -0.43], [-0.67, 0.025], [-0.59, 0.025], [-0.59, -0.18],
       [-0.44, -0.23], [-0.32, -0.244], [0, -0.25], [0.32, -0.244],
@@ -103,10 +105,11 @@ export function buildUpperScenery(
     for (let i = 0; i <= steps; i++) {
       const frame = computeSegmentFrame(seg, i / steps);
       const center = new THREE.Vector3(...frame.pos);
+      if (index === 0 && i === 0) center.addScaledVector(new THREE.Vector3(...frame.tangent), -1.56);
       const right = new THREE.Vector3(...frame.right);
       const up = new THREE.Vector3(...frame.up);
       if (i % 3 === 0) samples.push(center);
-      const row = profile.map(([w, h]) => center.clone().addScaledVector(right, w).addScaledVector(up, h));
+      const row = profile.map(([w, h]) => center.clone().addScaledVector(right, w * scale).addScaledVector(up, h));
       if (i > 0) {
         const dash = i % 9 < 3;
         const shades = [rail, dash ? stripe : rail, rail, bed, dash ? stripe : bed, bed, bed,

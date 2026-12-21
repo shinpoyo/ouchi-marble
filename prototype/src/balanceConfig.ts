@@ -2,7 +2,7 @@ import type { BalanceConfig } from './types';
 
 export const DEFAULT_BALANCE_CONFIG: BalanceConfig = {
   marbleRadius: 0.25,
-  trackWidth: 1.2,
+  trackWidth: 0.82,
   fixedDt: 1 / 60,
   startIntroSec: 0.8,
   goalDelaySec: 0.7,

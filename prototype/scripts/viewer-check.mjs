@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE
   ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright');
-const output = resolve('playtest-artifacts/screenshots-rev6');
+const output = resolve('playtest-artifacts/screenshots-rev7');
 mkdirSync(output, { recursive: true });
 const server = await preview({ preview: { host: '127.0.0.1', port: 4185 } });
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, args: ['--enable-unsafe-swiftshader'] });
@@ -70,9 +70,9 @@ try {
     await step(10);
     await shot('descent');
     if (id === 'bath') {
-      await step(10);
+      await step(6);
       await shot('ferry');
-      await step(3.8);
+      await step(4.2);
       await shot('lift');
     }
     const goal = await step(36);
