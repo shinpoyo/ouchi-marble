@@ -9,7 +9,7 @@ interface ParticleItem {
   maxAge: number;
   gravity: number;
   baseScale: number;
-  kind: 'star' | 'bubble' | 'confetti' | 'ripple' | 'trail';
+  kind: 'star' | 'bubble' | 'confetti' | 'ripple';
 }
 
 export class ParticleSystem {
@@ -19,7 +19,6 @@ export class ParticleSystem {
 
   private starGeo = new THREE.OctahedronGeometry(0.14, 0);
   private bubbleGeo = new THREE.SphereGeometry(0.1, 10, 8);
-  private trailGeo = new THREE.OctahedronGeometry(0.095, 0);
   private confettiGeo = new THREE.PlaneGeometry(0.18, 0.12);
   private rippleGeo = new THREE.RingGeometry(0.18, 0.28, 24);
 
@@ -140,56 +139,6 @@ export class ParticleSystem {
     });
   }
 
-  public spawnBoostTrail(
-    pos: Vec3,
-    tangent: Vec3,
-    isFirstPerson = false
-  ): void {
-    const palette = [0xffb300, 0xff8f00, 0xffd54f, 0x29b6f6];
-    const count = isFirstPerson ? 2 : 3;
-    const tx = tangent[0];
-    const tz = tangent[2];
-    const hLen = Math.hypot(tx, tz) || 1;
-    // 進行方向の右ベクトル
-    const rx = -tz / hLen;
-    const rz = tx / hLen;
-
-    for (let i = 0; i < count; i++) {
-      const colorHex = palette[Math.floor(Math.random() * palette.length)];
-      const mat = new THREE.MeshBasicMaterial({
-        color: colorHex,
-        transparent: true,
-        opacity: 0.92,
-        depthWrite: false,
-      });
-      const mesh = new THREE.Mesh(this.trailGeo, mat);
-      const sideSign = i % 2 === 0 ? 1 : -1;
-      const sideSpread = isFirstPerson
-        ? sideSign * (0.32 + Math.random() * 0.22)
-        : (Math.random() - 0.5) * 0.24;
-      const backOffset = isFirstPerson ? 0.12 : 0.2;
-      mesh.position.set(
-        pos[0] - (tx / hLen) * backOffset + rx * sideSpread,
-        pos[1] + (isFirstPerson ? 0.14 + Math.random() * 0.18 : (Math.random() - 0.5) * 0.18),
-        pos[2] - (tz / hLen) * backOffset + rz * sideSpread
-      );
-      this.push({
-        mesh,
-        vel: new THREE.Vector3(
-          -(tx / hLen) * (0.55 + Math.random() * 0.45) + (Math.random() - 0.5) * 0.25,
-          0.2 + Math.random() * 0.35,
-          -(tz / hLen) * (0.55 + Math.random() * 0.45) + (Math.random() - 0.5) * 0.25
-        ),
-        rotSpeed: new THREE.Vector3(6, 8, 5),
-        age: 0,
-        maxAge: 0.36 + Math.random() * 0.16,
-        gravity: 0.15,
-        baseScale: isFirstPerson ? 0.72 + Math.random() * 0.35 : 0.9 + Math.random() * 0.45,
-        kind: 'trail',
-      });
-    }
-  }
-
   public spawnGoalCelebration(pos: Vec3, isBath: boolean): void {
     if (isBath) {
       this.spawnBubbleBurst(pos, 36, true);
@@ -266,11 +215,6 @@ export class ParticleSystem {
         it.mesh.scale.setScalar(it.baseScale * (1 + ratio * 3.8));
         const mat = it.mesh.material as THREE.MeshBasicMaterial;
         mat.opacity = (1 - ratio) * 0.8;
-      } else if (it.kind === 'trail') {
-        const s = it.baseScale * (1 - ratio * 0.85);
-        it.mesh.scale.setScalar(Math.max(0.01, s));
-        const mat = it.mesh.material as THREE.MeshBasicMaterial;
-        mat.opacity = (1 - ratio) * 0.9;
       } else {
         const s = it.baseScale * (1 - ratio * 0.65);
         it.mesh.scale.setScalar(Math.max(0.01, s));
@@ -289,7 +233,6 @@ export class ParticleSystem {
     this.clear();
     this.starGeo.dispose();
     this.bubbleGeo.dispose();
-    this.trailGeo.dispose();
     this.confettiGeo.dispose();
     this.rippleGeo.dispose();
   }

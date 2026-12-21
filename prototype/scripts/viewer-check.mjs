@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE
   ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright');
-const output = resolve('playtest-artifacts/screenshots-rev5');
+const output = resolve('playtest-artifacts/screenshots-rev6');
 mkdirSync(output, { recursive: true });
 const server = await preview({ preview: { host: '127.0.0.1', port: 4185 } });
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, args: ['--enable-unsafe-swiftshader'] });
@@ -55,7 +55,9 @@ try {
     await page.touchscreen.tap(width / 2, height / 2);
     await page.keyboard.press('Space');
     await page.keyboard.press('Enter');
-    await step(1.5);
+    await step(0.85);
+    await shot('chain');
+    await step(0.65);
     await shot('start');
     for (const mode of ['overview','third','first','side']) {
       await tap('cam-btn-' + mode);
@@ -67,7 +69,13 @@ try {
     await tap('cam-btn-third');
     await step(10);
     await shot('descent');
-    const goal = await step(22);
+    if (id === 'bath') {
+      await step(10);
+      await shot('ferry');
+      await step(3.8);
+      await shot('lift');
+    }
+    const goal = await step(36);
     assert.equal(goal.screen,'goal');
     assert.equal(goal.stuckRecoveryCount, 0);
     assert.equal(goal.saveData.courses[id].cleared, true);
@@ -75,7 +83,7 @@ try {
     await tap('btn-fp-replay');
     assert.equal((await step(5)).screen,'replay');
     await shot('replay');
-    assert.equal((await step(46)).screen,'goal');
+    assert.equal((await step(60)).screen,'goal');
     await tap('btn-next');
     assert.notEqual((await step(1)).courseId, id);
     await tap('btn-back');

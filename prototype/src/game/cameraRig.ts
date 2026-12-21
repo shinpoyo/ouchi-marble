@@ -323,6 +323,8 @@ export class CameraRig {
       }
 
       case 'third': {
+        // Frame the entire first chain, then ease back behind the ball before the turn.
+        const wide = safeSegIdx === 0 ? 1 - THREE.MathUtils.smoothstep(segT, 0.5, 1) : 0;
         const tunnelW = this.computeDeskTunnelWeight(course, safeSegIdx, segT);
         const backDist = elevated ? 2.95 :
           lerp(3.4, 2.35, tunnelW) +
@@ -335,16 +337,17 @@ export class CameraRig {
           lerp(0.42, 0.22, tunnelW) * portraitFactor;
 
         let cx = px - th[0] * backDist;
-        const cy = py + heightOffset;
-        let cz = pz - th[2] * backDist + zSideOffset;
+        const bucketView = course.id === 'bath' ? wide : 0;
+        const cy = py + heightOffset + 0.94 * wide + bucketView;
+        let cz = pz - th[2] * backDist + zSideOffset + 2.65 * wide + 1.5 * bucketView;
         cz = Math.max(cz, elevated ? -5.7 : -2.5);
         // ゴール落下中などで水平方向が小さくなったときの安定化
         if (!Number.isFinite(cx)) cx = px;
         const pos = new THREE.Vector3(cx, cy, cz);
         const lookAt = new THREE.Vector3(
           px + th[0] * (elevated ? 0.9 : 1.6),
-          py + lookYOffset,
-          pz + th[2] * (elevated ? 0.9 : 1.6)
+          py + lookYOffset + 0.45 * wide + 0.33 * bucketView,
+          pz + th[2] * (elevated ? 0.9 : 1.6) - 0.42 * wide
         );
         return { pos, lookAt, fov, near: profile.near, far: profile.far };
       }

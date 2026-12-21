@@ -1,6 +1,7 @@
 import type {
   CollisionSurfaceKind,
   GimmickSoundKind,
+  Machine,
   SurfaceType,
 } from '../types';
 
@@ -390,15 +391,42 @@ export class SoundEngine {
     this.playTone('sine', 783.99, 783.99, 0.18, 0.18, 0.11);
   }
 
+  public playMachineBeat(kind: Machine, beat: number): void {
+    const note = [523, 587, 659, 784, 880, 988, 1047][beat % 7];
+    switch (kind) {
+      case 'domino':
+        this.playNoiseBurst(1600, 0.045, 0.08, 0);
+        this.playTone('triangle', 650 + beat * 32, 360, 0.055, 0.09);
+        break;
+      case 'gears':
+        this.playNoiseBurst(2600, 0.035, 0.055, 0);
+        this.playTone('sine', beat % 2 ? 890 : 1160, 750, 0.04, 0.06);
+        break;
+      case 'chimes':
+        this.playTone('sine', note, note, 0.32, 0.16);
+        this.playTone('sine', note * 3, note * 3, 0.06, 0.035);
+        break;
+      case 'flags':
+        this.playNoiseBurst(1850, 0.07, 0.09, 0);
+        this.playTone('triangle', note, note * 0.7, 0.05, 0.055);
+        break;
+      case 'toast':
+        this.playTone('triangle', note * 0.48, note * 1.55, 0.115, 0.11);
+        this.playNoiseBurst(1300, 0.05, 0.08, 0);
+        break;
+      case 'bucket':
+      case 'fountains':
+        this.playNoiseBurst(740, 0.105, 0.045, 0);
+        this.playTone('sine', 0.64 * note, note * 1.23, 0.1, 0.1);
+        break;
+    }
+  }
+
   public playGimmick(kind: GimmickSoundKind): void {
     switch (kind) {
-      case 'spring':
-        this.playTone('square', 320, 680, 0.09, 0.11, 0);
-        this.playTone('sine', 523.25, 783.99, 0.14, 0.22, 0.04);
-        break;
-      case 'bounce':
-        this.playTone('triangle', 190, 560, 0.18, 0.22, 0);
-        this.playTone('sine', 880, 880, 0.12, 0.18, 0.08);
+      case 'bridge':
+        this.playNoiseBurst(1050, 0.09, 0.1, 0);
+        this.playTone('triangle', 510, 380, 0.13, 0.13, 0.12);
         break;
       case 'water':
         this.playNoiseBurst(900, 0.11, 0.14, 0);

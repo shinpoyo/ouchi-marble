@@ -1,3 +1,4 @@
+import { buildMachine } from './machineModels';
 import { buildUpperScenery } from './upperScenery';
 import * as THREE from 'three';
 import {
@@ -37,15 +38,6 @@ export interface BuiltRoom {
 
 const MARBLE_R = 0.25;
 const TRACK_W = 1.2;
-
-interface MarbleGlowUserData {
-  outerMat: THREE.MeshStandardMaterial;
-  coreMat: THREE.MeshStandardMaterial;
-  auraMesh: THREE.Mesh;
-  auraMat: THREE.MeshBasicMaterial;
-  haloMesh: THREE.Mesh;
-  haloMat: THREE.MeshBasicMaterial;
-}
 
 export type MarbleColorVariant = 'blue' | 'red' | 'yellow';
 
@@ -131,73 +123,7 @@ export function createMarbleMesh(
   const core = new THREE.Mesh(coreGeo, coreMat);
   group.add(core);
 
-  // しかけ作動中の金色オーラ球＆回転光輪（明るい陽だまり背景でも映える通常ブレンド）
-  const auraGeo = new THREE.SphereGeometry(radius * 1.55, 20, 14);
-  const auraMat = new THREE.MeshBasicMaterial({
-    color: 0xffb300,
-    transparent: true,
-    opacity: 0,
-    depthWrite: false,
-  });
-  const auraMesh = new THREE.Mesh(auraGeo, auraMat);
-  auraMesh.visible = false;
-  group.add(auraMesh);
-
-  const haloGeo = new THREE.TorusGeometry(radius * 1.42, 0.04, 8, 28);
-  const haloMat = new THREE.MeshBasicMaterial({
-    color: 0xff8f00,
-    transparent: true,
-    opacity: 0,
-    depthWrite: false,
-  });
-  const haloMesh = new THREE.Mesh(haloGeo, haloMat);
-  haloMesh.visible = false;
-  group.add(haloMesh);
-
-  group.userData.marbleGlow = {
-    outerMat,
-    coreMat,
-    auraMesh,
-    auraMat,
-    haloMesh,
-    haloMat,
-  } satisfies MarbleGlowUserData;
-
   return group;
-}
-
-export function updateMarbleBoostGlow(
-  marbleGroup: THREE.Group,
-  intensity: number,
-  timeSec: number
-): void {
-  const data = marbleGroup.userData.marbleGlow as MarbleGlowUserData | undefined;
-  if (!data) return;
-  const clamped = clamp(intensity, 0, 1);
-  if (clamped <= 0.01) {
-    data.outerMat.emissive.setHex(0x0277bd);
-    data.outerMat.emissiveIntensity = 0.12;
-    data.coreMat.emissive.setHex(0x4fc3f7);
-    data.coreMat.emissiveIntensity = 0.3;
-    data.auraMesh.visible = false;
-    data.haloMesh.visible = false;
-    return;
-  }
-
-  const pulse = 0.85 + Math.sin(timeSec * 16) * 0.15;
-  data.outerMat.emissive.setHex(0xffca28);
-  data.outerMat.emissiveIntensity = lerp(0.12, 0.52 * pulse, clamped);
-  data.coreMat.emissive.setHex(0xfff59d);
-  data.coreMat.emissiveIntensity = lerp(0.3, 0.9, clamped);
-
-  data.auraMesh.visible = true;
-  data.auraMesh.scale.setScalar(0.96 + Math.sin(timeSec * 14) * 0.12);
-  data.auraMat.opacity = 0.34 * clamped * pulse;
-
-  data.haloMesh.visible = true;
-  data.haloMesh.rotation.set(timeSec * 5.2, timeSec * 4.1, 0);
-  data.haloMesh.scale.setScalar(0.98 + Math.cos(timeSec * 18) * 0.1);
-  data.haloMat.opacity = 0.85 * clamped;
 }
 
 function createStarGeometry(): THREE.ExtrudeGeometry {
@@ -501,6 +427,11 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
   // コース別 3D 造形（仕様書 5.3 / 5.4 / 5.5 準拠・+Z側完全開放）
   // =========================================================================
   const lower = course.segments.slice(course.upperCount);
+  for (const seg of lower) {
+    if (seg.kind === 'line' && seg.visualStyle === 'chute') {
+      addLineTrack(seg, { bedColor: course.id === 'bath' ? 0xcaf6ff : 0xffdf9f, railColor: 0x24b6ac, addSupport: false });
+    }
+  }
   let goalCanGroup: THREE.Group;
 
   if (course.id === 'desk') {
@@ -634,7 +565,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
     const pencilXs = [-2.4, -1.4, -0.4, 0.6, 1.4];
     for (const px of pencilXs) {
       const t = (px - -3.2) / (1.8 - -3.2);
-      const trackY = lerp(4.6, 3.9, t) - MARBLE_R;
+      const trackY = evaluateSegment(lower[1], t)[1] - MARBLE_R;
       const colH = 2.15;
       for (const side of [-1, 1]) {
         const col = new THREE.Mesh(
@@ -674,9 +605,9 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       group.add(lead);
     }
 
-    // 赤い水玉マグカップ（中心 [6.0, 0, 0.25], 半径 1.55, 高 4.2）
+    // 赤い水玉マグカップ（中心 [6.0, 0, 0.25], 半径 1.21, 高 4.2）
     const mugBody = new THREE.Mesh(
-      trackGeo(new THREE.CylinderGeometry(1.55, 1.48, 4.2, 32)),
+      trackGeo(new THREE.CylinderGeometry(1.21, 1.18, 4.2, 32)),
       trackMat(new THREE.MeshStandardMaterial({ map: textures.mugRedDots, roughness: 0.24 }))
     );
     mugBody.position.set(6.0, 2.1, 0.25);
@@ -685,7 +616,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
     group.add(mugBody);
     // マグカップ内側コーヒー面
     const coffee = new THREE.Mesh(
-      trackGeo(new THREE.CylinderGeometry(1.38, 1.38, 0.08, 28)),
+      trackGeo(new THREE.CylinderGeometry(1.11, 1.11, 0.08, 28)),
       trackMat(new THREE.MeshStandardMaterial({ color: 0x5d4037, roughness: 0.15 }))
     );
     coffee.position.set(6.0, 4.18, 0.25);
@@ -699,138 +630,6 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
     mugHandle.rotation.y = Math.PI / 2;
     mugHandle.rotation.z = Math.PI / 2;
     group.add(mugHandle);
-
-    // G2 飛び越える横倒し赤えんぴつ障害 (X = -2.6, Y = 1.6, Z = 2.1)
-    const redPencil = new THREE.Mesh(
-      trackGeo(new THREE.CylinderGeometry(0.22, 0.22, 2.0, 6)),
-      trackMat(new THREE.MeshStandardMaterial({ color: 0xe53935, roughness: 0.5 }))
-    );
-    redPencil.rotation.x = Math.PI / 2;
-    redPencil.position.set(-2.6, 1.55, 2.1);
-    redPencil.castShadow = true;
-    group.add(redPencil);
-
-    // --- ギミック1: desk_g1 ばねじょうぎ + ピンクけしごむクッション ---
-    {
-      const g = course.gimmicks[0];
-      const pivot = new THREE.Group();
-      pivot.position.set(1.1, 3.65, -1.6);
-      const springMat = trackMat(
-        new THREE.MeshStandardMaterial({ color: 0xffb74d, roughness: 0.42 })
-      );
-      const blade = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.5, 0.14, 1.1)), springMat);
-      blade.position.x = 0.65;
-      blade.castShadow = true;
-      pivot.add(blade);
-      pivot.rotation.z = -0.21; // -12°
-      group.add(pivot);
-
-      // 受皿: ピンクけしごむクッション
-      const catcher = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(1.6, 0.45, 1.2)),
-        trackMat(new THREE.MeshStandardMaterial({ color: 0xf8bbd0, roughness: 0.8 }))
-      );
-      catcher.position.set(g.missTarget[0], g.missTarget[1] - 0.45, g.missTarget[2]);
-      catcher.receiveShadow = true;
-      group.add(catcher);
-
-      gimmicks.set(g.id, {
-        applyAnim(p) {
-          if (p <= 0) {
-            pivot.rotation.z = -0.21;
-          } else if (p < 0.45) {
-            pivot.rotation.z = lerp(-0.21, 0.49, p / 0.45);
-          } else {
-            pivot.rotation.z = lerp(0.49, 0.0, (p - 0.45) / 0.55);
-          }
-        },
-      });
-    }
-
-    // --- ギミック2: desk_g2 けしごむフリッパー + ふせんクッション ---
-    {
-      const g = course.gimmicks[1];
-      const eraserGroup = new THREE.Group();
-      eraserGroup.position.set(-0.9, 1.1, 2.1);
-      const eraserMat = trackMat(
-        new THREE.MeshStandardMaterial({ map: textures.eraserSleeve, roughness: 0.6 })
-      );
-      const body = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.15, 0.52, 1.05)), eraserMat);
-      body.position.y = 0.26;
-      body.castShadow = true;
-      eraserGroup.add(body);
-      group.add(eraserGroup);
-
-      // 受皿: ふせんクッション
-      const catcher = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(1.5, 0.3, 1.3)),
-        trackMat(new THREE.MeshStandardMaterial({ color: 0xfff59d, roughness: 0.85 }))
-      );
-      catcher.position.set(g.missTarget[0], g.missTarget[1] - 0.35, g.missTarget[2]);
-      catcher.receiveShadow = true;
-      group.add(catcher);
-
-      gimmicks.set(g.id, {
-        applyAnim(p) {
-          if (p <= 0) {
-            eraserGroup.scale.set(1, 1, 1);
-          } else if (p < 0.25) {
-            eraserGroup.scale.set(1.12, lerp(1, 0.7, p / 0.25), 1.12);
-          } else if (p < 0.65) {
-            eraserGroup.scale.set(0.92, lerp(0.7, 1.35, (p - 0.25) / 0.4), 0.92);
-          } else {
-            eraserGroup.scale.set(1, lerp(1.35, 1.0, (p - 0.65) / 0.35), 1);
-          }
-        },
-      });
-    }
-
-    // --- ギミック3: desk_g3 さんかくじょうぎ ばね + ミニノート座布団 ---
-    {
-      const g = course.gimmicks[2];
-      const pivot = new THREE.Group();
-      pivot.position.set(-7.1, 0.65, 2.1);
-      const triShape = new THREE.Shape();
-      triShape.moveTo(0, 0);
-      triShape.lineTo(-1.35, 0);
-      triShape.lineTo(-1.35, 0.72);
-      triShape.closePath();
-      const triGeo = trackGeo(
-        new THREE.ExtrudeGeometry(triShape, { depth: 1.0, bevelEnabled: false })
-      );
-      triGeo.translate(0, 0, -0.5);
-      const triMat = trackMat(
-        new THREE.MeshStandardMaterial({
-          color: 0x81d4fa,
-          transparent: true,
-          opacity: 0.82,
-          roughness: 0.2,
-        })
-      );
-      const triMesh = new THREE.Mesh(triGeo, triMat);
-      triMesh.castShadow = true;
-      pivot.add(triMesh);
-      group.add(pivot);
-
-      const catcher = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(1.4, 0.24, 1.3)),
-        trackMat(new THREE.MeshStandardMaterial({ color: 0xc5e1a5, roughness: 0.85 }))
-      );
-      catcher.position.set(g.missTarget[0], g.missTarget[1] - 0.28, g.missTarget[2]);
-      group.add(catcher);
-
-      gimmicks.set(g.id, {
-        applyAnim(p) {
-          if (p <= 0) {
-            pivot.rotation.z = 0;
-          } else if (p < 0.45) {
-            pivot.rotation.z = lerp(0, -0.56, p / 0.45);
-          } else {
-            pivot.rotation.z = lerp(-0.56, 0, (p - 0.45) / 0.55);
-          }
-        },
-      });
-    }
 
     goalCanGroup = buildGoalCan(course.goalCanPos, textures.canDesk, false);
   } else if (course.id === 'breakfast') {
@@ -945,9 +744,9 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       }
     }
 
-    // 巨大パステルイエローマグカップ (中心 [4.0, 0, -1.5], 半径 1.90, 高 4.6)
+    // 巨大パステルイエローマグカップ (中心 [4.0, 0, -1.5], 半径 1.55, 高 4.6)
     const mug = new THREE.Mesh(
-      trackGeo(new THREE.CylinderGeometry(1.9, 1.82, 4.6, 32)),
+      trackGeo(new THREE.CylinderGeometry(1.55, 1.52, 4.6, 32)),
       trackMat(new THREE.MeshStandardMaterial({ map: textures.mugYellowStripe, roughness: 0.24 }))
     );
     mug.position.set(4.0, 2.3, -1.5);
@@ -955,7 +754,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
     mug.receiveShadow = true;
     group.add(mug);
     const cocoa = new THREE.Mesh(
-      trackGeo(new THREE.CylinderGeometry(1.72, 1.72, 0.08, 28)),
+      trackGeo(new THREE.CylinderGeometry(1.45, 1.45, 0.08, 28)),
       trackMat(new THREE.MeshStandardMaterial({ color: 0x6d4c41, roughness: 0.18 }))
     );
     cocoa.position.set(4.0, 4.58, -1.5);
@@ -996,7 +795,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
 
     // --- ギミック1: bf_g1 バターナイフはねばし ---
     {
-      const g = course.gimmicks[0];
+      const g = course.gimmicks.find(item => item.id === 'bf_g1')!;
       const seg1 = lower[1] as LineSegmentDef;
       const pivot = new THREE.Group();
       pivot.position.set(seg1.from[0], seg1.from[1] - MARBLE_R, seg1.from[2]);
@@ -1041,110 +840,13 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
         trackGeo(new THREE.BoxGeometry(1.5, 0.6, 1.2)),
         trackMat(new THREE.MeshStandardMaterial({ color: 0xfff176, roughness: 0.45 }))
       );
-      butter.position.set(g.missTarget[0], g.missTarget[1] - 0.5, g.missTarget[2]);
+      butter.position.set(-5.2, 0.7, -1.2);
       group.add(butter);
 
       gimmicks.set(g.id, {
         applyAnim(p) {
           const eased = clamp(p, 0, 1);
           pivot.rotation.z = lerp(baseSlope + 0.59, baseSlope, eased);
-        },
-      });
-    }
-
-    // --- ギミック2: bf_g2 しょくパントランポリン（ミント色トースター） ---
-    {
-      const g = course.gimmicks[1];
-      const toasterGroup = new THREE.Group();
-      toasterGroup.position.set(0.55, 1.45, -1.2);
-      const toasterMat = trackMat(
-        new THREE.MeshStandardMaterial({ color: 0x80cbc4, roughness: 0.28, metalness: 0.2 })
-      );
-      const toasterBody = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(1.9, 1.55, 1.45)),
-        toasterMat
-      );
-      toasterBody.castShadow = true;
-      toasterGroup.add(toasterBody);
-
-      const slot = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(1.45, 0.1, 0.55)),
-        trackMat(new THREE.MeshStandardMaterial({ color: 0x37474f, roughness: 0.9 }))
-      );
-      slot.position.y = 0.78;
-      toasterGroup.add(slot);
-
-      // 焼き色付き食パン
-      const toastGroup = new THREE.Group();
-      const crustMat = trackMat(
-        new THREE.MeshStandardMaterial({ color: 0xb87333, roughness: 0.85 })
-      );
-      const crumbMat = trackMat(
-        new THREE.MeshStandardMaterial({ color: 0xf5d08a, roughness: 0.88 })
-      );
-      const toastCrust = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(1.35, 1.05, 0.36)),
-        crustMat
-      );
-      const toastCrumb = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(1.18, 0.9, 0.4)),
-        crumbMat
-      );
-      toastGroup.add(toastCrust, toastCrumb);
-      toastGroup.position.set(0, 0.45, 0);
-      toasterGroup.add(toastGroup);
-      group.add(toasterGroup);
-
-      // 受皿: ピンク布ナプキン
-      const napkin = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(1.7, 0.22, 1.5)),
-        trackMat(new THREE.MeshStandardMaterial({ color: 0xffcdd2, roughness: 0.9 }))
-      );
-      napkin.position.set(g.missTarget[0], g.missTarget[1] - 0.32, g.missTarget[2]);
-      group.add(napkin);
-
-      gimmicks.set(g.id, {
-        applyAnim(p) {
-          const lift = Math.sin(clamp(p, 0, 1) * Math.PI) * 1.15;
-          toastGroup.position.y = 0.45 + lift;
-        },
-      });
-    }
-
-    // --- ギミック3: bf_g3 スプーン・カタパルト ---
-    {
-      const g = course.gimmicks[2];
-      const pivot = new THREE.Group();
-      pivot.position.set(8.2, 0.78, 0.6);
-      const spoonMat = trackMat(
-        new THREE.MeshStandardMaterial({
-          color: 0xb0bec5,
-          roughness: 0.22,
-          metalness: 0.78,
-        })
-      );
-      const handle = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.5, 0.14, 0.32)), spoonMat);
-      handle.position.set(-0.2, 0, 0);
-      const bowl = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.56, 18, 12)), spoonMat);
-      bowl.scale.set(1.25, 0.38, 1.0);
-      bowl.position.set(0.62, 0.02, 0);
-      pivot.add(handle, bowl);
-      group.add(pivot);
-
-      // 受皿: ロールパン布団
-      const roll = new THREE.Mesh(
-        trackGeo(new THREE.SphereGeometry(0.75, 16, 12)),
-        trackMat(new THREE.MeshStandardMaterial({ color: 0xf5cba7, roughness: 0.78 }))
-      );
-      roll.scale.set(1.3, 0.55, 1.0);
-      roll.position.set(g.missTarget[0], g.missTarget[1] - 0.25, g.missTarget[2]);
-      group.add(roll);
-
-      gimmicks.set(g.id, {
-        applyAnim(p) {
-          if (p <= 0) pivot.rotation.z = 0;
-          else if (p < 0.45) pivot.rotation.z = lerp(0, 0.61, p / 0.45);
-          else pivot.rotation.z = lerp(0.61, 0, (p - 0.45) / 0.55);
         },
       });
     }
@@ -1289,45 +991,9 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
     pumpNozzle.position.set(5.6, 5.25, -0.25);
     group.add(pumpNozzle);
 
-    // --- ギミック1: bath_g1 あわあわせっけん台 + 黄色スポンジ ---
-    {
-      const g = course.gimmicks[0];
-      const bubblePad = new THREE.Group();
-      bubblePad.position.set(-5.7, 3.48, -0.42);
-      const foamMat = trackMat(
-        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.22 })
-      );
-      for (const [bx, by, bz, br] of [
-        [0, 0, 0, 0.42],
-        [-0.3, -0.05, 0.25, 0.28],
-        [0.32, -0.04, -0.22, 0.3],
-        [0.15, 0.06, 0.3, 0.24],
-      ] as const) {
-        const s = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(br, 12, 10)), foamMat);
-        s.position.set(bx, by, bz);
-        bubblePad.add(s);
-      }
-      group.add(bubblePad);
-
-      // 黄色スポンジ受皿
-      const sponge = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(1.6, 0.5, 1.3)),
-        trackMat(new THREE.MeshStandardMaterial({ color: 0xfff176, roughness: 0.92 }))
-      );
-      sponge.position.set(g.missTarget[0], g.missTarget[1] - 0.38, g.missTarget[2]);
-      group.add(sponge);
-
-      gimmicks.set(g.id, {
-        applyAnim(p) {
-          const s = 1 + Math.sin(clamp(p, 0, 1) * Math.PI) * 0.4;
-          bubblePad.scale.setScalar(s);
-        },
-      });
-    }
-
     // --- ギミック2: bath_g2 黄色アヒルボート ---
     {
-      const g = course.gimmicks[1];
+      const g = course.gimmicks.find(item => item.id === 'bath_g2')!;
       const duckGroup = new THREE.Group();
       duckGroup.position.set(-1.0, 0.42, 0.6);
 
@@ -1343,13 +1009,13 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
 
       // 胴体（ビー玉を乗せる平らな背中）
       const body = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.68, 20, 14)), duckMat);
-      body.scale.set(1.45, 0.65, 1.05);
+      body.scale.set(1.45, 0.5, 1.05);
       body.castShadow = true;
       duckGroup.add(body);
 
       // 頭（前方 +X 寄り）
       const headGroup = new THREE.Group();
-      headGroup.position.set(0.75, 0.52, 0);
+      headGroup.position.set(0.75, 0.52, -0.48);
       const head = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.38, 16, 14)), duckMat);
       headGroup.add(head);
       const beak = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.18, 0.38, 12)), beakMat);
@@ -1379,9 +1045,10 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
           const x = lerp(-1.0, 2.8, t);
           const bob =
             t > 0 && t < 1
-              ? Math.sin(t * Math.PI * 6) * 0.1
+              ? Math.sin(t * Math.PI * 6) * 0.035
               : Math.sin(timeSec * 2.5) * 0.04;
-          duckGroup.position.set(x, 0.42 + bob, 0.6);
+          duckGroup.position.set(x, 0.26 + bob, 0.6);
+          headGroup.position.z = -0.48 - 0.38 * THREE.MathUtils.smoothstep(t, 0.82, 0.96);
           headGroup.rotation.y = Math.sin(timeSec * 5.0) * 0.22;
         },
       });
@@ -1389,7 +1056,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
 
     // --- ギミック3: bath_g3 シャワーすいしゃ（6枚羽根トイ水車） ---
     {
-      const g = course.gimmicks[2];
+      const g = course.gimmicks.find(item => item.id === 'bath_g3')!;
       const wheelGroup = new THREE.Group();
       wheelGroup.position.set(4.8, 2.75, 0.6);
 
@@ -1406,16 +1073,27 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
         hubMat
       );
       hub.rotation.x = Math.PI / 2;
-      hub.position.z = -0.42;
+      hub.position.z = -0.89;
       wheelGroup.add(hub);
 
       const rim = new THREE.Mesh(
         trackGeo(new THREE.TorusGeometry(1.9, 0.1, 10, 36)),
         bladeMat
       );
-      rim.position.z = -0.45;
+      rim.position.z = -0.89;
       wheelGroup.add(rim);
 
+      // The carrier stays horizontal while the spokes turn around the axle.
+      const tray = new THREE.Group();
+      const platform = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.28, 0.12, 1.32)), hubMat);
+      platform.position.y = -MARBLE_R - 0.06;
+      tray.add(platform);
+      for (const side of [-1, 1]) {
+        const rail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.28, 0.19, 0.08)), bladeMat);
+        rail.position.set(0, -0.16, side * 0.68);
+        tray.add(rail);
+      }
+      group.add(tray);
       // 6枚羽根＋バケット（下端 -90° に1枚目がちょうど来る角度配置）
       for (let i = 0; i < 6; i++) {
         const angle = -Math.PI / 2 + (i * Math.PI * 2) / 6;
@@ -1426,39 +1104,46 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
           trackGeo(new THREE.BoxGeometry(1.85, 0.14, 0.2)),
           bladeMat
         );
-        arm.position.set(0.95, 0, -0.42);
+        arm.position.set(0.95, 0, -0.89);
         spokeGroup.add(arm);
 
+        wheelGroup.add(spokeGroup);
+        if (i === 0) continue;
         const bucketMesh = new THREE.Mesh(
           trackGeo(new THREE.BoxGeometry(0.42, 0.16, 1.05)),
           hubMat
         );
-        bucketMesh.position.set(1.9, -0.05, 0);
+        bucketMesh.position.set(1.9, -0.05, -1.29);
         bucketMesh.castShadow = true;
         spokeGroup.add(bucketMesh);
-
-        wheelGroup.add(spokeGroup);
       }
 
       group.add(wheelGroup);
 
-      // 泡バスマット受皿
+      // 泡バスマット
       const matMesh = new THREE.Mesh(
         trackGeo(new THREE.BoxGeometry(1.6, 0.2, 1.4)),
         trackMat(new THREE.MeshStandardMaterial({ color: 0xe0f7fa, roughness: 0.85 }))
       );
-      matMesh.position.set(g.missTarget[0], g.missTarget[1] - 0.16, g.missTarget[2]);
+      matMesh.position.set(4.1, 0.04, 1.1);
       group.add(matMesh);
 
       gimmicks.set(g.id, {
         applyAnim(p) {
           // Seg 5: deg -90 -> -270 (時計回り 180°) と完全同期
           wheelGroup.rotation.z = -clamp(p, 0, 1) * Math.PI;
+          tray.position.set(...evaluateSegment(lower[5], p));
         },
       });
     }
 
     goalCanGroup = buildGoalCan(course.goalCanPos, textures.canBath, true);
+  }
+
+  for (const g of course.gimmicks) {
+    if (g.machine) {
+      gimmicks.set(g.id, { applyAnim: buildMachine(course.segments[g.segIndex], g, group, trackGeo, trackMat) });
+    }
   }
 
   // --- 物理バンパー3D造形（physicsWorld.ts のバンパーコライダーと座標完全一致） ---

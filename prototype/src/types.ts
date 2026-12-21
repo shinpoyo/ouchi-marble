@@ -19,7 +19,7 @@ export type SurfaceType =
   | 'water'
   | 'air';
 
-export type SegmentKind = 'line' | 'arcXZ' | 'arcXY' | 'jump' | 'ferry';
+export type SegmentKind = 'line' | 'arcXZ' | 'arcXY' | 'drop' | 'ferry';
 
 export interface BaseSegmentDef {
   id: string;
@@ -57,12 +57,10 @@ export interface ArcXYSegmentDef extends BaseSegmentDef {
   speed: number;
 }
 
-export interface JumpSegmentDef extends BaseSegmentDef {
-  kind: 'jump';
+export interface DropSegmentDef extends BaseSegmentDef {
+  kind: 'drop';
   from: Vec3;
   to: Vec3;
-  durationSec: number;
-  jumpLift: number;
 }
 
 export interface FerrySegmentDef extends BaseSegmentDef {
@@ -78,19 +76,20 @@ export type SegmentDef =
   | LineSegmentDef
   | ArcXZSegmentDef
   | ArcXYSegmentDef
-  | JumpSegmentDef
+  | DropSegmentDef
   | FerrySegmentDef;
 
-export type GimmickSoundKind = 'spring' | 'bounce' | 'water' | 'duck';
+export type Machine = 'domino' | 'gears' | 'bucket' | 'chimes' | 'flags' | 'toast' | 'fountains';
+export type GimmickSoundKind = 'bridge' | 'water' | 'duck';
 
 export interface GimmickDef {
   id: string;
   name: string;
   segIndex: number;
   triggerT: number;
-  missTarget: Vec3;
+  machine?: Machine;
   animDurationSec: number;
-  soundKind: GimmickSoundKind;
+  soundKind?: GimmickSoundKind;
   /** 連動する次セグメントがあるか（アヒルボートや水車など） */
   syncNextSeg?: boolean;
 }

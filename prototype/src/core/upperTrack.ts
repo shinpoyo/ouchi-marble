@@ -1,4 +1,5 @@
 import type { CourseDef, SegmentDef, Vec3 } from '../types';
+import { buildMachines } from './machines';
 import { evaluateSegment } from './trackMath';
 
 type LowerTrack = Omit<CourseDef, 'highlight' | 'upperCount'>;
@@ -16,18 +17,13 @@ export function addUpperTrack(room: LowerTrack): CourseDef {
     visualStyle: 'ribbon', surface: surface[room.id],
   });
 
-  function straight(length: number, rise: number, speed: number, label: string, lift = 0) {
+  function straight(length: number, rise: number, speed: number, label: string) {
     const to: Vec3 = [x, y, z];
     x += Math.cos(rad(heading)) * length;
     z += Math.sin(rad(heading)) * length;
     y += rise;
     const from: Vec3 = [x, y, z];
-    if (lift) {
-      upper.unshift({ ...piece(label), kind: 'jump', from, to, surface: 'air',
-        visualStyle: 'air_jump', jumpLift: lift, durationSec: Math.sqrt(8 * lift / 9.81) });
-    } else {
-      upper.unshift({ ...piece(label), kind: 'line', from, to, speed });
-    }
+    upper.unshift({ ...piece(label), kind: 'line', from, to, speed });
   }
 
   // Short arcs keep projection unambiguous even on a multi-storey helix.
@@ -57,10 +53,10 @@ export function addUpperTrack(room: LowerTrack): CourseDef {
   let highlight: string;
   switch (room.id) {
     case 'desk':
-      highlight = 'クレヨンの くねくねみち';
+      highlight = 'ドミノと もっきん';
       turn(-180, 2.65, 1.15, 2.55, 'じょうぎの おりかえし');
       straight(6, 0.65, 3, 'えんぴつばし');
-      straight(4, 0.35, 0, 'ノートごえ ジャンプ', 1.22);
+      straight(4, 0.35, 2.7, 'ノートの はし');
       straight(8, 0.85, 3.6, 'いろえんぴつの すべりだい');
       turn(-540, 2.65, 4.2, 2.75, 'えんぴつの ぐるぐるタワー');
       straight(4.5, 0.45, 3.3, 'ペンケース ブリッジ');
@@ -68,35 +64,38 @@ export function addUpperTrack(room: LowerTrack): CourseDef {
       straight(5, 1, 3.1, 'クレヨンの さか');
       break;
     case 'breakfast':
-      highlight = 'おさらの つづらおり';
+      highlight = 'はぐるまと トースト';
       turn(-180, 2.9, 1.2, 2.5, 'スプーン カーブ');
       straight(5, 0.6, 3.4, 'ジャムの はし');
       weave(-60, 2.5, 'ミルクの なみ');
       straight(5.5, 0.8, 3.5, 'バター スライド');
       turn(-180, 2.9, 1.4, 2.75, 'パンケーキ ターン');
       straight(4, 0.45, 2.8, 'いちご レーン');
-      straight(4.5, 0.45, 0, 'トースト ジャンプ', 1.35);
+      straight(4.5, 0.45, 2.6, 'トーストの はし');
       straight(7.5, 1.15, 3.7, 'はちみつの さか');
       turn(-180, 2.9, 1.3, 2.45, highlight);
       straight(5, 0.55, 3.1, 'たまごの はし');
-      straight(3.3, 0.3, 0, 'シュガー ジャンプ', 1.05);
+      straight(3.3, 0.3, 2.7, 'シュガー ロード');
       straight(7, 1.1, 3.6, 'こんがり トースト');
       break;
     case 'bath':
-      highlight = 'ふたつの うずまき';
+      highlight = 'バケツと ふんすい';
       turn(-540, 2.55, 4.05, 2.85, 'あわあわ トルネード');
       straight(4.5, 0.65, 3.4, 'シャワーの はし');
       weave(-65, 2.4, 'さざなみ スラローム');
       straight(5.5, 0.75, 3.6, 'せっけんの さか');
       turn(-540, 2.55, 4.05, 3.05, 'みずいろ うずまき');
       straight(6, 0.65, 3.2, 'しずく レーン');
-      straight(4.2, 0.5, 0, 'しぶき ジャンプ', 1.25);
+      straight(4.2, 0.5, 2.7, 'しぶきの はし');
       straight(7, 1.1, 3.8, 'おおたき スライダー');
       break;
   }
   const shift = <T extends { segIndex: number }>(item: T) =>
     ({ ...item, segIndex: item.segIndex + upper.length });
+  const segments = [...upper, ...room.segments];
+  const gimmicks = [...room.gimmicks.map(shift), ...buildMachines(room.id, segments)]
+    .sort((a, b) => a.segIndex - b.segIndex);
   return { ...room, highlight, upperCount: upper.length,
-    segments: [...upper, ...room.segments], gimmicks: room.gimmicks.map(shift),
+    segments, gimmicks,
     stars: room.stars.map(shift), bumpers: room.bumpers.map(shift) };
 }

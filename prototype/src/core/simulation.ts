@@ -1,3 +1,4 @@
+import { GATE_T, MACHINE_SPAN, hasGate, UNLATCH } from './machines';
 import { cloneBalanceConfig, DEFAULT_BALANCE_CONFIG } from '../balanceConfig';
 import type {
   BalanceConfig,
@@ -16,14 +17,12 @@ import type {
   RunMetrics,
   StarDef,
   SurfaceType,
-  Vec3,
 } from '../types';
 import { getCourse } from './courses';
 import { isRapierReady } from './physicsRuntime';
-import { PHYSICS_GRAVITY, PhysicsCourseWorld } from './physicsWorld';
+import { PhysicsCourseWorld } from './physicsWorld';
 import {
   clamp,
-  computeBallisticVelocity,
   computeCourseProgressRatio,
   computeSegmentFrame,
   dist3,
@@ -107,12 +106,6 @@ export class MarbleSimulation {
   private triggered = new Set<string>();
   private gimmickAnimProgress: Record<string, number> = {};
   private gimmickAnimActive = new Set<string>();
-
-  // ジャンプ・可動ギミック・空き缶ゴール状態
-  private jumpElapsedSec = 0;
-  private jumpExpectedDurationSec = 1.0;
-  private jumpTargetPos: MutableVec3 = [0, 0, 0];
-  private extraJumpPending: Array<{ index: number; delaySec: number }> = [];
 
   private ferryElapsedSec = 0;
   private ferryDurationSec = 2.3;
@@ -213,9 +206,6 @@ export class MarbleSimulation {
       this.gimmickAnimProgress[g.id] = 0;
     }
 
-    this.jumpElapsedSec = 0;
-    this.jumpExpectedDurationSec = 1.0;
-    this.extraJumpPending = [];
     this.ferryElapsedSec = 0;
     this.wheelElapsedSec = 0;
     this.canEntered = false;
@@ -392,7 +382,7 @@ export class MarbleSimulation {
     const seg = this.course.segments[this.segIndex];
     if (lead.grounded) {
       this.currentSurface =
-        seg && seg.kind !== 'jump' ? seg.surface : lead.groundSurface;
+        seg && seg.kind !== 'drop' ? seg.surface : lead.groundSurface;
     } else {
       this.currentSurface = 'air';
     }
@@ -423,6 +413,12 @@ export class MarbleSimulation {
       const next =
         (this.gimmickAnimProgress[id] ?? 0) +
         dt / Math.max(g.animDurationSec, 0.1);
+      if (hasGate(g.machine) && next >= UNLATCH && this.gimmickAnimProgress[id] < UNLATCH) {
+        this.physics?.openGate(id);
+      }
+      if (this.course.segments[g.segIndex + 1]?.visualStyle === 'butter_knife' && next >= 1) {
+        this.physics?.setBridgeEnabled(true);
+      }
       if (next >= 1) {
         this.gimmickAnimProgress[id] = 1;
         this.gimmickAnimActive.delete(id);
@@ -478,16 +474,8 @@ export class MarbleSimulation {
     this.cleanRunTimeSec += dt;
     const seg = this.course.segments[this.segIndex];
 
-    // 3こモード: 遅れて飛ぶ仲間ビー玉のジャンプキューを処理
-    this.processExtraMarblePendingJumps(dt);
-
-    if (seg.visualStyle === 'can_drop') {
+    if (seg.kind === 'drop') {
       this.stepCanDrop(dt);
-      return;
-    }
-
-    if (seg.kind === 'jump') {
-      this.stepJumpSegment(dt);
       return;
     }
 
@@ -511,21 +499,28 @@ export class MarbleSimulation {
     // Fire the mechanism just before contact. The bridge needs time to unfold.
     if (gimmick && this.segT >= gimmick.triggerT && !this.triggered.has(gimmick.id)) {
       this.triggered.add(gimmick.id);
-      if (this.course.segments[this.segIndex + 1]?.visualStyle === 'butter_knife') {
-        this.physics?.setBridgeEnabled(true);
-      }
-      if (!gimmick.syncNextSeg) {
+      if (!gimmick.syncNextSeg && (!gimmick.machine || hasGate(gimmick.machine))) {
         this.gimmickAnimProgress[gimmick.id] = 0.001;
         this.gimmickAnimActive.add(gimmick.id);
       }
       this.pushEvent({ type: 'gimmick_triggered', gimmick, pos: [...this.marblePos] });
     }
 
+    // Notes, flags and water jets follow the marble, even if a collision slows it.
+    if (gimmick?.machine && !hasGate(gimmick.machine)) {
+      this.gimmickAnimProgress[gimmick.id] = Math.max(this.gimmickAnimProgress[gimmick.id],
+        clamp((this.segT - gimmick.triggerT) / MACHINE_SPAN, 0, 1));
+    }
+    let speed = seg.speed;
+    if (gimmick && hasGate(gimmick.machine) && this.gimmickAnimProgress[gimmick.id] < UNLATCH) {
+      const remaining = (GATE_T - this.segT) * getSegmentLength(seg);
+      speed = clamp(remaining * 2.3, 0.55, speed);
+    }
     if (this.physics && this.marbleGrounded) {
       const frame = computeSegmentFrame(seg, this.segT);
-      this.physics.applyTrackVelocityGuidance(0, frame.tangent, seg.speed, 4.2, dt, seg.speed * 1.45);
+      this.physics.applyTrackVelocityGuidance(0, frame.tangent, speed, 4.2, dt, speed * 1.45);
     }
-    this.guideExtraMarblesOnTrack(dt, seg.speed);
+    this.guideExtraMarblesOnTrack(dt, speed);
 
     // Rapier 3D ステップ実行！
     this.stepPhysicsWorld(dt);
@@ -536,6 +531,14 @@ export class MarbleSimulation {
 
     // 終端到達判定
     if (postProj.rawT >= 0.992) {
+      const next = this.course.segments[this.segIndex + 1];
+      if (next?.kind === 'ferry' || next?.kind === 'arcXY') {
+        const dockX = evaluateSegment(next, 0)[0];
+        if (this.extraMarbles.some(m => m.pos[0] < dockX - 0.3)) {
+          this.recordReplayFrame(false, dt);
+          return;
+        }
+      }
       this.advanceToNextSegment();
       return;
     }
@@ -549,126 +552,6 @@ export class MarbleSimulation {
     this.recordReplayFrame(false, dt);
   }
 
-  /**
-   * 物理放物線ジャンプ飛行セグメント（重力のみによる自由飛行＋物理着地バウンド）
-   */
-  private stepJumpSegment(dt: number): void {
-    const seg = this.course.segments[this.segIndex];
-    this.jumpElapsedSec += dt;
-
-    this.stepPhysicsWorld(dt);
-
-    const proj = projectPointOntoSegment(seg, this.marblePos);
-    this.segT = clamp(
-      Math.max(proj.t, this.jumpElapsedSec / Math.max(this.jumpExpectedDurationSec, 0.1)),
-      0,
-      1
-    );
-
-    this.checkStars();
-    this.recordReplayFrame(false, dt);
-
-    const nextSeg = this.course.segments[this.segIndex + 1];
-    const lead = this.physics?.getMarbleState(0);
-
-    // 最終ジャンプ → 空き缶の口へ到達
-    if (nextSeg && nextSeg.visualStyle === 'can_drop') {
-      const [canX, , canZ] = this.course.goalCanPos;
-      const horizDist = Math.hypot(
-        this.marblePos[0] - canX,
-        this.marblePos[2] - canZ
-      );
-      const enteredCanMouth =
-        this.jumpElapsedSec >= this.jumpExpectedDurationSec * 0.45 &&
-        this.marblePos[1] <= 1.92 &&
-        (horizDist < 0.96 || Boolean(lead?.touchedCan));
-
-      if (enteredCanMouth) {
-        this.physics?.setMarbleLinearDamping(0, 0.04);
-        // 缶の反対側へ飛び抜けないよう水平速度の上限のみ優しく整えつつ自由落下＆バウンドは維持
-        if (this.physics && lead) {
-          const hSpeed = Math.hypot(lead.linvel[0], lead.linvel[2]);
-          if (hSpeed > 2.2) {
-            const scale = 2.2 / hSpeed;
-            this.physics.setMarbleLinearVelocity(0, [
-              lead.linvel[0] * scale,
-              Math.min(lead.linvel[1], -1.2),
-              lead.linvel[2] * scale,
-            ]);
-          }
-        }
-        this.advanceToNextSegment();
-        return;
-      }
-
-      if (this.jumpElapsedSec > this.jumpExpectedDurationSec + 1.2) {
-        // 万一缶の縁に弾かれた場合も空き缶口上空から落とし直す安全ネット
-        this.stuckRecoveryCount += 1;
-        this.physics?.setMarbleBodyPose(0, [canX, 1.85, canZ], [0, -1.5, 0]);
-        this.advanceToNextSegment();
-        return;
-      }
-      return;
-    }
-
-    // 通常ジャンプ → 次トラック（U字樋ハの字ファンネル）へ物理着地
-    const minFlightTime = this.jumpExpectedDurationSec * 0.58;
-    if (this.jumpElapsedSec >= minFlightTime) {
-      const distToLanding = dist3(this.marblePos, this.jumpTargetPos);
-      const nearLandingHeight =
-        this.marblePos[1] <= this.jumpTargetPos[1] + 0.55;
-      const landed =
-        (this.marbleGrounded && distToLanding < 1.8 && nearLandingHeight) ||
-        (this.jumpElapsedSec >= this.jumpExpectedDurationSec + 0.1 &&
-          this.marbleGrounded &&
-          nearLandingHeight);
-
-      if (landed) {
-        this.physics?.setMarbleLinearDamping(0, 0.04);
-        // 着地後に次トラック接線方向へ気持ちよく転がり繋ぐ
-        if (this.physics && nextSeg && (nextSeg.kind === 'line' || nextSeg.kind === 'arcXZ')) {
-          const nextFrame = computeSegmentFrame(nextSeg, 0.03);
-          const postSpeed = nextSeg.speed;
-          this.physics.applyTrackVelocityGuidance(
-            0,
-            nextFrame.tangent,
-            postSpeed,
-            8.0,
-            0.12,
-            postSpeed * 1.4
-          );
-        }
-        this.advanceToNextSegment();
-        return;
-      }
-    }
-
-    // 空中でのコース外落下安全ネット
-    if (
-      this.marblePos[1] < OUT_OF_BOUNDS_Y ||
-      this.jumpElapsedSec > this.jumpExpectedDurationSec + 1.4
-    ) {
-      this.stuckRecoveryCount += 1;
-      this.physics?.setMarbleLinearDamping(0, 0.04);
-      if (this.physics && nextSeg) {
-        const landFrame = computeSegmentFrame(nextSeg, 0.05);
-        this.physics.setMarbleBodyPose(
-          0,
-          [landFrame.pos[0], landFrame.pos[1] + 0.3, landFrame.pos[2]],
-          [
-            landFrame.tangent[0] * 1.8,
-            -0.5,
-            landFrame.tangent[2] * 1.8,
-          ]
-        );
-      }
-      this.advanceToNextSegment();
-    }
-  }
-
-  /**
-   * アヒルボート Kinematic 物理運搬（bath_s3）
-   */
   private stepFerrySegment(dt: number): void {
     const seg = this.course.segments[this.segIndex];
     if (seg.kind !== 'ferry') return;
@@ -705,7 +588,7 @@ export class MarbleSimulation {
         for (let i = 0; i < total; i++) {
           this.physics.applyMarbleVelocityWithRoll(i, [
             nextFrame.tangent[0] * 1.9,
-            0.25,
+            0,
             nextFrame.tangent[2] * 1.9,
           ]);
         }
@@ -744,18 +627,18 @@ export class MarbleSimulation {
     this.recordReplayFrame(false, dt);
 
     if (progress >= 1.0) {
-      // 頂点到達: ゴンドラからシャンプースライダー入口（x=4.8, y=4.65）へ勢いよく物理飛び出し！
+      // 頂点で次のレールへ水平に送り出す
       const nextSeg = this.course.segments[this.segIndex + 1];
       const nextFrame = nextSeg ? computeSegmentFrame(nextSeg, 0) : null;
       if (this.physics && nextFrame) {
-        const launchSpeed = 3.2;
+        const exitSpeed = 2.3;
         const total = this.physics.getMarbleCount();
         for (let i = 0; i < total; i++) {
           const factor = i === 0 ? 1.0 : 0.94;
           this.physics.applyMarbleVelocityWithRoll(i, [
-            Math.max(2.6, nextFrame.tangent[0] * launchSpeed) * factor,
-            0.35,
-            nextFrame.tangent[2] * launchSpeed * factor,
+            nextFrame.tangent[0] * exitSpeed * factor,
+            0,
+            nextFrame.tangent[2] * exitSpeed * factor,
           ]);
         }
       }
@@ -805,9 +688,12 @@ export class MarbleSimulation {
     );
     this.recordReplayFrame(false, dt);
 
+    const allInside = insideCan && this.extraMarbles.every(({ pos: [x, y, z] }) =>
+      y < 1.1 && Math.hypot(x - canX, z - canZ) < 1.04
+    );
     if (
-      (this.canEntered && this.canSettleElapsedSec >= CAN_SETTLE_DURATION_SEC) ||
-      this.canSettleElapsedSec >= 1.1
+      (allInside && this.canEntered && this.canSettleElapsedSec >= CAN_SETTLE_DURATION_SEC) ||
+      this.canSettleElapsedSec >= 4
     ) {
       this.segT = 1.0;
       this.recordReplayFrame(true);
@@ -836,169 +722,33 @@ export class MarbleSimulation {
       return;
     }
 
+    const previous = this.getGimmickForSegment(this.segIndex);
+    if (previous?.machine) this.gimmickAnimProgress[previous.id] = 1;
     this.segIndex += 1;
     this.segT = 0;
     this.stuckElapsedSec = 0;
 
     const seg = this.course.segments[this.segIndex];
 
-    if (seg.visualStyle === 'can_drop') {
+    if (seg.kind === 'drop') {
       this.canEntered = false;
       this.canSettleElapsedSec = 0;
       this.physics?.setMarbleLinearDamping(0, 0.04);
-    } else if (seg.kind === 'jump') {
-      this.launchPhysicalJump(seg);
     } else if (seg.kind === 'ferry') {
-      this.startPhysicalFerry(seg);
+      this.ferryElapsedSec = 0;
+      this.ferryDurationSec = seg.durationSec;
     } else if (seg.kind === 'arcXY') {
-      this.startPhysicalWaterwheel(seg);
-    } else if (seg.visualStyle === 'butter_knife') {
-      // バターナイフ橋が下りた直後：物理橋の上を勢いよく転がり渡る
-      this.physics?.setBridgeEnabled(true);
-      if (this.physics) {
-        const frame = computeSegmentFrame(seg, 0);
-        const speed = seg.speed;
-        this.physics.applyMarbleVelocityWithRoll(0, [
-          frame.tangent[0] * speed,
-          frame.tangent[1] * speed,
-          frame.tangent[2] * speed,
-        ]);
-      }
+      this.wheelElapsedSec = 0;
+      this.wheelDurationSec = getSegmentLength(seg) / Math.max(seg.speed, 0.5);
     }
+
+    // Dock with the entrance open so even the last marble rolls onto the tray.
+    const next = this.course.segments[this.segIndex + 1];
+    if (next?.kind === 'ferry') this.physics?.setFerryState(true, next.from, false, true);
+    if (next?.kind === 'arcXY') this.physics?.setWheelState(true, evaluateSegment(next, 0), false, true);
 
     this.checkStars();
     this.recordReplayFrame(false, 0);
-  }
-
-  /**
-   * ジャンプセグメント開始：本物の重力下放物線弾道速度をビー玉剛体へ一撃付与！
-   */
-  private launchPhysicalJump(seg: Extract<CourseDef['segments'][number], { kind: 'jump' }>): void {
-    const nextSeg = this.course.segments[this.segIndex + 1];
-    let targetPos: MutableVec3 = [...seg.to];
-
-    if (nextSeg && nextSeg.visualStyle === 'can_drop') {
-      // 空き缶の口の中央やや上を狙って放物線イン！
-      const [canX, , canZ] = this.course.goalCanPos;
-      targetPos = [canX, 1.85, canZ];
-    } else if (nextSeg && (nextSeg.kind === 'line' || nextSeg.kind === 'arcXZ')) {
-      // 次トラックの入口の少し奥側（ハの字ファンネル中央）へ着地させて安定受け止め
-      const landPoint = evaluateSegment(nextSeg, 0.07);
-      targetPos = [landPoint[0], landPoint[1] + 0.04, landPoint[2]];
-    }
-
-    const launchFrom: MutableVec3 = [...this.marblePos];
-    // 発射位置がわずかにレール終端手前の場合でも着地点へドンピシャ届くよう実現在位置から弾道を計算！
-    const sol = computeBallisticVelocity(
-      launchFrom,
-      targetPos,
-      seg.jumpLift,
-      PHYSICS_GRAVITY
-    );
-
-    this.jumpElapsedSec = 0;
-    this.jumpExpectedDurationSec = sol.durationSec;
-    this.jumpTargetPos = targetPos;
-
-    if (this.physics) {
-      this.physics.clearMarbleContactFlags(0);
-      this.physics.setMarbleLinearDamping(0, 0.0);
-      this.physics.applyMarbleVelocityWithRoll(0, sol.vel);
-
-      // 3こモードの仲間ビー玉もわずかに時間差で一緒に物理ジャンプ！
-      this.extraJumpPending = [];
-      const total = this.physics.getMarbleCount();
-      for (let i = 1; i < total; i++) {
-        this.extraJumpPending.push({ index: i, delaySec: i * 0.14 });
-      }
-    }
-  }
-
-  private processExtraMarblePendingJumps(dt: number): void {
-    if (!this.physics || this.extraJumpPending.length === 0) return;
-    const remaining: Array<{ index: number; delaySec: number }> = [];
-    for (const item of this.extraJumpPending) {
-      item.delaySec -= dt;
-      if (item.delaySec <= 0) {
-        const idx = item.index;
-        const m = this.physics.getMarbleState(idx);
-        // 発射地点から大きく離れすぎている場合は発射口へ寄せてから本物の放物線発射
-        const distFromLaunch = dist3(m.pos, this.jumpTargetPos);
-        const curSeg = this.course.segments[this.segIndex];
-        const launchOrigin: Vec3 =
-          curSeg && curSeg.kind === 'jump' ? curSeg.from : this.marblePos;
-        if (dist3(m.pos, launchOrigin) > 2.8 || distFromLaunch > 12) {
-          const zShift = idx === 1 ? -0.18 : 0.18;
-          this.physics.setMarbleBodyPose(idx, [
-            launchOrigin[0],
-            launchOrigin[1] + 0.08,
-            launchOrigin[2] + zShift,
-          ]);
-        }
-        const curM = this.physics.getMarbleState(idx);
-        const offsetTarget: MutableVec3 = [
-          this.jumpTargetPos[0] + (idx === 1 ? -0.12 : 0.12),
-          this.jumpTargetPos[1] + 0.06,
-          this.jumpTargetPos[2] + (idx === 1 ? -0.14 : 0.14),
-        ];
-        const lift =
-          curSeg && curSeg.kind === 'jump'
-            ? curSeg.jumpLift + (idx === 1 ? 0.1 : 0.18)
-            : 1.4;
-        const sol = computeBallisticVelocity(
-          curM.pos,
-          offsetTarget,
-          lift,
-          PHYSICS_GRAVITY
-        );
-        this.physics.setMarbleLinearDamping(idx, 0.0);
-        this.physics.applyMarbleVelocityWithRoll(idx, sol.vel);
-      } else {
-        remaining.push(item);
-      }
-    }
-    this.extraJumpPending = remaining;
-  }
-
-  private startPhysicalFerry(seg: Extract<CourseDef['segments'][number], { kind: 'ferry' }>): void {
-    this.ferryElapsedSec = 0;
-    this.ferryDurationSec = seg.durationSec;
-    const p0 = evaluateSegment(seg, 0);
-    if (this.physics) {
-      this.physics.setFerryState(true, p0, false, true);
-      // ビー玉をアヒルの背中トレイの中へ物理ドロップして乗船
-      const total = this.physics.getMarbleCount();
-      for (let i = 0; i < total; i++) {
-        const ox = i === 0 ? 0 : i === 1 ? -0.26 : 0.24;
-        const oz = i === 0 ? 0 : i === 1 ? -0.22 : 0.22;
-        this.physics.setMarbleBodyPose(
-          i,
-          [p0[0] + ox, p0[1] + 0.06 + i * 0.04, p0[2] + oz],
-          [0.2, 0, 0]
-        );
-      }
-    }
-  }
-
-  private startPhysicalWaterwheel(
-    seg: Extract<CourseDef['segments'][number], { kind: 'arcXY' }>
-  ): void {
-    this.wheelElapsedSec = 0;
-    this.wheelDurationSec = getSegmentLength(seg) / Math.max(seg.speed, 0.5);
-    const p0 = evaluateSegment(seg, 0);
-    if (this.physics) {
-      this.physics.setWheelState(true, p0, false, true);
-      const total = this.physics.getMarbleCount();
-      for (let i = 0; i < total; i++) {
-        const ox = i === 0 ? 0 : i === 1 ? -0.2 : 0.2;
-        const oz = i === 0 ? 0 : i === 1 ? -0.22 : 0.22;
-        this.physics.setMarbleBodyPose(
-          i,
-          [p0[0] + ox, p0[1] + 0.06 + i * 0.04, p0[2] + oz],
-          [0, 0, 0]
-        );
-      }
-    }
   }
 
   private guideExtraMarblesOnTrack(dt: number, leadTargetSpeed: number): void {
@@ -1010,7 +760,7 @@ export class MarbleSimulation {
 
     for (let i = 1; i < total; i++) {
       const m = this.physics.getMarbleState(i);
-      // 仲間がコース外落下または主役から離れすぎた場合は主役の少し後ろ上空へ安全合流
+      // 仲間がコース外落下または主役から離れすぎた場合は主役の少し後ろへ安全合流
       if (m.pos[1] < OUT_OF_BOUNDS_Y || dist3(m.pos, this.marblePos) > 7.5) {
         const backT = clamp(this.segT - 0.08 * i, 0.02, 0.92);
         const f = computeSegmentFrame(seg, backT);
@@ -1020,7 +770,7 @@ export class MarbleSimulation {
           i,
           [
             f.pos[0] + f.right[0] * side,
-            f.pos[1] + 0.3,
+            f.pos[1] + 0.01,
             f.pos[2] + f.right[2] * side,
           ],
           [
@@ -1060,7 +810,9 @@ export class MarbleSimulation {
     }
 
     const outOfBounds = this.marblePos[1] < OUT_OF_BOUNDS_Y;
-    if (this.marbleSpeed < STUCK_SPEED_THRESHOLD) {
+    const mechanism = this.getGimmickForSegment(this.segIndex);
+    const waiting = mechanism && hasGate(mechanism.machine) && this.gimmickAnimActive.has(mechanism.id);
+    if (!waiting && this.marbleSpeed < STUCK_SPEED_THRESHOLD) {
       this.stuckElapsedSec += dt;
     } else {
       this.stuckElapsedSec = 0;
@@ -1073,7 +825,6 @@ export class MarbleSimulation {
     this.stuckRecoveryCount += 1;
     this.stuckElapsedSec = 0;
 
-
     if (this.physics) {
       const safeT = clamp(this.segT, 0.05, 0.88);
       const frame = computeSegmentFrame(seg, safeT);
@@ -1082,7 +833,7 @@ export class MarbleSimulation {
       this.physics.setMarbleLinearDamping(0, 0.04);
       this.physics.setMarbleBodyPose(
         0,
-        [frame.pos[0], frame.pos[1] + 0.3, frame.pos[2]],
+        [frame.pos[0], frame.pos[1] + 0.01, frame.pos[2]],
         [frame.tangent[0] * speed, -0.2, frame.tangent[2] * speed]
       );
       this.syncFromPhysics();
@@ -1093,7 +844,7 @@ export class MarbleSimulation {
   private stepGoalDelay(dt: number): void {
     this.phaseTimer += dt;
     // ゴール待ち中も物理を回し続けて空き缶内でビー玉が自然に転がり収まる（3こモードの仲間も飛び込む！）
-    this.processExtraMarblePendingJumps(dt);
+
     this.stepPhysicsWorld(dt);
 
     if (this.phaseTimer >= this.config.goalDelaySec) {

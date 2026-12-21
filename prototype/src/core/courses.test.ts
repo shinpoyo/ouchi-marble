@@ -34,7 +34,7 @@ describe('Course geometry and labels', () => {
       expect(getCourseTotalLength(course)).toBeGreaterThan(2 * getCourseTotalLength(lower));
       const upper = course.segments.slice(0, course.upperCount);
       expect(upper.filter(s => s.kind === 'arcXZ').length).toBeGreaterThanOrEqual(5);
-      expect(upper.some(s => s.kind === 'jump')).toBe(true);
+      expect(upper.every(s => s.kind === 'line' || s.kind === 'arcXZ')).toBe(true);
     });
 
     it(`[${courseId}] all 3 stars lie within 0.85u of their target segment point`, () => {

@@ -135,8 +135,8 @@ export function buildUpperScenery(
     pieces.push({ index, samples, mat });
 
     if (seg.kind === 'line') {
-      // Wall brackets under straightaways keep the takeoffs supported.
-      if (index === 0 || course.segments[index + 1]?.kind === 'jump' || course.segments[index - 1]?.kind === 'jump') {
+      // Wall brackets under straightaways keep the ramps supported.
+      if (index === 0 || getSegmentLength(seg) > 5) {
         const frame = computeSegmentFrame(seg, index === 0 ? 0.12 : 0.7);
         const [x, y, z] = frame.pos;
         const bracket = new THREE.Mesh(geometry(new THREE.BoxGeometry(0.19, 0.19, 7.03 + z)), timber);
@@ -147,20 +147,6 @@ export function buildUpperScenery(
         group.add(foot);
       }
 
-      // An alternating set of hoops marks each takeoff and landing.
-      const launch = course.segments[index + 1]?.kind === 'jump';
-      const landing = course.segments[index - 1]?.kind === 'jump';
-      if (launch || landing || index === 0) {
-        const hoop = geometry(new THREE.TorusGeometry(0.95, 0.061, 8, 24, Math.PI));
-        for (let j = 0; j < 3; j++) {
-          const frame = computeSegmentFrame(seg, launch ? 0.95 - j * 0.13 : 0.08 + j * 0.13);
-          const arch = new THREE.Mesh(hoop, trim[j % trim.length]);
-          arch.position.set(...frame.pos);
-          arch.position.y -= 0.24;
-          arch.rotation.y = Math.PI / 2;
-          setupProp(arch);
-        }
-      }
     }
   });
 
@@ -170,7 +156,7 @@ export function buildUpperScenery(
     ray.direction.subVectors(camera, ray.origin);
     const distance = ray.direction.length();
     ray.direction.normalize();
-    // Fade individual arches behind the marble, and supports across the sightline.
+    // Fade individual props across the sightline.
     for (const {center, radius, mat} of props) {
       const dx = center.x - marble[0], dz = center.z - marble[2];
       const along = dx * ray.direction.x + dz * ray.direction.z;

@@ -30,11 +30,11 @@ export function normalize3(v: Vec3): MutableVec3 {
 
 export function evaluateSegment(
   seg: SegmentDef,
-  rawT: number,
-  jumpLiftScale = 1.0
+  rawT: number
 ): MutableVec3 {
   const t = clamp(rawT, 0, 1);
   switch (seg.kind) {
+    case 'drop':
     case 'line':
       return [
         lerp(seg.from[0], seg.to[0], t),
@@ -57,14 +57,6 @@ export function evaluateSegment(
         seg.z,
       ];
     }
-    case 'jump': {
-      const lift = seg.jumpLift * jumpLiftScale;
-      return [
-        lerp(seg.from[0], seg.to[0], t),
-        lerp(seg.from[1], seg.to[1], t) + 4 * lift * t * (1 - t),
-        lerp(seg.from[2], seg.to[2], t),
-      ];
-    }
     case 'ferry': {
       return [
         lerp(seg.from[0], seg.to[0], t),
@@ -78,15 +70,14 @@ export function evaluateSegment(
 
 export function evaluateSegmentTangent(
   seg: SegmentDef,
-  rawT: number,
-  jumpLiftScale = 1.0
+  rawT: number
 ): MutableVec3 {
   const t = clamp(rawT, 0, 1);
   const eps = 0.002;
   const t0 = clamp(t - eps, 0, 1);
   const t1 = clamp(t + eps, 0, 1);
-  const p0 = evaluateSegment(seg, t0, jumpLiftScale);
-  const p1 = evaluateSegment(seg, t1, jumpLiftScale);
+  const p0 = evaluateSegment(seg, t0);
+  const p1 = evaluateSegment(seg, t1);
   const dx = p1[0] - p0[0];
   const dy = p1[1] - p0[1];
   const dz = p1[2] - p0[2];
@@ -114,6 +105,7 @@ export function evaluateHorizontalTangent(
 
 export function getSegmentLength(seg: SegmentDef): number {
   switch (seg.kind) {
+    case 'drop':
     case 'line':
       return dist3(seg.from, seg.to);
     case 'arcXZ': {
@@ -124,7 +116,6 @@ export function getSegmentLength(seg: SegmentDef): number {
       const dTheta = Math.abs(seg.angleEndDeg - seg.angleStartDeg) * DEG2RAD;
       return seg.radius * dTheta;
     }
-    case 'jump':
     case 'ferry': {
       const steps = 24;
       let total = 0;
@@ -167,12 +158,9 @@ export function computeCourseProgressRatio(
 }
 
 export function getGimmickMarkerRatios(course: CourseDef): number[] {
-  const jumps = course.segments.slice(0, course.upperCount).flatMap((seg, index) =>
-    seg.kind === 'jump' ? [computeCourseProgressRatio(course, index, 0)] : []
-  );
-  return [...jumps, ...course.gimmicks.map(g =>
+  return course.gimmicks.map(g =>
     computeCourseProgressRatio(course, g.segIndex, g.triggerT)
-  )];
+  );
 }
 
 /**
@@ -266,7 +254,7 @@ export function projectPointOntoSegment(
 ): SegmentProjection {
   switch (seg.kind) {
     case 'line':
-    case 'jump':
+    case 'drop':
     case 'ferry': {
       const abx = seg.to[0] - seg.from[0];
       const aby = seg.to[1] - seg.from[1];
@@ -274,7 +262,7 @@ export function projectPointOntoSegment(
       const lenSq = abx * abx + aby * aby + abz * abz;
       let rawT = 0;
       if (lenSq > 1e-6) {
-        if (seg.kind === 'jump' || seg.kind === 'ferry') {
+        if (seg.kind === 'ferry') {
           const hLenSq = abx * abx + abz * abz;
           if (hLenSq > 1e-4) {
             rawT =
@@ -324,39 +312,4 @@ export function projectPointOntoSegment(
       return { t, rawT, dist: dist3(pos, closestPos), closestPos };
     }
   }
-}
-
-export interface BallisticSolution {
-  vel: MutableVec3;
-  durationSec: number;
-  apexY: number;
-}
-
-/**
- * 重力下（g > 0）で from から to へ到達し、中間時刻 t=T/2 で中点高さ (y0+y1)/2 + lift を
- * 正確に通過する厳密物理放物線の初速を算出する。
- * evaluateSegment(jump, 0.5) の頂点位置・スター配置と数学的に完全一致する。
- */
-export function computeBallisticVelocity(
-  from: Vec3,
-  to: Vec3,
-  lift: number,
-  gravity = 9.81
-): BallisticSolution {
-  const g = Math.max(gravity, 0.1);
-  const dy = to[1] - from[1];
-  // 発射直後に上向きになる安全な最小持ち上げ量
-  const minSafeLift = Math.max(0.16, Math.abs(dy) * 0.28 + 0.12);
-  const effectiveLift = Math.max(lift, minSafeLift);
-  const durationSec = Math.max(0.12, Math.sqrt((8 * effectiveLift) / g));
-  const vx = (to[0] - from[0]) / durationSec;
-  const vz = (to[2] - from[2]) / durationSec;
-  const vy = dy / durationSec + 0.5 * g * durationSec;
-  const tApex = Math.max(0, vy / g);
-  const apexY = from[1] + vy * tApex - 0.5 * g * tApex * tApex;
-  return {
-    vel: [vx, vy, vz],
-    durationSec,
-    apexY,
-  };
 }

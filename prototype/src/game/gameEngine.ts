@@ -1,3 +1,4 @@
+import { cues } from '../core/machines';
 import * as THREE from 'three';
 import {
   cloneBalanceConfig,
@@ -10,7 +11,6 @@ import { MarbleSimulation, type SimEvent } from '../core/simulation';
 import {
   buildRoom,
   createMarbleMesh,
-  updateMarbleBoostGlow,
   type BuiltRoom,
 } from '../course/roomBuilder';
 import { createTextureLibrary, type TextureLibrary } from '../graphics/textures';
@@ -124,10 +124,9 @@ export class GameEngine {
   private visualTime = 0;
   private soapBubbleAcc = 0;
   private overviewPointer: THREE.Sprite;
-  private glowTailSec = 0;
-  private boostTrailAcc = 0;
   private pausedByBackground = false;
   private orientationTimers: number[] = [];
+  private nextBeat = new Map<string, number>();
   private replayTriggeredGimmicks = new Set<string>();
   private replayPrevStars: boolean[] = [];
   private replayGoalTriggered = false;
@@ -318,7 +317,6 @@ export class GameEngine {
         this.visualTime * 0.9,
         0
       );
-      updateMarbleBoostGlow(this.marbleGroup, 0, this.visualTime);
       const showExtras = this.marbleCount === 3;
       this.extraMarbleGroups.forEach((grp, i) => {
         grp.visible = showExtras;
@@ -366,16 +364,24 @@ export class GameEngine {
 
     const wasReplay = this.sim.phase === 'replay';
     this.sim.step(dt);
+    if (wasReplay || this.sim.phase === 'running') {
+      for (const g of this.sim.course.gimmicks) {
+        if (!g.machine) continue;
+        const progress = this.sim.getGimmickAnimProgress(g.id);
+        const timing = cues[g.machine];
+        let beat = this.nextBeat.get(g.id) ?? 0;
+        while (beat < timing.length && progress >= timing[beat]) {
+          this.sound.playMachineBeat(g.machine, beat++);
+          this.nextBeat.set(g.id, beat);
+        }
+      }
+    }
     if (wasReplay) {
       this.processReplayEffects();
     }
     this.handleSimEvents(this.sim.drainEvents());
 
-    if (this.glowTailSec > 0) {
-      this.glowTailSec = Math.max(0, this.glowTailSec - dt);
-    }
-
-    // 材質別転がり音（実物理速度＆接地状態に連動）＆石けん/水面泡粒＆ジャンプトレイル
+    // 材質別転がり音（実物理速度＆接地状態に連動）＆石けん/水面泡粒
     if (
       this.sim.phase === 'running' ||
       this.sim.phase === 'replay'
@@ -400,17 +406,6 @@ export class GameEngine {
           }
         }
       }
-      if (this.glowTailSec > 0) {
-        this.boostTrailAcc += dt;
-        if (this.boostTrailAcc >= 0.036) {
-          this.boostTrailAcc -= 0.036;
-          this.particles.spawnBoostTrail(
-            this.sim.marblePos,
-            this.sim.marbleTangent,
-            this.cameraRig.mode === 'first'
-          );
-        }
-      }
     } else {
       this.sound.stopRolling();
     }
@@ -427,7 +422,7 @@ export class GameEngine {
   private processReplayEffects(): void {
     // 1. しかけ発動の検知（音＋星/水しぶきパーティクル）
     for (const g of this.sim.course.gimmicks) {
-      if (this.replayTriggeredGimmicks.has(g.id)) continue;
+      if (!g.soundKind || this.replayTriggeredGimmicks.has(g.id)) continue;
       const anim = this.sim.getGimmickAnimProgress(g.id);
       const triggered =
         anim > 0.0005 || (Boolean(g.syncNextSeg) && this.sim.segIndex > g.segIndex);
@@ -462,7 +457,6 @@ export class GameEngine {
 
   private triggerReplayGoalCelebration(): void {
     this.replayGoalTriggered = true;
-    this.glowTailSec = 0;
     this.sound.playGoalFanfare();
     this.room?.triggerGoalCanWobble();
     this.particles.spawnGoalCelebration(
@@ -473,7 +467,6 @@ export class GameEngine {
 
   private playMechanism(kind: GimmickSoundKind): void {
     this.sound.playGimmick(kind);
-    this.glowTailSec = 0.65;
     if (kind === 'water' || kind === 'duck') {
       this.particles.spawnBubbleBurst(this.sim.marblePos, 14, false);
       this.particles.spawnWaterRipple(this.sim.marblePos);
@@ -489,9 +482,8 @@ export class GameEngine {
           this.setBanner(UI_STRINGS.msg_start, 'info', this.config.startIntroSec);
           this.sound.playStartIntro();
           break;
-          break;
         case 'gimmick_triggered':
-          this.playMechanism(ev.gimmick.soundKind);
+          if (ev.gimmick.soundKind) this.playMechanism(ev.gimmick.soundKind);
           break;
         case 'star_collected':
           this.sound.playStarCollect();
@@ -517,7 +509,6 @@ export class GameEngine {
           break;
         case 'goal_reached':
           this.triggerHaptic([24, 35, 24, 35, 50]);
-          this.glowTailSec = 0;
           this.sound.stopRolling();
           this.sound.playGoalFanfare();
           this.room?.triggerGoalCanWobble();
@@ -536,7 +527,6 @@ export class GameEngine {
           if (!this.replayGoalTriggered) {
             this.triggerReplayGoalCelebration();
           }
-          this.glowTailSec = 0;
           this.screen = 'goal';
           this.sound.stopRolling();
           this.emitUi();
@@ -581,14 +571,6 @@ export class GameEngine {
       grp.visible = !this.cameraRig.shouldHideMarble(pose.pos);
     });
 
-    const activeRunPhase =
-      this.sim.phase === 'running' ||
-      this.sim.phase === 'replay';
-    const glowIntensity = activeRunPhase
-      ? Math.min(1, this.glowTailSec / 0.6)
-      : 0;
-    updateMarbleBoostGlow(this.marbleGroup, glowIntensity, this.visualTime);
-
     this.room?.updateAmbient(this.visualTime, dt);
     this.room?.updateVisibility(this.sim.segIndex, this.cameraRig.mode, this.cameraRig.camera.position, this.sim.marblePos);
     this.room?.updateGimmicks(
@@ -617,8 +599,7 @@ export class GameEngine {
     this.loadRoom(courseId);
     this.screen = 'play';
     this.banner = null;
-    this.glowTailSec = 0;
-    this.boostTrailAcc = 0;
+    this.nextBeat.clear();
     this.sim.startCourse(courseId, targetCam, this.marbleCount);
     this.cameraRig.setMode(targetCam, true);
     this.cameraRig.snapToCourseStart(
@@ -637,7 +618,6 @@ export class GameEngine {
     this.screen = 'title';
     this.overviewPointer.visible = false;
     this.banner = null;
-    this.glowTailSec = 0;
     if (this.sim.course.id !== 'desk') {
       this.loadRoom('desk');
     }
@@ -660,11 +640,10 @@ export class GameEngine {
     this.screen = 'replay';
     this.banner = null;
     this.particles.clear();
+    this.nextBeat.clear();
     this.replayTriggeredGimmicks.clear();
     this.replayPrevStars = this.sim.collectedStars.map(() => false);
     this.replayGoalTriggered = false;
-    this.glowTailSec = 0;
-    this.boostTrailAcc = 0;
     this.setCameraMode('first', true);
     this.cameraRig.snapToCourseStart(
       this.sim.course,
@@ -680,7 +659,6 @@ export class GameEngine {
   public stopReplay(): void {
     this.sound.playUiClick();
     this.sound.stopRolling();
-    this.glowTailSec = 0;
     this.sim.stopReplayToGoal();
     this.screen = 'goal';
     this.emitUi();

@@ -433,7 +433,7 @@ export class HudController {
     track.appendChild(fill);
     this.playProgressFill = fill;
 
-    // ジャンプとしかけの位置
+    // しかけの位置
     this.playMarkerEls = [];
     const markerRatios = getGimmickMarkerRatios(course);
     markerRatios.forEach((ratio, idx) => {
