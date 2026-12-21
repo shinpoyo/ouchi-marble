@@ -1,3 +1,4 @@
+import { hasGate } from '../core/machines';
 import * as THREE from 'three';
 import { DEFAULT_BALANCE_CONFIG } from '../balanceConfig';
 import {
@@ -325,8 +326,10 @@ export class CameraRig {
       }
 
       case 'third': {
-        // Frame the entire first chain, then ease back behind the ball before the turn.
-        const wide = safeSegIdx === 0 ? 1 - THREE.MathUtils.smoothstep(segT, 0.5, 1) : 0;
+        // Keep the input and the output in the same shot until the gate clears.
+        const station = course.gimmicks.find(g => g.segIndex === safeSegIdx);
+        const entering = safeSegIdx === 0 ? 1 : THREE.MathUtils.smoothstep(segT, 0, 0.29);
+        const wide = hasGate(station?.machine) ? entering * (1 - THREE.MathUtils.smoothstep(segT, 0.58, 1)) : 0;
         const liftView = seg.kind === 'arcXY' ? Math.sin(segT * Math.PI) : 0;
         const tunnelW = this.computeDeskTunnelWeight(course, safeSegIdx, segT);
         const backDist = elevated ? 2.95 :
@@ -339,17 +342,18 @@ export class CameraRig {
           lerp(0.2, 0.08, tunnelW) -
           lerp(0.42, 0.22, tunnelW) * portraitFactor;
 
-        let cx = px - th[0] * backDist * (1 - 0.7 * liftView);
-        const bucketView = course.id === 'bath' ? wide : 0;
-        const cy = py + heightOffset + 0.94 * wide + bucketView;
-        let cz = pz - th[2] * backDist + zSideOffset + 2.65 * wide + 1.5 * bucketView + 3.2 * liftView;
+        const focus = seg.kind === 'line' ? wide * (0.47 - segT) * (seg.to[0] - seg.from[0]) : 0;
+        let cx = px - th[0] * (backDist + wide * 1.6 * portraitFactor) * (1 - 0.7 * liftView) + focus * 0.48;
+        const bucketView = station?.machine === 'bucket' ? wide : 0;
+        const cy = py + heightOffset + (0.95 + 0.8 * portraitFactor) * wide + bucketView * 0.7;
+        let cz = pz - th[2] * backDist + zSideOffset + (3.6 + 1.1 * portraitFactor) * wide + 0.7 * bucketView + 3.2 * liftView;
         cz = Math.max(cz, elevated ? -5.7 : -2.5);
         // ゴール落下中などで水平方向が小さくなったときの安定化
         if (!Number.isFinite(cx)) cx = px;
         const pos = new THREE.Vector3(cx, cy, cz);
         const lookAt = new THREE.Vector3(
-          px + th[0] * (elevated ? 0.9 : 1.6),
-          py + lookYOffset + 0.45 * wide + 0.33 * bucketView,
+          px + th[0] * (elevated ? 0.9 : 1.6) * (1 - wide * 0.74) + focus * 0.61,
+          py + lookYOffset + (0.37 + portraitFactor * 0.34) * wide + 0.24 * bucketView,
           pz + th[2] * (elevated ? 0.9 : 1.6) - 0.42 * wide
         );
         return { pos, lookAt, fov, near: profile.near, far: profile.far };

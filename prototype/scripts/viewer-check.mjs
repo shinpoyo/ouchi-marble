@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE
   ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright');
-const output = resolve('playtest-artifacts/screenshots-rev7');
+const output = resolve('playtest-artifacts/screenshots-rev8');
 mkdirSync(output, { recursive: true });
 const server = await preview({ preview: { host: '127.0.0.1', port: 4185 } });
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, args: ['--enable-unsafe-swiftshader'] });
@@ -57,8 +57,12 @@ try {
     await page.keyboard.press('Enter');
     await step(0.85);
     await shot('chain');
-    await step(0.65);
+    await step(0.41);
+    await shot('transfer');
+    await step(0.27);
     await shot('start');
+    await step(0.25);
+    await shot('release');
     for (const mode of ['overview','third','first','side']) {
       await tap('cam-btn-' + mode);
       const state = await step(mode === 'third' ? 8 : 3);

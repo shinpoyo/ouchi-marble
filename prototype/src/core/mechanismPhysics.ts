@@ -1,9 +1,8 @@
 import type { GimmickDef, SegmentDef } from '../types';
-import { GATE_T, hasGate, keyOffsets, strikeCount } from './machines';
+import { GATE_T, hasGate, keyOffsets, strikeCount, gateTravel, reelRadius, relayLayout, relayRadius, tileHeight, tileThickness } from './machines';
 import { clamp, getSegmentLength } from './trackMath';
 
 const gravity = 9.81;
-const tileHeight = 0.78;
 export const jetSpeed = Math.sqrt(2 * gravity * 1.18);
 export const jetFlight = (speed: number) => 2 * speed / gravity;
 export const waterFall = 1.13;
@@ -27,12 +26,19 @@ class Axis {
 // takes the barrier height back on each substep. No animation clock is used.
 export class Mechanism {
   private axes: Axis[];
+  private keys: Axis[] = [];
+  private fired = new Set<number>();
+  private strikes: number[] = [];
   private jetVelocities: number[] = [];
   private pressed = new Set<number>();
   private drive = new Axis();
   private gate = new Axis();
   private lever = new Axis();
-  private released = false;
+  private relay: ReturnType<typeof relayLayout>;
+  private ball = new Axis();
+  private fall = new Axis();
+  private struck = false;
+  private caught = false;
   private impacts = 0;
   private length: number;
   private slope: number;
@@ -40,6 +46,7 @@ export class Mechanism {
 
   constructor(readonly def: GimmickDef, seg: SegmentDef) {
     this.length = getSegmentLength(seg);
+    this.relay = relayLayout(this.length, def.triggerT);
     this.slope = seg.kind === 'line' ? Math.asin((seg.from[1] - seg.to[1]) / this.length) : 0;
     this.axes = Array.from({ length: def.machine ? strikeCount[def.machine] : 1 }, () => new Axis());
   }
@@ -56,32 +63,56 @@ export class Mechanism {
     const transferred = mass * keyMass * speed / (mass + keyMass);
     this.pressed.add(index);
     const kind = this.def.machine;
-    const impulse = clamp(transferred / keyMass, 0.3, 5);
+    const strikeSpeed = clamp(transferred / keyMass, 0.3, 5);
     if (hasGate(kind) || !kind) {
       // Pressure lever, with a preloaded return spring.
-      this.lever.v = 1.2 * impulse;
+      this.lever.v = 1.2 * strikeSpeed;
       return transferred;
     }
-    const a = this.axes[index];
-    this.impacts++;
-    if (kind === 'toast') a.v = 4.65 + impulse * 0.17;
-    if (kind === 'chimes') a.v = 1.9 * impulse;
-    if (kind === 'flags') a.v = impulse;
-    if (kind === 'fountains') {
-      a.v = jetSpeed + 0.08 * (impulse - 3);
-      this.jetVelocities[index] = a.v;
-    }
+    this.strikes[index] = strikeSpeed;
+    const key = new Axis();
+    key.v = 15 + 2.8 * strikeSpeed;
+    this.keys[index] = key;
     return transferred;
   }
 
+  private depressKey(i: number, dt: number, out: Record<string, number>) {
+    const key = this.keys[i];
+    const { id, machine } = this.def;
+    // A rocker transfers the downstroke to a hammer, latch or pump.
+    key.step(dt, -110 * key.x, 9);
+    if (key.x >= 1) {
+      key.x = 1;
+      key.v *= -0.32;
+    }
+    if (key.x < 0) key.x = key.v = 0;
+    out[id + ':key' + i] = key.x;
+    if (key.x < 0.74 || this.fired.has(i)) return;
+    this.fired.add(i);
+    this.impacts++;
+    const a = this.axes[i];
+    const impulse = this.strikes[i];
+    if (machine === 'chimes') a.v = 1.4 * impulse;
+    if (machine === 'toast') a.v = 4.65 + impulse * 0.17;
+    if (machine === 'flags') a.v = impulse;
+    if (machine === 'fountains') {
+      a.v = jetSpeed + 0.08 * (impulse - 3);
+      this.jetVelocities[i] = a.v;
+    }
+  }
+
   private dominoes(dt: number) {
-    const spacing = (this.length * (GATE_T - this.def.triggerT) - 0.27) / this.axes.length;
+    const { pitch, offset, run, fall, startY, drop } = this.relay;
     // Rotation about the lower edge. The tip must reach the next face before
     // angular momentum can transfer. Equal inertias, restitution 0.6.
-    const contact = Math.asin((spacing - 0.125) / tileHeight);
+    const contact = Math.asin((pitch - tileThickness) / tileHeight);
+    const ballHeight = startY + 0.215;
+    const reach = Math.hypot(offset, ballHeight);
+    const hit = Math.atan2(offset, ballHeight) - Math.asin((relayRadius + tileThickness / 2) / reach);
     for (let i = 0; i < this.impacts; i++) {
       const tile = this.axes[i];
-      if (tile.x >= 1.3) continue;
+      const limit = i < this.axes.length - 1 ? Math.acos(tileThickness / pitch) : 1.29;
+      if (tile.x >= limit) continue;
       tile.step(dt, 1.5 * gravity / tileHeight * Math.sin(tile.x + this.slope), 0.32);
       if (i === this.impacts - 1 && tile.x >= contact) {
         const next = this.axes[i + 1];
@@ -89,10 +120,36 @@ export class Mechanism {
           next.v = tile.v * 0.8;
           tile.v *= 0.2;
           this.impacts++;
-        } else this.released = true;
+        } else if (!this.struck && tile.x >= hit) {
+          // A captive ball leaves its detent only when the last tile touches it.
+          this.struck = true;
+          this.ball.v = 0.88 * tile.v * ballHeight;
+          tile.v *= 0.25;
+        }
       }
-      tile.stop(1.3);
+      tile.stop(limit);
     }
+    if (!this.struck) return;
+    if (this.ball.x < run) {
+      // Solid sphere on the secondary ramp (I = 2/5 mr²).
+      const angle = Math.atan2(fall, run);
+      this.ball.step(dt, 5 / 7 * gravity * Math.sin(angle + this.slope) * Math.cos(angle), 0.14);
+      // The padded backstop arrests forward motion above the hanging cup.
+      this.ball.stop(run);
+      return;
+    }
+    const load = 0.19, cup = 0.036, barrier = 0.066;
+    const total = load + cup + barrier;
+    if (!this.caught) {
+      this.fall.step(dt, gravity, 0);
+      if (this.fall.x < drop) return;
+      this.caught = true;
+      this.gate.v = this.fall.v * load / total;
+      this.fall.stop(drop);
+    }
+    // The loaded basket and the barrier share one inextensible rope.
+    this.gate.step(dt, gravity * (load + cup - barrier) / total, 1.45);
+    this.gate.stop(gateTravel);
   }
 
   private gearTrain(dt: number) {
@@ -106,15 +163,23 @@ export class Mechanism {
         if (this.lever.x < 0.76 + i * 0.21 || drop.x >= waterFall) continue;
         drop.step(dt, gravity, 0);
         if (drop.x >= waterFall) {
-          this.drive.v += 0.032 * r * Math.max(0, drop.v - this.drive.v * r) / inertia;
+          this.drive.v += 0.047 * r * Math.max(0, drop.v - this.drive.v * r) / inertia;
           this.impacts++;
           drop.stop(waterFall);
         }
       }
     }
-    this.drive.step(dt, 0, 0.98);
-    if (this.def.machine === 'gears') this.impacts = Math.min(10, Math.floor(this.drive.x / (Math.PI / 6)));
-    if (this.drive.x >= 2.3) this.released = true;
+    // A ratchet holds the load between strokes. Reel travel determines clearance.
+    const torque = 0.004 * gravity * reelRadius;
+    if (this.drive.v > 0) {
+      this.drive.v = Math.max(0, this.drive.v - dt * torque / inertia);
+      this.drive.step(dt, 0, 0.58);
+      this.drive.stop(gateTravel / reelRadius);
+    }
+    this.gate.x = Math.min(gateTravel, reelRadius * this.drive.x);
+    if (this.def.machine === 'gears') {
+      this.impacts = Math.min(strikeCount.gears, Math.floor(this.drive.x / (Math.PI / 6)));
+    }
   }
 
   step(dt: number, out: Record<string, number>) {
@@ -138,23 +203,24 @@ export class Mechanism {
         if (kind === 'domino') {
           this.axes[0].v = this.lever.v * 1.45;
           this.impacts = 1;
-        } else if (!wet) this.drive.v = this.lever.v * 1.18;
+        } else if (!wet) this.drive.v = this.lever.v * 1.33;
       }
-      if (kind === 'domino') this.dominoes(dt);
-      else this.gearTrain(dt);
-      if (this.released) {
-        // Spring assisted counterweight with a stop at the top of the posts.
-        this.gate.step(dt, 74 * (0.95 - this.gate.x) + gravity * 0.32, 12);
-        this.gate.stop(0.95);
-      }
+      if (kind === 'domino') {
+        this.dominoes(dt);
+        out[id + ':run'] = this.ball.x;
+        out[id + ':drop'] = this.fall.x;
+      } else this.gearTrain(dt);
       out[id + ':lever'] = this.lever.x;
       out[id + ':spin'] = this.drive.x;
       out[id + ':lift'] = this.gate.x;
-      this.resting = this.gate.x === 0.95 && (kind === 'domino'
-        ? this.axes.every(a => a.x === 1.3) : this.drive.v < 0.008);
+      this.resting = this.gate.x >= gateTravel - 1e-6 && (kind === 'domino'
+        ? this.axes.every(a => a.v === 0) : this.drive.v < 0.008);
     } else {
       let moving = false;
       for (const i of this.pressed) {
+        this.depressKey(i, dt, out);
+        if (this.keys[i].x > 0) moving = true;
+        if (!this.fired.has(i)) continue;
         const a = this.axes[i];
         if (kind === 'chimes') a.step(dt, -360 * a.x, 10);
         if (kind === 'flags') a.step(dt, 155 * (1 - a.x), 14);

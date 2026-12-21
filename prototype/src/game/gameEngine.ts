@@ -1,4 +1,4 @@
-import { strikeCount } from '../core/machines';
+import { gateClearance, hasGate, strikeCount } from '../core/machines';
 import * as THREE from 'three';
 import {
   cloneBalanceConfig,
@@ -381,6 +381,22 @@ export class GameEngine {
     if (wasReplay || this.sim.phase === 'running') {
       for (const g of this.sim.course.gimmicks) {
         if (!g.machine) continue;
+        if (hasGate(g.machine)) {
+          const phase = this.nextBeat.get(g.id + ':gate') ?? 0;
+          const lift = this.sim.getGimmickAnimProgress(g.id + ':lift');
+          if (phase === 0 && this.sim.getGimmickAnimProgress(g.id + ':lever') > 0) {
+            this.sound.playLatch('trip');
+            this.nextBeat.set(g.id + ':gate', 1);
+          }
+          if (phase <= 1 && g.machine === 'domino' && lift > 0) {
+            this.sound.playLatch('catch');
+            this.nextBeat.set(g.id + ':gate', 2);
+          }
+          if (phase < 3 && lift >= gateClearance) {
+            this.sound.playLatch('clear');
+            this.nextBeat.set(g.id + ':gate', 3);
+          }
+        }
         const progress = this.sim.getGimmickAnimProgress(g.id);
         const count = strikeCount[g.machine];
         let beat = this.nextBeat.get(g.id) ?? 0;
@@ -476,8 +492,6 @@ export class GameEngine {
     if (kind === 'water' || kind === 'duck') {
       this.particles.spawnBubbleBurst(this.sim.marblePos, 14, false);
       this.particles.spawnWaterRipple(this.sim.marblePos);
-    } else {
-      this.particles.spawnStarBurst(this.sim.marblePos, 10, 0xffd54f);
     }
   }
 

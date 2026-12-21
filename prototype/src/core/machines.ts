@@ -14,9 +14,32 @@ export const keyOffsets: Record<Machine, number[]> = {
 };
 
 export const strikeCount: Record<Machine, number> = {
-  domino: 9, gears: 10, bucket: 6, chimes: 7, flags: 5, toast: 3, fountains: 5,
+  domino: 7, gears: 10, bucket: 6, chimes: 7, flags: 5, toast: 3, fountains: 5,
 };
 export const gateClearance = 0.42;
+export const gateTravel = 0.95;
+export const reelRadius = 0.18;
+export const pulleyRadius = 0.18;
+export const relayRadius = 0.19;
+export const tileHeight = 0.78;
+export const tileThickness = 0.105;
+
+// Dimensions are shared by the solver and the model, in the local frame of the rail.
+export function relayLayout(length: number, triggerT: number) {
+  const start = length * triggerT;
+  const span = length * (GATE_T - triggerT);
+  const first = start + 0.29;
+  const pitch = (span * 0.49 - 0.29) / (strikeCount.domino - 1);
+  const last = first + pitch * (strikeCount.domino - 1);
+  const offset = 0.53;
+  const ballX = last + offset;
+  const basketX = start + span - 2 * pulleyRadius;
+  const run = basketX - ballX;
+  const fall = run * 0.24;
+  const startY = 0.24;
+  const drop = 0.22;
+  return { first, pitch, offset, ballX, basketX, run, fall, startY, drop };
+}
 
 const labels: Record<Machine, string> = {
   domino: 'ドミノ ふみきり', gears: 'はぐるま ゲート', bucket: 'バケツの すいもん',

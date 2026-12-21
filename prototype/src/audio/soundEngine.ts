@@ -391,6 +391,19 @@ export class SoundEngine {
     this.playTone('sine', 783.99, 783.99, 0.18, 0.18, 0.11);
   }
 
+  public playLatch(stage: 'trip' | 'catch' | 'clear'): void {
+    if (stage === 'trip') {
+      this.playNoiseBurst(760, 0.055, 0.105, 0);
+      this.playTone('triangle', 320, 135, 0.074, 0.10);
+    } else if (stage === 'catch') {
+      this.playTone('sine', 1050, 940, 0.19, 0.13);
+      this.playTone('sine', 2310, 2240, 0.11, 0.067);
+    } else {
+      this.playNoiseBurst(1700, 0.055, 0.068, 0);
+      this.playTone('sine', 1319, 1319, 0.23, 0.092);
+    }
+  }
+
   public playMachineBeat(kind: Machine, beat: number): void {
     const note = [523, 587, 659, 784, 880, 988, 1047][beat % 7];
     switch (kind) {

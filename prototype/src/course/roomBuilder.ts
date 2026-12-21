@@ -832,6 +832,34 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       handleMesh.castShadow = true;
       knifeGroup.add(handleMesh);
 
+      // The plate retracts the red pawl from the hinge so gravity can lower the bridge.
+      const input = evaluateSegment(lower[0], g.triggerT);
+      const base = new THREE.Vector3(input[0], input[1] - MARBLE_R, input[2]);
+      const red = trackMat(new THREE.MeshStandardMaterial({color: 0xe84139}));
+      const brass = trackMat(new THREE.MeshStandardMaterial({color: 0xffba36}));
+      const plate = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.34, 0.07, TRACK_W)), red);
+      plate.position.copy(base);
+      const f = computeSegmentFrame(lower[0], g.triggerT);
+      plate.rotation.z = Math.atan2(f.tangent[1], f.tangent[0]);
+      const linkage = new THREE.Group();
+      linkage.position.copy(base);
+      const linkageLength = pivot.position.distanceTo(base);
+      const rod = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(linkageLength, 0.09, 0.09)), brass);
+      rod.position.set((pivot.position.x - base.x) / 2, (pivot.position.y - base.y) / 2, -0.56);
+      rod.rotation.z = plate.rotation.z;
+      const arm = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.13, 0.09, 0.6)), brass);
+      arm.position.z = -0.3;
+      const pawl = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.12, 0.22, 0.16)), red);
+      pawl.position.set(pivot.position.x - base.x - 0.08, pivot.position.y - base.y + 0.085, -0.56);
+      linkage.add(rod, arm, pawl);
+      const hinge = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.17, 0.17, 0.15, 20)), brass);
+      hinge.rotation.x = Math.PI / 2;
+      hinge.position.z = -0.55;
+      const dog = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.32, 0.065, 0.17)), red);
+      dog.position.z = -0.55;
+      pivot.add(hinge, dog);
+      group.add(plate, linkage);
+
       pivot.add(knifeGroup);
       pivot.rotation.z = baseSlope + 0.59; // +34° 跳ね上がり待機
       group.add(pivot);
@@ -847,6 +875,10 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       gimmicks.set(g.id, {
         applyAnim(p) {
           const eased = clamp(p, 0, 1);
+          const pressed = Math.min(1, eased * 5);
+          plate.position.y = base.y - 0.05 * pressed;
+          linkage.position.y = base.y - 0.05 * pressed;
+          linkage.position.x = base.x - 0.24 * pressed;
           pivot.rotation.z = lerp(baseSlope + 0.59, baseSlope, eased);
         },
       });
@@ -1033,6 +1065,26 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       }
       duckGroup.add(headGroup);
 
+      // Side paddles share the boat's displacement, including braking at the pier.
+      const paddles = new THREE.Group();
+      paddles.position.set(-0.08, -0.02, 0);
+      const paddleGeo = trackGeo(new THREE.BoxGeometry(0.32, 0.057, 0.18));
+      const hubGeo = trackGeo(new THREE.CylinderGeometry(0.125, 0.125, 0.22, 14));
+      for (const side of [-1, 1]) {
+        const hub = new THREE.Mesh(hubGeo, beakMat);
+        hub.rotation.x = Math.PI / 2;
+        hub.position.z = side * 0.74;
+        paddles.add(hub);
+        for (let i = 0; i < 6; i++) {
+          const angle = i * Math.PI / 3;
+          const paddle = new THREE.Mesh(paddleGeo, i % 2 ? duckMat : beakMat);
+          paddle.rotation.z = angle;
+          paddle.position.set(Math.cos(angle) * 0.19, Math.sin(angle) * 0.19, side * 0.74);
+          paddles.add(paddle);
+        }
+      }
+      duckGroup.add(paddles);
+
       // 左右の翼
       for (const wz of [-0.68, 0.68]) {
         const wing = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.32, 12, 10)), duckMat);
@@ -1047,6 +1099,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
         applyAnim(p, timeSec) {
           const t = clamp(p, 0, 1);
           const x = lerp(-1.0, 2.8, t);
+          paddles.rotation.z = -(x + 1) / 0.33;
           const bob =
             t > 0 && t < 1
               ? Math.sin(t * Math.PI * 6) * 0.035
@@ -1338,6 +1391,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       goalWobbleTime = 0;
     },
     dispose() {
+      group.traverse(obj => { if (obj instanceof THREE.InstancedMesh) obj.dispose(); });
       for (const g of geometries) g.dispose();
       for (const m of materials) m.dispose();
     },
