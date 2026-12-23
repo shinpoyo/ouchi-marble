@@ -1,3 +1,5 @@
+import type { Cue } from './core/rig';
+
 export type Vec3 = readonly [number, number, number];
 export type MutableVec3 = [number, number, number];
 export type MutableVec4 = [number, number, number, number];
@@ -19,7 +21,7 @@ export type SurfaceType =
   | 'water'
   | 'air';
 
-export type SegmentKind = 'line' | 'arcXZ' | 'arcXY' | 'drop' | 'ferry';
+export type SegmentKind = 'line' | 'arcXZ' | 'drop';
 
 export interface BaseSegmentDef {
   id: string;
@@ -27,6 +29,8 @@ export interface BaseSegmentDef {
   surface: SurfaceType;
   label: string;
   visualStyle: string;
+  /** No lane here: a moving part carries the marble across. */
+  gap?: boolean;
 }
 
 export interface LineSegmentDef extends BaseSegmentDef {
@@ -47,50 +51,27 @@ export interface ArcXZSegmentDef extends BaseSegmentDef {
   speed: number;
 }
 
-export interface ArcXYSegmentDef extends BaseSegmentDef {
-  kind: 'arcXY';
-  center: readonly [number, number]; // [cx, cy]
-  z: number;
-  radius: number;
-  angleStartDeg: number;
-  angleEndDeg: number;
-  speed: number;
-}
-
 export interface DropSegmentDef extends BaseSegmentDef {
   kind: 'drop';
   from: Vec3;
   to: Vec3;
 }
 
-export interface FerrySegmentDef extends BaseSegmentDef {
-  kind: 'ferry';
-  from: Vec3;
-  to: Vec3;
-  durationSec: number;
-  bobAmp: number;
-  bobFreq: number;
-}
-
 export type SegmentDef =
   | LineSegmentDef
   | ArcXZSegmentDef
-  | ArcXYSegmentDef
-  | DropSegmentDef
-  | FerrySegmentDef;
+  | DropSegmentDef;
 
-export type Machine = 'domino' | 'gears' | 'bucket' | 'chimes' | 'flags' | 'toast' | 'fountains';
-export type GimmickSoundKind = 'bridge' | 'water' | 'duck';
+export type Machine =
+  | 'domino' | 'gears' | 'bucket' | 'chimes' | 'flags' | 'toast' | 'fountains'
+  | 'knife' | 'ferry' | 'lift';
 
 export interface GimmickDef {
   id: string;
   name: string;
   segIndex: number;
   triggerT: number;
-  machine?: Machine;
-  soundKind?: GimmickSoundKind;
-  /** 連動する次セグメントがあるか（アヒルボートや水車など） */
-  syncNextSeg?: boolean;
+  machine: Machine;
 }
 
 export interface StarDef {
@@ -138,46 +119,27 @@ export type GamePhase =
   | 'intro'
   | 'running'
   | 'goal_delay'
-  | 'goal'
-  | 'replay';
-
-export interface CameraLogEntry {
-  mode: CameraMode;
-  timeSec: number;
-  phase: GamePhase;
-}
+  | 'goal';
 
 export type CollisionSurfaceKind =
   | SurfaceType
   | 'can'
   | 'bumper'
   | 'marble'
-  | 'catcher';
+  | 'part'
+  | Cue;
 
 export interface CollisionImpactEvent {
   surface: CollisionSurfaceKind;
   impactSpeed: number;
   pos: MutableVec3;
+  /** Pitch of a tone bar, counted from the lowest. */
+  note?: number;
 }
 
-export interface ExtraMarblePose {
+export interface MarblePose {
   pos: MutableVec3;
   quat: MutableVec4;
-}
-
-export interface ReplayFrame {
-  timeSec: number;
-  pos: MutableVec3;
-  quat: MutableVec4;
-  tangent: MutableVec3;
-  segIndex: number;
-  segT: number;
-  surface: SurfaceType;
-  progressRatio: number;
-  gimmickAnim: Record<string, number>;
-  collectedStars: boolean[];
-  extraMarbles?: ExtraMarblePose[];
-  collisions?: CollisionImpactEvent[];
 }
 
 export interface CourseSaveRecord {
@@ -203,8 +165,6 @@ export interface RunMetrics {
   elapsedSec: number;
   cleanRunTimeSec: number;
   cameraSwitchCount: number;
-  cameraLog: CameraLogEntry[];
-  replayFrameCount: number;
 }
 
 export interface CameraProfile {

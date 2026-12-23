@@ -1,9 +1,7 @@
-import type {
-  CollisionSurfaceKind,
-  GimmickSoundKind,
-  Machine,
-  SurfaceType,
-} from '../types';
+import type { CollisionImpactEvent, SurfaceType } from '../types';
+
+/** C major, one tone bar each. */
+const SCALE = [523, 587, 659, 784, 880, 988, 1047];
 
 /**
  * Web Audio API による完全手続き合成サウンドエンジン（外部音声ファイルなし）
@@ -17,7 +15,7 @@ export class SoundEngine {
   private rollStarted = false;
   private muted = false;
   private ceramicChimeAcc = 0;
-  private lastImpactMs = 0;
+  private readonly lastImpactMs = new Map<string, number>();
   private silentPrimed = false;
   private lifecycleBound = false;
 
@@ -284,30 +282,25 @@ export class SoundEngine {
     }
   }
 
-  /**
-   * 物理衝突インパルス（速度）に応じたリアルタイム衝突音合成
-   * - 空き缶: カラン！コロン！（金属倍音）
-   * - ビー玉同士: カチッ！チリン！（ガラス玉高音）
-   * - バンパー: コツン！カツン！
-   * - 床/壁/受け皿: 材質別インパクト音
-   */
-  public playCollisionImpact(
-    surface: CollisionSurfaceKind,
-    impactSpeed: number
-  ): void {
+  /** Every sound of the run is a contact the solver reported, as loud as the hit was hard and near. */
+  public playImpact({ surface, impactSpeed, note }: CollisionImpactEvent, distance: number): void {
     if (!this.ctx || !this.masterGain || this.muted) return;
     if (this.ctx.state !== 'running') return;
-    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    if (nowMs - this.lastImpactMs < 35) return;
-    this.lastImpactMs = nowMs;
+    // Many tiles or drops can land together. A few voices of each kind are enough.
+    const nowMs = performance.now();
+    const voice = surface + (note ?? '');
+    if (nowMs - (this.lastImpactMs.get(voice) ?? -1000) < (surface === 'water' ? 55 : 32)) return;
+    this.lastImpactMs.set(voice, nowMs);
 
+    const near = 1 / (1 + (distance / 6) ** 2);
+    if (near < 0.12) return;
     const strength = Math.min(1, Math.max(0.1, (impactSpeed - 0.2) / 5.2));
     const jitter = 0.94 + Math.random() * 0.12;
 
     switch (surface) {
       case 'can': {
         // 金属空き缶「カラン！コロン！」
-        const gain = 0.07 + strength * 0.14;
+        const gain = near * (0.07 + strength * 0.14);
         this.playTone('sine', 740 * jitter, 710 * jitter, 0.2, gain, 0);
         this.playTone('sine', 1190 * jitter, 1140 * jitter, 0.17, gain * 0.75, 0);
         this.playTone('sine', 1940 * jitter, 1860 * jitter, 0.13, gain * 0.5, 0);
@@ -316,50 +309,117 @@ export class SoundEngine {
       }
       case 'marble': {
         // ガラス玉同士「カチッ！チリン！」
-        const gain = 0.06 + strength * 0.13;
+        const gain = near * (0.06 + strength * 0.13);
         this.playTone('sine', 2480 * jitter, 2320 * jitter, 0.045, gain, 0);
         this.playTone('sine', 3920 * jitter, 3700 * jitter, 0.032, gain * 0.65, 0);
         break;
       }
       case 'bumper': {
         // 押しピン・角砂糖・あわバンパー「コツン！カツン！」
-        const gain = 0.06 + strength * 0.14;
+        const gain = near * (0.06 + strength * 0.14);
         this.playTone('triangle', 960 * jitter, 640 * jitter, 0.065, gain, 0);
         this.playTone('sine', 1860 * jitter, 1520 * jitter, 0.04, gain * 0.55, 0);
         break;
       }
       case 'metal': {
-        const gain = 0.05 + strength * 0.1;
+        const gain = near * (0.05 + strength * 0.1);
         this.playTone('sine', 1420 * jitter, 1340 * jitter, 0.09, gain, 0);
         this.playTone('sine', 2280 * jitter, 2140 * jitter, 0.06, gain * 0.5, 0);
         break;
       }
       case 'ceramic': {
-        const gain = 0.05 + strength * 0.11;
+        const gain = near * (0.05 + strength * 0.11);
         this.playTone('sine', 1240 * jitter, 1080 * jitter, 0.07, gain, 0);
         this.playTone('triangle', 620 * jitter, 520 * jitter, 0.05, gain * 0.55, 0);
         break;
       }
       case 'water': {
-        const gain = 0.05 + strength * 0.1;
-        this.playTone('sine', 420 * jitter, 240 * jitter, 0.1, gain, 0);
-        this.playNoiseBurst(860, 0.07, gain * 0.7, 0);
+        const gain = near * (0.025 + strength * 0.06);
+        this.playTone('sine', (620 + Math.random() * 520) * jitter, 300 * jitter, 0.07, gain, 0);
+        this.playNoiseBurst(1500 * jitter, 0.05, gain * 0.7, 0);
         break;
       }
       case 'soap': {
-        const gain = 0.04 + strength * 0.09;
+        const gain = near * (0.04 + strength * 0.09);
         this.playTone('sine', 540 * jitter, 760 * jitter, 0.06, gain, 0);
         break;
       }
-      case 'catcher':
+      case 'latch': {
+        const gain = near * (0.05 + strength * 0.12);
+        this.playNoiseBurst(760 * jitter, 0.05, gain, 0);
+        this.playTone('triangle', 330 * jitter, 150 * jitter, 0.07, gain, 0);
+        break;
+      }
+      case 'domino': {
+        const gain = near * (0.06 + strength * 0.12);
+        this.playNoiseBurst(1600 * jitter, 0.04, gain * 0.8, 0);
+        this.playTone('triangle', 720 * jitter, 380 * jitter, 0.055, gain, 0);
+        break;
+      }
+      case 'relay': {
+        const gain = near * (0.06 + strength * 0.12);
+        this.playTone('sine', 1050 * jitter, 960 * jitter, 0.17, gain, 0);
+        this.playTone('sine', 2310 * jitter, 2240 * jitter, 0.1, gain * 0.5, 0);
+        break;
+      }
+      case 'gear': {
+        const gain = near * (0.03 + strength * 0.08);
+        this.playNoiseBurst(2600 * jitter, 0.03, gain, 0);
+        this.playTone('sine', 1020 * jitter, 760 * jitter, 0.04, gain, 0);
+        break;
+      }
+      case 'gate':
+      case 'weight': {
+        const gain = near * (0.06 + strength * 0.14);
+        this.playTone('triangle', 230 * jitter, 130 * jitter, 0.1, gain, 0);
+        this.playNoiseBurst(900 * jitter, 0.05, gain * 0.6, 0);
+        break;
+      }
+      case 'note': {
+        const pitch = SCALE[note ?? 0], gain = near * (0.09 + strength * 0.14);
+        this.playTone('sine', pitch, pitch, 0.42, gain, 0);
+        this.playTone('sine', pitch * 3.9, pitch * 3.9, 0.07, gain * 0.24, 0);
+        break;
+      }
+      case 'flag': {
+        const gain = near * (0.05 + strength * 0.08);
+        this.playNoiseBurst(1850 * jitter, 0.07, gain, 0);
+        this.playTone('triangle', 880 * jitter, 620 * jitter, 0.05, gain * 0.7, 0);
+        break;
+      }
+      case 'toast': {
+        const gain = near * (0.05 + strength * 0.09);
+        this.playTone('triangle', 300 * jitter, 900 * jitter, 0.1, gain, 0);
+        this.playNoiseBurst(1300 * jitter, 0.05, gain * 0.7, 0);
+        break;
+      }
+      case 'piston': {
+        const gain = near * (0.05 + strength * 0.09);
+        this.playNoiseBurst(740 * jitter, 0.1, gain * 0.6, 0);
+        this.playTone('sine', 380 * jitter, 920 * jitter, 0.1, gain, 0);
+        break;
+      }
+      case 'knife': {
+        const gain = near * (0.05 + strength * 0.12);
+        this.playTone('sine', 1480 * jitter, 1460 * jitter, 0.26, gain, 0);
+        this.playTone('sine', 2510 * jitter, 2490 * jitter, 0.18, gain * 0.55, 0);
+        this.playTone('triangle', 420 * jitter, 250 * jitter, 0.06, gain, 0);
+        break;
+      }
+      case 'dock': {
+        const gain = near * (0.05 + strength * 0.11);
+        this.playTone('triangle', 260 * jitter, 170 * jitter, 0.08, gain, 0);
+        this.playNoiseBurst(520 * jitter, 0.05, gain * 0.5, 0);
+        break;
+      }
       case 'paper': {
-        const gain = 0.05 + strength * 0.1;
+        const gain = near * (0.05 + strength * 0.1);
         this.playTone('triangle', 260 * jitter, 165 * jitter, 0.08, gain, 0);
         break;
       }
       case 'wood':
       default: {
-        const gain = 0.045 + strength * 0.11;
+        const gain = near * (0.045 + strength * 0.11);
         this.playTone('triangle', 460 * jitter, 290 * jitter, 0.06, gain, 0);
         this.playTone('sine', 880 * jitter, 680 * jitter, 0.03, gain * 0.4, 0);
         break;
@@ -391,67 +451,9 @@ export class SoundEngine {
     this.playTone('sine', 783.99, 783.99, 0.18, 0.18, 0.11);
   }
 
-  public playLatch(stage: 'trip' | 'catch' | 'clear'): void {
-    if (stage === 'trip') {
-      this.playNoiseBurst(760, 0.055, 0.105, 0);
-      this.playTone('triangle', 320, 135, 0.074, 0.10);
-    } else if (stage === 'catch') {
-      this.playTone('sine', 1050, 940, 0.19, 0.13);
-      this.playTone('sine', 2310, 2240, 0.11, 0.067);
-    } else {
-      this.playNoiseBurst(1700, 0.055, 0.068, 0);
-      this.playTone('sine', 1319, 1319, 0.23, 0.092);
-    }
-  }
-
-  public playMachineBeat(kind: Machine, beat: number): void {
-    const note = [523, 587, 659, 784, 880, 988, 1047][beat % 7];
-    switch (kind) {
-      case 'domino':
-        this.playNoiseBurst(1600, 0.045, 0.08, 0);
-        this.playTone('triangle', 650 + beat * 32, 360, 0.055, 0.09);
-        break;
-      case 'gears':
-        this.playNoiseBurst(2600, 0.035, 0.055, 0);
-        this.playTone('sine', beat % 2 ? 890 : 1160, 750, 0.04, 0.06);
-        break;
-      case 'chimes':
-        this.playTone('sine', note, note, 0.32, 0.16);
-        this.playTone('sine', note * 3, note * 3, 0.06, 0.035);
-        break;
-      case 'flags':
-        this.playNoiseBurst(1850, 0.07, 0.09, 0);
-        this.playTone('triangle', note, note * 0.7, 0.05, 0.055);
-        break;
-      case 'toast':
-        this.playTone('triangle', note * 0.48, note * 1.55, 0.115, 0.11);
-        this.playNoiseBurst(1300, 0.05, 0.08, 0);
-        break;
-      case 'bucket':
-      case 'fountains':
-        this.playNoiseBurst(740, 0.105, 0.045, 0);
-        this.playTone('sine', 0.64 * note, note * 1.23, 0.1, 0.1);
-        break;
-    }
-  }
-
-  public playGimmick(kind: GimmickSoundKind): void {
-    switch (kind) {
-      case 'bridge':
-        this.playNoiseBurst(1050, 0.09, 0.1, 0);
-        this.playTone('triangle', 510, 380, 0.13, 0.13, 0.12);
-        break;
-      case 'water':
-        this.playNoiseBurst(900, 0.11, 0.14, 0);
-        this.playTone('sine', 520, 860, 0.14, 0.16, 0.03);
-        break;
-      case 'duck':
-        this.playNoiseBurst(900, 0.1, 0.1, 0);
-        this.playTone('sawtooth', 520, 440, 0.08, 0.11, 0.02);
-        this.playTone('sawtooth', 520, 440, 0.08, 0.11, 0.12);
-        break;
-    }
-
+  public playDuck(): void {
+    this.playTone('sawtooth', 520, 440, 0.08, 0.1, 0.02);
+    this.playTone('sawtooth', 520, 440, 0.08, 0.1, 0.12);
   }
 
   public playStarCollect(): void {

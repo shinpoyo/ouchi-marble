@@ -1,8 +1,24 @@
-import type { CourseDef, CourseId } from '../types';
+import type { ArcXZSegmentDef, CourseDef, CourseId, Vec3 } from '../types';
+import { FERRY, LIFT } from './bathRigs';
 import { addUpperTrack } from './upperTrack';
 import { UI_STRINGS } from '../ui/strings';
 
 export const COURSE_ORDER: readonly CourseId[] = ['desk', 'breakfast', 'bath'];
+
+/** Two arcs that move the lane sideways without a kink. The lane runs along X at both ends. */
+function sBend(from: Vec3, dz: number, radius: number, drop: number, piece: Omit<ArcXZSegmentDef, 'kind' | 'center' | 'radius' | 'yStart' | 'yEnd' | 'angleStartDeg' | 'angleEndDeg'>) {
+  const angle = Math.acos(1 - Math.abs(dz) / (2 * radius));
+  const deg = angle * 180 / Math.PI, side = Math.sign(dz);
+  const [x, y, z] = from;
+  const arcs: ArcXZSegmentDef[] = [
+    { ...piece, id: piece.id + 'a', kind: 'arcXZ', radius, center: [x, z + side * radius],
+      angleStartDeg: -90 * side, angleEndDeg: (deg - 90) * side, yStart: y, yEnd: y - drop / 2 },
+    { ...piece, id: piece.id + 'b', kind: 'arcXZ', radius, center: [x + 2 * radius * Math.sin(angle), z + dz - side * radius],
+      angleStartDeg: (90 + deg) * side, angleEndDeg: 90 * side, yStart: y - drop / 2, yEnd: y - drop },
+  ];
+  const to: Vec3 = [x + 2 * radius * Math.sin(angle), y - drop, z + dz];
+  return { arcs, to };
+}
 
 export const DESK_COURSE: CourseDef = addUpperTrack({
   id: 'desk',
@@ -108,7 +124,7 @@ export const DESK_COURSE: CourseDef = addUpperTrack({
   ],
   gimmicks: [],
   stars: [
-    { id: 'desk_star1', pos: [3.9, 4.74, -1.6], segIndex: 2, segT: 0.5 },
+    { id: 'desk_star1', pos: [7.85, 4.25, 0.25], segIndex: 3, segT: 0.5 },
     { id: 'desk_star2', pos: [-2.6, 3.25, 2.1], segIndex: 5, segT: 0.5 },
     { id: 'desk_star3', pos: [-8.31, 2.64, 2.1], segIndex: 7, segT: 0.5 },
   ],
@@ -170,6 +186,7 @@ export const BREAKFAST_COURSE: CourseDef = addUpperTrack({
       speed: 2.0,
       label: 'バターナイフの はし',
       visualStyle: 'butter_knife',
+      gap: true,
     },
     {
       id: 'bf_s2',
@@ -235,18 +252,10 @@ export const BREAKFAST_COURSE: CourseDef = addUpperTrack({
       visualStyle: 'can_drop',
     },
   ],
-  gimmicks: [
-    {
-      id: 'bf_g1',
-      name: 'バターナイフ はねばし',
-      segIndex: 0,
-      triggerT: 0.48,
-      soundKind: 'bridge',
-    },
-  ],
+  gimmicks: [],
   stars: [
     { id: 'bf_star1', pos: [-4.2, 4.65, -1.2], segIndex: 1, segT: 0.5 },
-    { id: 'bf_star2', pos: [1.62, 4.1, -0.417], segIndex: 3, segT: 0.5 },
+    { id: 'bf_star2', pos: [3.58, 3.78, 0.66], segIndex: 4, segT: 0.5 },
     { id: 'bf_star3', pos: [9.11, 2.68, 0.6], segIndex: 6, segT: 0.5 },
   ],
   bumpers: [
@@ -280,6 +289,15 @@ export const BREAKFAST_COURSE: CourseDef = addUpperTrack({
   ],
 });
 
+const lagoon = sBend([-5.9, 1.51, -1], 1.6, 2.4, 0.385, {
+  id: 'bath_s1', surface: 'soap', speed: 2, label: 'あわの くねくね', visualStyle: 'chute',
+});
+const dock: Vec3 = [FERRY.dock, FERRY.floor + 0.25, 0.6];
+const quay: Vec3 = [FERRY.dock + FERRY.deck + FERRY.travel + 0.31, FERRY.pier + 0.24, 0.6];
+const doorway: Vec3 = [LIFT.entry, 0.53, 0.6];
+const cageX = LIFT.entry + LIFT.length - 0.25;
+const upstairs: Vec3 = [LIFT.entry + LIFT.length + 0.06, LIFT.high + 0.25, 0.6];
+
 export const BATH_COURSE: CourseDef = addUpperTrack({
   id: 'bath',
   name: UI_STRINGS.course_bath,
@@ -289,161 +307,57 @@ export const BATH_COURSE: CourseDef = addUpperTrack({
   goalCanPos: [10.0, 0.85, 0.6],
   segments: [
     {
-      id: 'bath_s0',
-      kind: 'line',
-      from: [-10.2, 6.2, -1.0],
-      to: [-5.6, 3.8, -0.4],
-      surface: 'soap',
-      speed: 2.1,
-      label: 'せっけん すべりだい',
-      visualStyle: 'soap_slide',
+      id: 'bath_s0', kind: 'line', from: [-10.2, 2, -1], to: [-5.9, 1.51, -1],
+      surface: 'soap', speed: 2.1, label: 'せっけん すべりだい', visualStyle: 'soap_slide',
+    },
+    ...lagoon.arcs,
+    {
+      id: 'bath_s2', kind: 'line', from: lagoon.to, to: dock,
+      surface: 'soap', speed: 1.8, label: 'みずべの せっけん さか', visualStyle: 'soap_pier',
     },
     {
-      id: 'bath_s1',
-      kind: 'line',
-      from: [-5.6, 3.8, -0.4],
-      to: [-3.2, 1.6, 0.4],
-      surface: 'soap',
-      speed: 2.1,
-      label: 'あわの すべりだい',
-      visualStyle: 'chute',
+      id: 'bath_s3', kind: 'line', gap: true, from: dock, to: quay,
+      surface: 'water', speed: 1, label: 'アヒル ボート わたし', visualStyle: 'duck_ferry',
     },
     {
-      id: 'bath_s2',
-      kind: 'line',
-      from: [-3.2, 1.6, 0.4],
-      to: [-1.0, 0.85, 0.6],
-      surface: 'soap',
-      speed: 1.8,
-      label: 'みずべの せっけん さか',
-      visualStyle: 'soap_pier',
+      id: 'bath_s4', kind: 'line', from: quay, to: doorway,
+      surface: 'ceramic', speed: 1.7, label: 'タイル さんばし', visualStyle: 'tile_pier',
     },
     {
-      id: 'bath_s3',
-      kind: 'ferry',
-      from: [-1.0, 0.85, 0.6],
-      to: [2.8, 0.85, 0.6],
-      surface: 'water',
-      durationSec: 2.3,
-      bobAmp: 0.035,
-      bobFreq: 6,
-      label: 'アヒル ボート わたし',
-      visualStyle: 'duck_ferry',
+      id: 'bath_s5', kind: 'line', gap: true, from: doorway, to: [cageX, LIFT.low + 0.27, 0.6],
+      surface: 'metal', speed: 1, label: 'てんびんの かご', visualStyle: 'cage',
     },
     {
-      id: 'bath_s4',
-      kind: 'line',
-      from: [2.8, 0.85, 0.6],
-      to: [4.8, 0.85, 0.6],
-      surface: 'ceramic',
-      speed: 1.7,
-      label: 'タイル さんばし',
-      visualStyle: 'tile_pier',
+      id: 'bath_s6', kind: 'line', gap: true, from: [cageX, LIFT.low + 0.27, 0.6], to: [cageX, LIFT.high + 0.27, 0.6],
+      surface: 'metal', speed: 1, label: 'シャワー てんびん リフト', visualStyle: 'cage',
     },
     {
-      id: 'bath_s5',
-      kind: 'arcXY',
-      center: [4.8, 2.75],
-      z: 0.6,
-      radius: 1.9,
-      angleStartDeg: -90,
-      angleEndDeg: -270,
-      surface: 'water',
-      speed: 2.3,
-      label: 'シャワー すいしゃ',
-      visualStyle: 'waterwheel',
+      id: 'bath_s7', kind: 'line', gap: true, from: [cageX, LIFT.high + 0.27, 0.6], to: upstairs,
+      surface: 'metal', speed: 1, label: 'リフトの でぐち', visualStyle: 'cage',
     },
     {
-      id: 'bath_landing',
-      kind: 'line',
-      from: [4.8, 4.65, 0.6],
-      to: [5.74, 4.65, 0.6],
-      surface: 'metal',
-      speed: 1.65,
-      label: 'すいしゃの でぐち',
-      visualStyle: 'tray',
+      id: 'bath_s8', kind: 'line', from: upstairs, to: [8.1, 2.36, 0.6],
+      surface: 'soap', speed: 1.8, label: 'シャンプー スライダー', visualStyle: 'shampoo_slide',
     },
     {
-      id: 'bath_s6',
-      kind: 'line',
-      from: [5.74, 4.65, 0.6],
-      to: [8.1, 2.55, 0.6],
-      surface: 'soap',
-      speed: 2.7,
-      label: 'シャンプー スライダー',
-      visualStyle: 'shampoo_slide',
+      id: 'bath_s9', kind: 'line', from: [8.1, 2.36, 0.6], to: [9.42, 2.18, 0.6],
+      surface: 'metal', speed: 1.6, label: 'ゴールの とい', visualStyle: 'chute',
     },
     {
-      id: 'bath_s7',
-      kind: 'line',
-      from: [8.1, 2.55, 0.6],
-      to: [9.42, 2.18, 0.6],
-      surface: 'metal',
-      speed: 1.25,
-      label: 'ゴールの とい',
-      visualStyle: 'chute',
-    },
-    {
-      id: 'bath_s8',
-      kind: 'drop',
-      from: [9.42, 2.18, 0.6],
-      to: [10.0, 0.45, 0.6],
-      surface: 'metal',
-      label: 'あきかん ゴール',
-      visualStyle: 'can_drop',
+      id: 'bath_s10', kind: 'drop', from: [9.42, 2.18, 0.6], to: [10, 0.45, 0.6],
+      surface: 'metal', label: 'あきかん ゴール', visualStyle: 'can_drop',
     },
   ],
-  gimmicks: [
-    {
-      id: 'bath_g2',
-      name: 'アヒル ボート わたし',
-      segIndex: 2,
-      triggerT: 0.9,
-      soundKind: 'duck',
-      syncNextSeg: true,
-    },
-    {
-      id: 'bath_g3',
-      name: 'シャワー すいしゃ',
-      segIndex: 4,
-      triggerT: 0.9,
-      soundKind: 'water',
-      syncNextSeg: true,
-    },
-  ],
+  gimmicks: [],
   stars: [
-    { id: 'bath_star1', pos: [-4.4, 3.05, 0.0], segIndex: 1, segT: 0.5 },
-    { id: 'bath_star2', pos: [0.9, 1.25, 0.6], segIndex: 3, segT: 0.5 },
-    { id: 'bath_star3', pos: [4.8, 4.9, 0.6], segIndex: 5, segT: 0.96 },
+    { id: 'bath_star1', pos: [-4.1, 1.75, -0.2], segIndex: 1, segT: 1 },
+    { id: 'bath_star2', pos: [1.4, 1.25, 0.6], segIndex: 4, segT: 0.5 },
+    { id: 'bath_star3', pos: [7, 2.95, 0.6], segIndex: 9, segT: 0.5 },
   ],
   bumpers: [
-    {
-      id: 'bath_b1',
-      segIndex: 0,
-      segT: 0.32,
-      lateralOffset: 0.39,
-      radius: 0.11,
-      height: 0.32,
-      style: 'foam_bubble',
-    },
-    {
-      id: 'bath_b2',
-      segIndex: 0,
-      segT: 0.54,
-      lateralOffset: -0.39,
-      radius: 0.11,
-      height: 0.32,
-      style: 'foam_bubble',
-    },
-    {
-      id: 'bath_b3',
-      segIndex: 7,
-      segT: 0.44,
-      lateralOffset: 0.39,
-      radius: 0.11,
-      height: 0.32,
-      style: 'foam_bubble',
-    },
+    { id: 'bath_b1', segIndex: 2, segT: 0.5, lateralOffset: 0.39, radius: 0.11, height: 0.32, style: 'foam_bubble' },
+    { id: 'bath_b2', segIndex: 9, segT: 0.35, lateralOffset: -0.39, radius: 0.11, height: 0.32, style: 'foam_bubble' },
+    { id: 'bath_b3', segIndex: 9, segT: 0.7, lateralOffset: 0.39, radius: 0.11, height: 0.32, style: 'foam_bubble' },
   ],
 });
 

@@ -1,13 +1,13 @@
-import { gateClearance, hasGate, strikeCount } from '../core/machines';
 import * as THREE from 'three';
 import {
   cloneBalanceConfig,
   DEFAULT_BALANCE_CONFIG,
 } from '../balanceConfig';
 import { SoundEngine } from '../audio/soundEngine';
-import { COURSES, getCourse } from '../core/courses';
+import { COURSES } from '../core/courses';
 import { ProgressStore } from '../core/progress';
 import { MarbleSimulation, type SimEvent } from '../core/simulation';
+import { dist3 } from '../core/trackMath';
 import {
   buildRoom,
   createMarbleMesh,
@@ -19,7 +19,6 @@ import type {
   CameraMode,
   CourseId,
   GamePhase,
-  GimmickSoundKind,
   MarbleCount,
   MutableVec3,
   MutableVec4,
@@ -111,8 +110,8 @@ export class GameEngine {
   public readonly sim: MarbleSimulation;
 
   private room: BuiltRoom | null = null;
-  private marbleGroup: THREE.Group;
-  private extraMarbleGroups: [THREE.Group, THREE.Group];
+  /** The lead marble first. */
+  private readonly marbles: THREE.Group[];
   private marbleCount: MarbleCount = 1;
 
   private screen: ScreenId = 'title';
@@ -121,24 +120,12 @@ export class GameEngine {
   private rafId = 0;
   private lastFrameMs = 0;
   private accumulator = 0;
-  private previousFrame?: {
-    pos: MutableVec3;
-    quat: MutableVec4;
-    extras: MarbleSimulation['extraMarbles'];
-    mechanisms: Record<string, number>;
-    segment: number;
-    t: number;
-  };
   private readonly rotationBuffer = new THREE.Quaternion();
   private visualTime = 0;
   private soapBubbleAcc = 0;
   private overviewPointer: THREE.Sprite;
   private pausedByBackground = false;
   private orientationTimers: number[] = [];
-  private nextBeat = new Map<string, number>();
-  private replayTriggeredGimmicks = new Set<string>();
-  private replayPrevStars: boolean[] = [];
-  private replayGoalTriggered = false;
   private uiListeners = new Set<(snap: EngineUiSnapshot) => void>();
 
   constructor(
@@ -206,24 +193,17 @@ export class GameEngine {
     this.overviewPointer.renderOrder = 20;
     this.overviewPointer.center.set(0.5, -0.06);
     this.scene.add(this.overviewPointer);
-    this.cameraRig = new CameraRig(width / height, this.config);
+    this.cameraRig = new CameraRig(width, height, this.config);
     this.cameraRig.setSmoothSwitch(saveData.smoothCamera);
     this.cameraRig.setMode(saveData.defaultCamera, true);
 
     this.particles = new ParticleSystem();
     this.scene.add(this.particles.group);
 
-    this.marbleGroup = createMarbleMesh(this.config.marbleRadius, 'blue');
-    this.scene.add(this.marbleGroup);
+    this.marbles = (['blue', 'red', 'yellow'] as const)
+      .map(color => createMarbleMesh(this.config.marbleRadius, color));
+    this.scene.add(...this.marbles);
 
-    const extraRed = createMarbleMesh(this.config.marbleRadius, 'red');
-    const extraYellow = createMarbleMesh(this.config.marbleRadius, 'yellow');
-    extraRed.visible = false;
-    extraYellow.visible = false;
-    this.extraMarbleGroups = [extraRed, extraYellow];
-    this.scene.add(extraRed, extraYellow);
-
-    this.loadRoom('desk');
     this.goTitle();
 
     window.addEventListener('resize', this.handleResize);
@@ -305,6 +285,24 @@ export class GameEngine {
       this.tick(rawDt);
     };
     this.rafId = requestAnimationFrame(loop);
+    this.warmUp();
+  }
+
+  /** Browsers compile the solver during its first steps. Take those behind the title screen. */
+  private warmUp(): void {
+    const { fixedDt } = this.config;
+    const trial = new MarbleSimulation('bath', this.config, 1);
+    let left = 45;
+    const next = () => {
+      if (this.screen !== 'title' || left === 0) {
+        trial.dispose();
+        return;
+      }
+      if (left-- === 45) trial.startCourse('bath');
+      else trial.step(fixedDt);
+      window.setTimeout(next, 20);
+    };
+    window.setTimeout(next, 250);
   }
 
   private tick(rawDt: number): void {
@@ -314,36 +312,12 @@ export class GameEngine {
     if (this.screen === 'title') {
       this.sound.stopRolling();
       this.cameraRig.updateTitleDemo(rawDt);
-      this.marbleGroup.visible = true;
-      const startP = this.sim.marblePos;
-      this.marbleGroup.position.set(
-        startP[0],
-        startP[1] + Math.abs(Math.sin(this.visualTime * 2.4)) * 0.25,
-        startP[2]
-      );
-      this.marbleGroup.rotation.set(
-        this.visualTime * 0.6,
-        this.visualTime * 0.9,
-        0
-      );
-      const showExtras = this.marbleCount === 3;
-      this.extraMarbleGroups.forEach((grp, i) => {
-        grp.visible = showExtras;
-        if (showExtras) {
-          const side = i === 0 ? -0.45 : 0.45;
-          const phaseOffset = i === 0 ? 0.9 : 1.8;
-          grp.position.set(
-            startP[0] + (i === 0 ? 0.35 : -0.25),
-            startP[1] +
-              Math.abs(Math.sin(this.visualTime * 2.4 + phaseOffset)) * 0.25,
-            startP[2] + side
-          );
-          grp.rotation.set(
-            this.visualTime * (0.7 + i * 0.2),
-            this.visualTime * (1.1 - i * 0.2),
-            0
-          );
-        }
+      const rest = this.sim.now.marbles;
+      this.marbles.forEach((marble, i) => {
+        marble.visible = i < rest.length;
+        if (!marble.visible) return;
+        marble.position.set(...rest[i].pos);
+        marble.quaternion.set(...rest[i].quat);
       });
       this.room?.updateAmbient(this.visualTime, rawDt);
       this.room?.updateStars([false, false, false], this.visualTime, rawDt);
@@ -354,11 +328,6 @@ export class GameEngine {
 
     this.accumulator += rawDt;
     while (this.accumulator >= fixedDt) {
-      // Keep the last pair of solved poses even on displays faster than 60 Hz.
-      this.previousFrame = {
-        pos: this.sim.marblePos, quat: this.sim.marbleQuat, extras: this.sim.extraMarbles,
-        mechanisms: this.sim.getAllGimmickAnimProgress(), segment: this.sim.segIndex, t: this.sim.segT,
-      };
       this.stepFixed(fixedDt);
       this.accumulator -= fixedDt;
     }
@@ -376,122 +345,30 @@ export class GameEngine {
       }
     }
 
-    const wasReplay = this.sim.phase === 'replay';
     this.sim.step(dt);
-    if (wasReplay || this.sim.phase === 'running') {
-      for (const g of this.sim.course.gimmicks) {
-        if (!g.machine) continue;
-        if (hasGate(g.machine)) {
-          const phase = this.nextBeat.get(g.id + ':gate') ?? 0;
-          const lift = this.sim.getGimmickAnimProgress(g.id + ':lift');
-          if (phase === 0 && this.sim.getGimmickAnimProgress(g.id + ':lever') > 0) {
-            this.sound.playLatch('trip');
-            this.nextBeat.set(g.id + ':gate', 1);
-          }
-          if (phase <= 1 && g.machine === 'domino' && lift > 0) {
-            this.sound.playLatch('catch');
-            this.nextBeat.set(g.id + ':gate', 2);
-          }
-          if (phase < 3 && lift >= gateClearance) {
-            this.sound.playLatch('clear');
-            this.nextBeat.set(g.id + ':gate', 3);
-          }
-        }
-        const progress = this.sim.getGimmickAnimProgress(g.id);
-        const count = strikeCount[g.machine];
-        let beat = this.nextBeat.get(g.id) ?? 0;
-        while (beat < count && progress * count >= beat + 0.5) {
-          this.sound.playMachineBeat(g.machine, beat++);
-          this.nextBeat.set(g.id, beat);
-        }
-      }
-    }
-    if (wasReplay) {
-      this.processReplayEffects();
-    }
     this.handleSimEvents(this.sim.drainEvents());
 
     // 材質別転がり音（実物理速度＆接地状態に連動）＆石けん/水面泡粒
-    if (
-      this.sim.phase === 'running' ||
-      this.sim.phase === 'replay'
-    ) {
+    if (this.sim.phase === 'running') {
       this.sound.updateRolling(
         this.sim.currentSurface,
         this.sim.marbleSpeed,
         dt,
         this.sim.marbleGrounded
       );
-      if (
-        this.sim.marbleGrounded &&
-        (this.sim.currentSurface === 'soap' ||
-          this.sim.currentSurface === 'water')
-      ) {
+      const surface = this.sim.currentSurface;
+      const pause = surface === 'soap' ? 0.18 : 0.4;
+      if (this.sim.marbleGrounded && this.sim.marbleSpeed > 0.4 && (surface === 'soap' || surface === 'water')) {
         this.soapBubbleAcc += dt;
-        if (this.soapBubbleAcc >= 0.18) {
-          this.soapBubbleAcc -= 0.18;
-          this.particles.spawnSoapTrailBubble(this.sim.marblePos);
-          if (this.sim.currentSurface === 'water') {
-            this.particles.spawnWaterRipple(this.sim.marblePos);
-          }
+        if (this.soapBubbleAcc >= pause) {
+          this.soapBubbleAcc = 0;
+          const [x, , z] = this.sim.marblePos;
+          if (surface === 'soap') this.particles.spawnSoapTrailBubble(this.sim.marblePos);
+          else this.particles.spawnWaterRipple([x - 1.5, 0.02, z]);
         }
       }
     } else {
       this.sound.stopRolling();
-    }
-  }
-
-  private processReplayEffects(): void {
-    // 1. しかけ発動の検知（音＋星/水しぶきパーティクル）
-    for (const g of this.sim.course.gimmicks) {
-      if (!g.soundKind || this.replayTriggeredGimmicks.has(g.id)) continue;
-      const anim = this.sim.getGimmickAnimProgress(g.id);
-      const triggered =
-        anim > 0.0005 || (Boolean(g.syncNextSeg) && this.sim.segIndex > g.segIndex);
-      if (triggered) {
-        this.replayTriggeredGimmicks.add(g.id);
-        this.playMechanism(g.soundKind);
-      }
-    }
-
-    // 2. スター獲得の検知（スター音＋星パーティクル）
-    for (let i = 0; i < this.sim.collectedStars.length; i++) {
-      if (this.sim.collectedStars[i] && !this.replayPrevStars[i]) {
-        this.replayPrevStars[i] = true;
-        this.sound.playStarCollect();
-        const star = this.sim.course.stars[i];
-        if (star) {
-          this.particles.spawnStarBurst(star.pos, 12, 0xffd54f);
-        }
-      }
-    }
-
-    // 3. ゴール到達（最終フレーム付近）の検知（空き缶揺れ＋紙吹雪/泡＋ファンファーレ）
-    const lastSegIdx = this.sim.course.segments.length - 1;
-    const nearGoal =
-      (this.sim.replayDuration > 0 &&
-        this.sim.replayPlayTime >= this.sim.replayDuration - 0.28) ||
-      (this.sim.segIndex === lastSegIdx && this.sim.segT >= 0.55);
-    if (!this.replayGoalTriggered && nearGoal) {
-      this.triggerReplayGoalCelebration();
-    }
-  }
-
-  private triggerReplayGoalCelebration(): void {
-    this.replayGoalTriggered = true;
-    this.sound.playGoalFanfare();
-    this.room?.triggerGoalCanWobble();
-    this.particles.spawnGoalCelebration(
-      this.sim.course.goalCanPos,
-      this.sim.course.id === 'bath'
-    );
-  }
-
-  private playMechanism(kind: GimmickSoundKind): void {
-    this.sound.playGimmick(kind);
-    if (kind === 'water' || kind === 'duck') {
-      this.particles.spawnBubbleBurst(this.sim.marblePos, 14, false);
-      this.particles.spawnWaterRipple(this.sim.marblePos);
     }
   }
 
@@ -503,35 +380,27 @@ export class GameEngine {
           this.sound.playStartIntro();
           break;
         case 'gimmick_triggered':
-          if (ev.gimmick.soundKind) this.playMechanism(ev.gimmick.soundKind);
+          if (ev.gimmick.machine === 'ferry') this.sound.playDuck();
           break;
         case 'star_collected':
           this.sound.playStarCollect();
           this.particles.spawnStarBurst(ev.star.pos, 12, 0xffd54f);
           break;
         case 'collision':
-          this.sound.playCollisionImpact(
-            ev.impact.surface,
-            ev.impact.impactSpeed
-          );
-          if (ev.impact.surface === 'can') {
-            this.room?.triggerGoalCanWobble();
+          this.sound.playImpact(ev.impact, dist3(ev.impact.pos, this.sim.marblePos));
+          if (ev.impact.surface === 'water') {
+            this.particles.spawnSplash(ev.impact.pos);
           } else if (
             (ev.impact.surface === 'bumper' || ev.impact.surface === 'marble') &&
             ev.impact.impactSpeed > 1.2
           ) {
-            this.particles.spawnStarBurst(
-              ev.impact.pos,
-              4,
-              ev.impact.surface === 'marble' ? 0xe1f5fe : 0xfff176
-            );
+            this.particles.spawnStarBurst(ev.impact.pos, 4, ev.impact.surface === 'marble' ? 0xe1f5fe : 0xfff176);
           }
           break;
         case 'goal_reached':
           this.triggerHaptic([24, 35, 24, 35, 50]);
           this.sound.stopRolling();
           this.sound.playGoalFanfare();
-          this.room?.triggerGoalCanWobble();
           this.particles.spawnGoalCelebration(
             this.sim.course.goalCanPos,
             this.sim.course.id === 'bath'
@@ -544,9 +413,6 @@ export class GameEngine {
           break;
         }
         case 'replay_finished':
-          if (!this.replayGoalTriggered) {
-            this.triggerReplayGoalCelebration();
-          }
           this.screen = 'goal';
           this.sound.stopRolling();
           this.emitUi();
@@ -556,76 +422,61 @@ export class GameEngine {
   }
 
   private syncVisuals(dt: number, alpha = 1): void {
-    if (alpha === 1) this.previousFrame = undefined;
-    const prev = this.previousFrame;
-    const setPose = (group: THREE.Group, pos: MutableVec3, quat: MutableVec4,
-      last?: { pos: MutableVec3; quat: MutableVec4 }) => {
-      group.position.set(...pos);
-      group.quaternion.set(...quat);
-      if (last) {
-        group.position.x += (last.pos[0] - pos[0]) * (1 - alpha);
-        group.position.y += (last.pos[1] - pos[1]) * (1 - alpha);
-        group.position.z += (last.pos[2] - pos[2]) * (1 - alpha);
-        group.quaternion.slerp(this.rotationBuffer.set(...last.quat), 1 - alpha);
-      }
-    };
-    setPose(this.marbleGroup, this.sim.marblePos, this.sim.marbleQuat, prev);
-    const pos: MutableVec3 = this.marbleGroup.position.toArray();
-    const t = prev?.segment === this.sim.segIndex ? THREE.MathUtils.lerp(prev.t, this.sim.segT, alpha) : this.sim.segT;
-    if (alpha !== 1) this.cameraRig.updatePlay(dt, this.sim.course, pos, this.sim.segIndex, t);
-    this.marbleGroup.visible = !this.cameraRig.shouldHideMarble(pos);
+    const { before, now } = this.sim;
+    const poses = now.marbles.map(({ pos, quat }, i) => {
+      const last = before.marbles[i];
+      const marble = this.marbles[i];
+      marble.position.set(...last.pos).lerp(new THREE.Vector3(...pos), alpha);
+      marble.quaternion.set(...last.quat).slerp(this.rotationBuffer.set(...quat), alpha);
+      return marble.position.toArray();
+    });
+    const t = before.segIndex === now.segIndex ? THREE.MathUtils.lerp(before.segT, now.segT, alpha) : now.segT;
+    if (alpha !== 1) this.cameraRig.updatePlay(dt, this.sim.course, poses[0], now.segIndex, t);
+    this.marbles.forEach((marble, i) => {
+      marble.visible = i < poses.length && !this.cameraRig.shouldHideMarble(poses[i]);
+    });
 
     this.overviewPointer.visible = this.cameraRig.mode === 'overview';
     if (this.overviewPointer.visible) {
-      this.overviewPointer.position.copy(this.marbleGroup.position);
+      this.overviewPointer.position.copy(this.marbles[0].position);
       this.overviewPointer.position.y += 0.24;
       const angle = THREE.MathUtils.degToRad(this.cameraRig.camera.fov);
       this.overviewPointer.scale.setScalar(2 * Math.tan(angle / 2) * 21 / this.container.clientHeight);
     }
 
-    // 3こモードの仲間ビー玉2個も剛体姿勢をそのまま反映
-    const extras = this.sim.extraMarbles;
-    this.extraMarbleGroups.forEach((grp, idx) => {
-      const pose = extras[idx];
-      if (!pose) {
-        grp.visible = false;
-        return;
-      }
-      setPose(grp, pose.pos, pose.quat, prev?.extras[idx]);
-      grp.visible = !this.cameraRig.shouldHideMarble(pose.pos);
-    });
-
     this.room?.updateAmbient(this.visualTime, dt);
-    this.room?.updateVisibility(this.sim.segIndex, this.cameraRig.mode, this.cameraRig.camera.position, this.sim.marblePos);
-    const motion = this.sim.getAllGimmickAnimProgress();
-    if (prev) {
-      for (const k in motion) motion[k] = THREE.MathUtils.lerp(prev.mechanisms[k] ?? 0, motion[k], alpha);
-    }
-    this.room?.updateGimmicks(motion, this.visualTime);
+    this.room?.screens.update(now.segIndex, this.cameraRig.camera.position, this.cameraRig.getSubjects(poses[0]), dt);
+    this.room?.updateMachines(before, now, alpha);
     this.room?.updateStars(this.sim.collectedStars, this.visualTime, dt);
     this.particles.update(dt);
   }
 
-  private loadRoom(courseId: CourseId): void {
-    if (this.room) {
-      this.scene.remove(this.room.group);
-      this.room.dispose();
-      this.room = null;
-    }
-    const course = getCourse(courseId);
-    this.room = buildRoom(course, this.textures);
+  /** Build the scene around the machines of the simulation. */
+  private loadRoom(): void {
+    const last = this.room;
+    if (last) this.scene.remove(last.group);
+    this.room = buildRoom(this.sim.course, this.sim.rigs, this.textures);
+    this.room.updateMachines(this.sim.before, this.sim.now, 1);
     this.scene.add(this.room.group);
+    // Prepare every shader now, also for lanes that fade. Doing it later would halt the picture in mid-run.
+    for (const hidden of [true, false]) {
+      this.room.screens.fadeAll(hidden);
+      this.renderer.compile(this.scene, this.cameraRig.camera);
+    }
+    // The old room goes last, because the new one shares its shaders.
+    last?.dispose();
+    this.cameraRig.setStage(this.sim.course, this.sim.rigs);
     this.particles.clear();
   }
 
   public startCourse(courseId: CourseId, cameraMode?: CameraMode): void {
     this.sound.unlock();
     const targetCam = cameraMode ?? this.store.getData().defaultCamera;
-    this.loadRoom(courseId);
+    this.sim.startCourse(courseId, targetCam, this.marbleCount);
+    this.loadRoom();
+    this.accumulator = 0;
     this.screen = 'play';
     this.banner = null;
-    this.nextBeat.clear();
-    this.sim.startCourse(courseId, targetCam, this.marbleCount);
     this.cameraRig.setMode(targetCam, true);
     this.cameraRig.snapToCourseStart(
       this.sim.course,
@@ -643,18 +494,8 @@ export class GameEngine {
     this.screen = 'title';
     this.overviewPointer.visible = false;
     this.banner = null;
-    if (this.sim.course.id !== 'desk') {
-      this.loadRoom('desk');
-    }
-    this.room?.updateVisibility(0, 'overview', this.cameraRig.camera.position, this.sim.marblePos);
-    this.sim.phase = 'idle';
-    this.sim.course = getCourse('desk');
-    this.sim.segIndex = 0;
-    this.sim.segT = 0;
-    const startP = this.sim.course.segments[0];
-    if (startP.kind === 'line') {
-      this.sim.marblePos = [...startP.from];
-    }
+    this.sim.reset('desk');
+    this.loadRoom();
     this.particles.clear();
     this.emitUi();
   }
@@ -665,10 +506,7 @@ export class GameEngine {
     this.screen = 'replay';
     this.banner = null;
     this.particles.clear();
-    this.nextBeat.clear();
-    this.replayTriggeredGimmicks.clear();
-    this.replayPrevStars = this.sim.collectedStars.map(() => false);
-    this.replayGoalTriggered = false;
+    this.accumulator = 0;
     this.setCameraMode('first', true);
     this.cameraRig.snapToCourseStart(
       this.sim.course,
@@ -706,9 +544,7 @@ export class GameEngine {
         this.sim.segIndex,
         this.sim.segT,
       );
-      this.marbleGroup.visible = !this.cameraRig.shouldHideMarble(
-        this.sim.marblePos
-      );
+      this.marbles[0].visible = !this.cameraRig.shouldHideMarble(this.sim.marblePos);
     }
     if (this.screen === 'title') {
       this.store.updateSettings({ defaultCamera: mode });
@@ -859,7 +695,7 @@ export class GameEngine {
         collisionCount: this.sim.collisionCount,
         marbleCollisionCount: this.sim.marbleCollisionCount,
         stuckRecoveryCount: this.sim.stuckRecoveryCount,
-        marbleVisible: this.marbleGroup.visible,
+        marbleVisible: this.marbles[0].visible,
         cameraPos: [
           Math.round(this.cameraRig.camera.position.x * 1000) / 1000,
           Math.round(this.cameraRig.camera.position.y * 1000) / 1000,
@@ -885,8 +721,8 @@ export class GameEngine {
           this.visualTime += dt;
           this.stepFixed(dt);
           this.cameraRig.updatePlay(dt, this.sim.course, this.sim.marblePos, this.sim.segIndex, this.sim.segT);
+          this.syncVisuals(dt);
         }
-        this.syncVisuals(dt);
         this.renderer.render(this.scene, this.cameraRig.camera);
         this.emitUi();
       },

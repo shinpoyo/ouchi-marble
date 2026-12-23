@@ -1,17 +1,21 @@
-import { hasGate } from '../core/machines';
 import * as THREE from 'three';
 import { DEFAULT_BALANCE_CONFIG } from '../balanceConfig';
+import { outline, type Rig } from '../core/rig';
 import {
   clamp,
   evaluateHorizontalTangent,
+  evaluateSegment,
   lerp,
+  projectPointOntoSegment,
   sampleLookAhead,
 } from '../core/trackMath';
 import type {
   BalanceConfig,
   CameraMode,
   CourseDef,
+  Machine,
   MutableVec3,
+  Vec3,
 } from '../types';
 
 function easeOutCubic(t: number): number {
@@ -26,6 +30,21 @@ export interface CameraTargetState {
   near: number;
   far: number;
 }
+
+/** A machine that is watched as a whole while the marble is on this stretch of the route. */
+interface Station {
+  from: number;
+  to: number;
+  box: THREE.Box3;
+  /** Height of the camera for every metre it stands back. */
+  rise: number;
+}
+
+/** Stretch of the route per machine, counted in pieces from its own ramp. */
+const SHOTS: Partial<Record<Machine, readonly [from: number, to: number]>> = {
+  domino: [-0.12, 1], gears: [-0.12, 1], bucket: [-0.12, 1],
+  knife: [0.2, 1.85], ferry: [-0.4, 1.2], lift: [-0.7, 3.4],
+};
 
 export class CameraRig {
   public camera: THREE.PerspectiveCamera;
@@ -49,23 +68,73 @@ export class CameraRig {
   private transitionFromFov = 54;
   private snapNextUpdate = false;
 
+  private stations: Station[] = [];
+  /** Part of the screen height between the top bar and the camera buttons. */
+  private clearHeight = 0.8;
+  /** The picture of the current machine, and how much of it is mixed into the chase view. */
+  private readonly shot = { centre: new THREE.Vector3(), size: new THREE.Vector3(), rise: 0.3, mix: 0 };
+
   // デモカメラ用
   private demoTime = 0;
   private initialized = false;
 
-  constructor(aspect: number, config: BalanceConfig = DEFAULT_BALANCE_CONFIG) {
+  constructor(width: number, height: number, config: BalanceConfig = DEFAULT_BALANCE_CONFIG) {
     this.config = config;
-    this.camera = new THREE.PerspectiveCamera(54, aspect, 0.15, 140);
+    this.camera = new THREE.PerspectiveCamera(54, 1, 0.15, 140);
     this.camera.up.set(0, 1, 0);
+    this.setAspect(width, height);
   }
 
-  public setConfig(config: BalanceConfig): void {
-    this.config = config;
+  /** Learn where the machines of a course stand. */
+  public setStage(course: CourseDef, rigs: readonly Rig[]): void {
+    this.shot.mix = 0;
+    this.stations = course.gimmicks.flatMap(({ id, machine, segIndex }) => {
+      const span = SHOTS[machine];
+      const rig = rigs.find(r => r.id === id);
+      if (!span || !rig) return [];
+      const box = new THREE.Box3();
+      const bodies = rig.bodies.filter(b => !b.options.fixed && !b.options.drop);
+      for (const body of bodies) for (const p of outline(body)) box.expandByPoint(new THREE.Vector3(...p));
+      // Moving platforms travel through the gaps of the route.
+      for (let i = segIndex; course.segments[i]?.gap; i++) {
+        for (const t of [0, 1]) box.expandByPoint(new THREE.Vector3(...evaluateSegment(course.segments[i], t)));
+      }
+      for (const { at, valve } of rig.showers) box.expandByPoint(new THREE.Vector3(...valve.rig.toWorld(at)));
+      let to = segIndex + span[1];
+      const gate = bodies.find(b => ['arm', 'gate', 'flap'].includes(b.name));
+      if (span[1] === 1 && gate) to = segIndex + projectPointOntoSegment(course.segments[segIndex], gate.position).t + 0.06;
+      return [{ from: segIndex + span[0], to, box, rise: 0.3 }];
+    });
+    const [x, , z] = course.goalCanPos;
+    const last = course.segments.length;
+    this.stations.push({ from: last - 1, to: last, rise: 0.85,
+      box: new THREE.Box3(new THREE.Vector3(x - 1.4, 0, z - 1), new THREE.Vector3(x + 1.4, 3.7, z + 1)) });
+  }
+
+  /** Points that should not be hidden behind other lanes and machines. */
+  public getSubjects(marble: Vec3): Vec3[] {
+    if (this.mode === 'overview') return [];
+    const { centre, size, mix } = this.shot;
+    if (this.mode !== 'third' || mix < 0.25) return [marble];
+    return [marble, ...[-0.36, 0, 0.36].map((k): Vec3 => [centre.x + k * size.x, centre.y, centre.z])];
+  }
+
+  private updateShot(route: number, rate: number): void {
+    const { shot } = this;
+    const station = this.stations.find(s => route >= s.from && route <= s.to);
+    if (station) {
+      const pan = shot.mix < 0.03 ? 1 : rate;
+      shot.centre.lerp(station.box.getCenter(new THREE.Vector3()), pan);
+      shot.size.lerp(station.box.getSize(new THREE.Vector3()), pan);
+      shot.rise += (station.rise - shot.rise) * pan;
+    }
+    shot.mix += ((station ? 1 : 0) - shot.mix) * rate;
   }
 
   public setAspect(width: number, height: number): void {
     const safeH = Math.max(height, 1);
     this.camera.aspect = width / safeH;
+    this.clearHeight = clamp(1 - 128 / safeH, 0.55, 0.85);
     this.camera.updateProjectionMatrix();
   }
 
@@ -97,6 +166,7 @@ export class CameraRig {
     segIndex: number,
     segT: number,
   ): void {
+    this.updateShot(segIndex + segT, 1);
     const target = this.computeTarget(
       course,
       marblePos,
@@ -153,6 +223,7 @@ export class CameraRig {
     segIndex: number,
     segT: number,
   ): void {
+    this.updateShot(segIndex + segT, 1 - Math.exp(-2.6 * dt));
     const target = this.computeTarget(
       course,
       marblePos,
@@ -280,14 +351,14 @@ export class CameraRig {
   ): CameraTargetState {
     const safeSegIdx = clamp(segIndex, 0, course.segments.length - 1);
     const seg = course.segments[safeSegIdx];
-    // The lift changes horizontal direction twice. Keep looking toward its exit.
-    const th: MutableVec3 = seg.kind === 'arcXY' ? [1, 0, 0]
-      : evaluateHorizontalTangent(seg, segT, this.lastHorizTan);
+    const th = evaluateHorizontalTangent(seg, segT, this.lastHorizTan);
     this.lastHorizTan = th;
 
     const aspect = this.camera.aspect;
     const isPortrait = aspect < 1.0;
     const portraitFactor = isPortrait ? clamp((1.0 - aspect) / 0.55, 0, 1) : 0;
+    // On low, wide screens the buttons cover much of the lower edge.
+    const lowFactor = isPortrait ? 0 : clamp((0.82 - this.clearHeight) / 0.27, 0, 1);
     const elevated = safeSegIdx < course.upperCount;
     const profile = this.config.camera[this.mode];
     const fov = this.applyPortraitFov(profile.fov, aspect, this.mode);
@@ -295,21 +366,6 @@ export class CameraRig {
 
     switch (this.mode) {
       case 'first': {
-        if (seg.kind === 'arcXY') {
-          // 仕様4.2 & 12: 水車上昇中の天頂フリップ防止＋黄色ハブ遮蔽回避
-          const pos = new THREE.Vector3(
-            px + th[0] * 0.1,
-            py + 0.34,
-            pz + 0.26
-          );
-          const lookAt = new THREE.Vector3(
-            px + 2.8,
-            py + 1.12 - 0.12 * portraitFactor,
-            pz + 0.52
-          );
-          return { pos, lookAt, fov, near: profile.near, far: profile.far };
-        }
-
         const pos = new THREE.Vector3(
           px + th[0] * 0.12,
           py + 0.34,
@@ -326,36 +382,39 @@ export class CameraRig {
       }
 
       case 'third': {
-        // Keep the input and the output in the same shot until the gate clears.
-        const station = course.gimmicks.find(g => g.segIndex === safeSegIdx);
-        const entering = safeSegIdx === 0 ? 1 : THREE.MathUtils.smoothstep(segT, 0, 0.29);
-        const wide = hasGate(station?.machine) ? entering * (1 - THREE.MathUtils.smoothstep(segT, 0.58, 1)) : 0;
-        const liftView = seg.kind === 'arcXY' ? Math.sin(segT * Math.PI) : 0;
         const tunnelW = this.computeDeskTunnelWeight(course, safeSegIdx, segT);
-        const backDist = elevated ? 2.95 :
+        const backDist = elevated ? 2.95 + 0.7 * lowFactor :
           lerp(3.4, 2.35, tunnelW) +
-          lerp(0.55, 0.15, tunnelW) * portraitFactor;
+          lerp(0.55, 0.15, tunnelW) * portraitFactor + lerp(0.9, 0.1, tunnelW) * lowFactor;
         const heightOffset = elevated ? 1.6 : lerp(2.0, 1.02, tunnelW);
         const zSideOffset = elevated ? 0 : lerp(1.0, 0.14, tunnelW);
         // 縦画面時は下部親指ドックとビー玉が重ならないよう注視Yを少し下げる
         const lookYOffset =
           lerp(0.2, 0.08, tunnelW) -
-          lerp(0.42, 0.22, tunnelW) * portraitFactor;
+          lerp(0.42, 0.22, tunnelW) * Math.max(portraitFactor, 1.8 * lowFactor);
 
-        const focus = seg.kind === 'line' ? wide * (0.47 - segT) * (seg.to[0] - seg.from[0]) : 0;
-        let cx = px - th[0] * (backDist + wide * 1.6 * portraitFactor) * (1 - 0.7 * liftView) + focus * 0.48;
-        const bucketView = station?.machine === 'bucket' ? wide : 0;
-        const cy = py + heightOffset + (0.95 + 0.8 * portraitFactor) * wide + bucketView * 0.7;
-        let cz = pz - th[2] * backDist + zSideOffset + (3.6 + 1.1 * portraitFactor) * wide + 0.7 * bucketView + 3.2 * liftView;
-        cz = Math.max(cz, elevated ? -5.7 : -2.5);
+        let cx = px - th[0] * backDist;
+        const cy = py + heightOffset;
+        const cz = Math.max(pz - th[2] * backDist + zSideOffset, elevated ? -5.7 : -2.5);
         // ゴール落下中などで水平方向が小さくなったときの安定化
         if (!Number.isFinite(cx)) cx = px;
         const pos = new THREE.Vector3(cx, cy, cz);
         const lookAt = new THREE.Vector3(
-          px + th[0] * (elevated ? 0.9 : 1.6) * (1 - wide * 0.74) + focus * 0.61,
-          py + lookYOffset + (0.37 + portraitFactor * 0.34) * wide + 0.24 * bucketView,
-          pz + th[2] * (elevated ? 0.9 : 1.6) - 0.42 * wide
+          px + th[0] * (elevated ? 0.9 : 1.6),
+          py + lookYOffset,
+          pz + th[2] * (elevated ? 0.9 : 1.6)
         );
+        const { centre, size, rise, mix } = this.shot;
+        if (mix > 0.002) {
+          // Step aside until the whole machine fits, so its cause and effect share one picture.
+          const tan = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
+          const reach = Math.max((size.x / 2 + 0.55) / (tan * aspect), (size.y / 2 + 0.25) / (tan * this.clearHeight));
+          const distance = clamp(reach + size.z / 2, 4.6, 17);
+          const from = new THREE.Vector3(-0.2 * th[0], rise, 1).normalize().multiplyScalar(distance);
+          const k = THREE.MathUtils.smoothstep(mix, 0, 1);
+          pos.lerp(from.add(centre), k);
+          lookAt.lerp(new THREE.Vector3(centre.x, centre.y - 0.1 * size.y * portraitFactor, centre.z), k);
+        }
         return { pos, lookAt, fov, near: profile.near, far: profile.far };
       }
 

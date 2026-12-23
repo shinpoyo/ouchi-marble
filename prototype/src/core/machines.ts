@@ -1,49 +1,13 @@
-import type { CourseId, GimmickDef, Machine, SegmentDef } from '../types';
-
-export const GATE_T = 0.84;
-export const hasGate = (kind?: Machine) =>
-  kind === 'domino' || kind === 'gears' || kind === 'bucket';
-
-// Key positions along the rail. Gated mechanisms use one input plate.
-export const MACHINE_SPAN = 0.84;
-const beats = (count: number, start: number, end: number) =>
-  Array.from({ length: count }, (_, i) => start + (end - start) * i / (count - 1));
-export const keyOffsets: Record<Machine, number[]> = {
-  domino: [0], gears: [0], bucket: [0], chimes: beats(7, 0.03, 0.88),
-  flags: beats(5, 0.03, 0.77), toast: beats(3, 0.05, 0.68), fountains: beats(5, 0.03, 0.76),
-};
-
-export const strikeCount: Record<Machine, number> = {
-  domino: 7, gears: 10, bucket: 6, chimes: 7, flags: 5, toast: 3, fountains: 5,
-};
-export const gateClearance = 0.42;
-export const gateTravel = 0.95;
-export const reelRadius = 0.18;
-export const pulleyRadius = 0.18;
-export const relayRadius = 0.19;
-export const tileHeight = 0.78;
-export const tileThickness = 0.105;
-
-// Dimensions are shared by the solver and the model, in the local frame of the rail.
-export function relayLayout(length: number, triggerT: number) {
-  const start = length * triggerT;
-  const span = length * (GATE_T - triggerT);
-  const first = start + 0.29;
-  const pitch = (span * 0.49 - 0.29) / (strikeCount.domino - 1);
-  const last = first + pitch * (strikeCount.domino - 1);
-  const offset = 0.53;
-  const ballX = last + offset;
-  const basketX = start + span - 2 * pulleyRadius;
-  const run = basketX - ballX;
-  const fall = run * 0.24;
-  const startY = 0.24;
-  const drop = 0.22;
-  return { first, pitch, offset, ballX, basketX, run, fall, startY, drop };
-}
+import type { CourseDef, CourseId, GimmickDef, LineSegmentDef, Machine, MarbleCount, SegmentDef } from '../types';
+import { duckFerry, showerLift } from './bathRigs';
+import { buildRig, chimeSpan, goalCan, knifeBridge, rampOf } from './machineRigs';
+import type { Rig } from './rig';
+import { computeSegmentFrame, getSegmentLength, type SegmentFrame } from './trackMath';
 
 const labels: Record<Machine, string> = {
   domino: 'ドミノ ふみきり', gears: 'はぐるま ゲート', bucket: 'バケツの すいもん',
-  chimes: 'にじいろ もっきん', flags: 'パタパタ はた', toast: 'トースト れんさ', fountains: 'ふんすい トンネル',
+  chimes: 'にじいろ もっきん', flags: 'パタパタ はた', toast: 'トースト れんさ', fountains: 'みずでっぽう トンネル',
+  knife: 'バターナイフ はねばし', ferry: 'アヒル ボート わたし', lift: 'シャワー てんびん リフト',
 };
 
 const placements: Record<CourseId, [string, Machine][]> = {
@@ -54,21 +18,59 @@ const placements: Record<CourseId, [string, Machine][]> = {
   breakfast: [
     ['breakfast_upper_13', 'gears'], ['breakfast_upper_11', 'toast'],
     ['breakfast_upper_9', 'domino'], ['breakfast_upper_7', 'chimes'],
-    ['breakfast_upper_1', 'flags'], ['bf_s3', 'toast'],
+    ['breakfast_upper_1', 'flags'], ['bf_s0', 'knife'], ['bf_s3', 'toast'],
   ],
   bath: [
     ['bath_upper_13', 'bucket'], ['bath_upper_11', 'fountains'],
-    ['bath_upper_7', 'chimes'], ['bath_upper_3', 'gears'], ['bath_s1', 'fountains'],
+    ['bath_upper_7', 'chimes'], ['bath_upper_3', 'gears'], ['bath_s0', 'fountains'],
+    ['bath_s3', 'ferry'], ['bath_s5', 'lift'],
   ],
 };
 
 export function buildMachines(id: CourseId, segments: SegmentDef[]): GimmickDef[] {
   return placements[id].map(([key, machine]) => {
     const segIndex = segments.findIndex(s => s.id === key);
-    const seg = segments[segIndex];
-    if (!seg || seg.kind !== 'line') throw new Error('Missing ramp for ' + key);
-    return {
-      id: key + '_' + machine, name: labels[machine], machine, segIndex, triggerT: 0.1,
-    };
+    if (segments[segIndex]?.kind !== 'line') throw new Error('Missing ramp for ' + key);
+    // The lever of the bridge stands half-way down its ramp, all others near the top.
+    return { id: key + '_' + machine, name: labels[machine], machine, segIndex, triggerT: machine === 'knife' ? 0.5 : 0.1 };
   });
+}
+
+export interface LaneSection extends SegmentFrame {
+  /** How far the floor of the lane is cut away here, below the walls. */
+  sink: number;
+}
+
+/** Cross-sections along one piece of lane, with the pits that hold the tone bars. */
+export function laneSections(course: CourseDef, index: number, spacing: number): LaneSection[] {
+  const seg = course.segments[index];
+  const steps = Math.max(8, Math.ceil(getSegmentLength(seg) / spacing));
+  const stops = Array.from({ length: steps + 1 }, (_, i) => ({ t: i / steps, sink: 0 }));
+  if (seg.kind === 'line' && course.gimmicks.some(g => g.segIndex === index && g.machine === 'chimes')) {
+    const length = Math.hypot(seg.to[0] - seg.from[0], seg.to[2] - seg.from[2]);
+    const [a, b] = chimeSpan(length).map(x => x / length);
+    const depth = 0.17;
+    for (const s of stops) if (s.t > a && s.t < b) s.sink = depth;
+    stops.push({ t: a, sink: 0 }, { t: a + 1e-5, sink: depth }, { t: b - 1e-5, sink: depth }, { t: b, sink: 0 });
+    stops.sort((p, q) => p.t - q.t);
+  }
+  return stops.map(({ t, sink }) => ({ ...computeSegmentFrame(seg, t), sink }));
+}
+
+/** Every rigid part of the machines of a course and its goal. Physics and rendering share these. */
+export function buildRigs(course: CourseDef, count: MarbleCount, radius = 0.25): Rig[] {
+  const rigs = course.gimmicks.map(({ id, machine, segIndex }) => {
+    if (machine === 'ferry') return duckFerry(id, count);
+    if (machine === 'lift') return showerLift(id, count);
+    const seg = course.segments[segIndex] as LineSegmentDef;
+    const ramp = rampOf(seg, id, radius);
+    if (machine === 'knife') {
+      const bridge = rampOf(course.segments[segIndex + 1] as LineSegmentDef, id, radius);
+      knifeBridge(bridge, ramp.slope);
+      return bridge.rig;
+    }
+    buildRig[machine](ramp);
+    return ramp.rig;
+  });
+  return [...rigs, goalCan(course.goalCanPos, course.id === 'bath')];
 }

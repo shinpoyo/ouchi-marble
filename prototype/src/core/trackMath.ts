@@ -49,22 +49,6 @@ export function evaluateSegment(
         seg.center[1] + seg.radius * Math.sin(theta),
       ];
     }
-    case 'arcXY': {
-      const theta = lerp(seg.angleStartDeg, seg.angleEndDeg, t) * DEG2RAD;
-      return [
-        seg.center[0] + seg.radius * Math.cos(theta),
-        seg.center[1] + seg.radius * Math.sin(theta),
-        seg.z,
-      ];
-    }
-    case 'ferry': {
-      return [
-        lerp(seg.from[0], seg.to[0], t),
-        lerp(seg.from[1], seg.to[1], t) +
-          Math.sin(t * Math.PI * seg.bobFreq) * seg.bobAmp,
-        lerp(seg.from[2], seg.to[2], t),
-      ];
-    }
   }
 }
 
@@ -111,21 +95,6 @@ export function getSegmentLength(seg: SegmentDef): number {
     case 'arcXZ': {
       const dTheta = Math.abs(seg.angleEndDeg - seg.angleStartDeg) * DEG2RAD;
       return Math.hypot(seg.radius * dTheta, seg.yEnd - seg.yStart);
-    }
-    case 'arcXY': {
-      const dTheta = Math.abs(seg.angleEndDeg - seg.angleStartDeg) * DEG2RAD;
-      return seg.radius * dTheta;
-    }
-    case 'ferry': {
-      const steps = 24;
-      let total = 0;
-      let prev = evaluateSegment(seg, 0);
-      for (let i = 1; i <= steps; i++) {
-        const cur = evaluateSegment(seg, i / steps);
-        total += dist3(prev, cur);
-        prev = cur;
-      }
-      return Math.max(total, 0.01);
     }
   }
 }
@@ -179,6 +148,12 @@ export function sampleLookAhead(
 
   while (idx < course.segments.length) {
     const seg = course.segments[idx];
+    // Inside a lift, look out over the upper landing instead of straight up.
+    if (seg.kind === 'line' && Math.hypot(seg.to[0] - seg.from[0], seg.to[2] - seg.from[2]) < 0.01) {
+      idx += 1;
+      t = 0;
+      continue;
+    }
     const len = Math.max(getSegmentLength(seg), 0.01);
     const remainSegDist = (1 - t) * len;
     if (rem <= remainSegDist) {
@@ -254,35 +229,12 @@ export function projectPointOntoSegment(
 ): SegmentProjection {
   switch (seg.kind) {
     case 'line':
-    case 'drop':
-    case 'ferry': {
-      const abx = seg.to[0] - seg.from[0];
-      const aby = seg.to[1] - seg.from[1];
-      const abz = seg.to[2] - seg.from[2];
+    case 'drop': {
+      const [abx, aby, abz] = [0, 1, 2].map(k => seg.to[k] - seg.from[k]);
       const lenSq = abx * abx + aby * aby + abz * abz;
-      let rawT = 0;
-      if (lenSq > 1e-6) {
-        if (seg.kind === 'ferry') {
-          const hLenSq = abx * abx + abz * abz;
-          if (hLenSq > 1e-4) {
-            rawT =
-              ((pos[0] - seg.from[0]) * abx + (pos[2] - seg.from[2]) * abz) /
-              hLenSq;
-          } else {
-            rawT =
-              ((pos[0] - seg.from[0]) * abx +
-                (pos[1] - seg.from[1]) * aby +
-                (pos[2] - seg.from[2]) * abz) /
-              lenSq;
-          }
-        } else {
-          rawT =
-            ((pos[0] - seg.from[0]) * abx +
-              (pos[1] - seg.from[1]) * aby +
-              (pos[2] - seg.from[2]) * abz) /
-            lenSq;
-        }
-      }
+      const rawT = lenSq > 1e-6
+        ? ((pos[0] - seg.from[0]) * abx + (pos[1] - seg.from[1]) * aby + (pos[2] - seg.from[2]) * abz) / lenSq
+        : 0;
       const t = clamp(rawT, 0, 1);
       const closestPos = evaluateSegment(seg, t);
       return { t, rawT, dist: dist3(pos, closestPos), closestPos };
@@ -292,18 +244,6 @@ export function projectPointOntoSegment(
       const endRad = seg.angleEndDeg * DEG2RAD;
       const midRad = (startRad + endRad) * 0.5;
       const rawAngle = Math.atan2(pos[2] - seg.center[1], pos[0] - seg.center[0]);
-      const angle = unwrapAngleNear(rawAngle, midRad);
-      const span = endRad - startRad;
-      const rawT = Math.abs(span) > 1e-6 ? (angle - startRad) / span : 0;
-      const t = clamp(rawT, 0, 1);
-      const closestPos = evaluateSegment(seg, t);
-      return { t, rawT, dist: dist3(pos, closestPos), closestPos };
-    }
-    case 'arcXY': {
-      const startRad = seg.angleStartDeg * DEG2RAD;
-      const endRad = seg.angleEndDeg * DEG2RAD;
-      const midRad = (startRad + endRad) * 0.5;
-      const rawAngle = Math.atan2(pos[1] - seg.center[1], pos[0] - seg.center[0]);
       const angle = unwrapAngleNear(rawAngle, midRad);
       const span = endRad - startRad;
       const rawT = Math.abs(span) > 1e-6 ? (angle - startRad) / span : 0;

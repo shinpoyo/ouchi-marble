@@ -1,37 +1,15 @@
-import { GATE_T, hasGate, gateClearance } from './machines';
 import { cloneBalanceConfig, DEFAULT_BALANCE_CONFIG } from '../balanceConfig';
 import type {
-  BalanceConfig,
-  CameraLogEntry,
-  CameraMode,
-  CollisionImpactEvent,
-  CourseDef,
-  CourseId,
-  ExtraMarblePose,
-  GamePhase,
-  GimmickDef,
-  MarbleCount,
-  MutableVec3,
-  MutableVec4,
-  ReplayFrame,
-  RunMetrics,
-  StarDef,
-  SurfaceType,
+  BalanceConfig, CameraMode, CollisionImpactEvent, CourseDef, CourseId, GamePhase, GimmickDef,
+  MarbleCount, MarblePose, MutableVec3, RunMetrics, StarDef, SurfaceType,
 } from '../types';
 import { getCourse } from './courses';
+import { buildRigs } from './machines';
 import { isRapierReady } from './physicsRuntime';
 import { PhysicsCourseWorld } from './physicsWorld';
+import { initialPoses, movingParts, type Rig } from './rig';
 import {
-  clamp,
-  computeCourseProgressRatio,
-  computeSegmentFrame,
-  dist3,
-  evaluateSegment,
-  evaluateSegmentTangent,
-  getSegmentLength,
-  lerp,
-  normalize3,
-  projectPointOntoSegment,
+  computeCourseProgressRatio, computeSegmentFrame, dist3, evaluateSegment, projectPointOntoSegment,
 } from './trackMath';
 
 export type SimEvent =
@@ -44,884 +22,298 @@ export type SimEvent =
   | { type: 'goal_screen_ready'; metrics: RunMetrics }
   | { type: 'replay_finished' };
 
-const REPLAY_INTERVAL = 1 / 30;
-const MAX_REPLAY_FRAMES = 2700; // 90s @ 30Hz
-const STUCK_SPEED_THRESHOLD = 0.12;
-const STUCK_RECOVERY_SEC = 2.0;
-const OUT_OF_BOUNDS_Y = -1.5;
-const CAN_SETTLE_DURATION_SEC = 0.38;
-
-function nlerpQuat(a: MutableVec4, b: MutableVec4, alpha: number): MutableVec4 {
-  let bx = b[0];
-  let by = b[1];
-  let bz = b[2];
-  let bw = b[3];
-  const dot = a[0] * bx + a[1] * by + a[2] * bz + a[3] * bw;
-  if (dot < 0) {
-    bx = -bx;
-    by = -by;
-    bz = -bz;
-    bw = -bw;
-  }
-  const x = lerp(a[0], bx, alpha);
-  const y = lerp(a[1], by, alpha);
-  const z = lerp(a[2], bz, alpha);
-  const w = lerp(a[3], bw, alpha);
-  const len = Math.hypot(x, y, z, w) || 1;
-  return [x / len, y / len, z / len, w / len];
+/** What the renderer needs from one moment of the run. */
+export interface Snapshot {
+  marbles: MarblePose[];
+  /** Pose of every moving machine part, seven numbers each. */
+  parts: Float32Array;
+  /** How far the start gate has been lifted. */
+  gate: number;
+  segIndex: number;
+  segT: number;
 }
 
+/** Where a marble is along the route, and how long it has not moved. */
+interface Runner { index: number; t: number; idle: number; lost: number; home: number; }
+
+const IN_CAN_SEC = 0.4;
+/** A marble may wait at a gate, but not for this long. */
+const HELP_AFTER_SEC = 9;
+
+/** A run has no motor: the marbles roll from the start gate to the can by gravity alone. */
 export class MarbleSimulation {
-  public course: CourseDef;
+  public readonly physicsEngine = 'rapier3d' as const;
   public config: BalanceConfig;
+  public course: CourseDef;
+  public rigs: Rig[] = [];
   public phase: GamePhase = 'idle';
-  public segIndex = 0;
-  public segT = 0;
-  public marblePos: MutableVec3 = [0, 0, 0];
-  public marbleQuat: MutableVec4 = [0, 0, 0, 1];
-  public marbleTangent: MutableVec3 = [1, 0, 0];
-  public currentSurface: SurfaceType = 'wood';
-  public currentSpeed = 0;
-  public lastStepDist = 0;
+  /** The same run again: the solver is deterministic, so nothing has to be recorded. */
+  public replaying = false;
   public cameraMode: CameraMode = 'third';
 
-  // 本物の3D剛体物理状態（デバッグAPI・サウンド・テストから参照）
-  public readonly physicsEngine = 'rapier3d' as const;
+  public now!: Snapshot;
+  public before!: Snapshot;
+  public currentSurface: SurfaceType = 'air';
   public marbleSpeed = 0;
   public marbleAngularSpeed = 0;
   public marbleGrounded = false;
-  public collisionCount = 0;
-  public marbleCollisionCount = 0;
   public stuckRecoveryCount = 0;
-  public marbleCount: MarbleCount = 1;
-  public extraMarbles: ExtraMarblePose[] = [];
-
-  private physics: PhysicsCourseWorld | null = null;
-
-  // フェーズ用タイマー
+  public collectedStars: boolean[] = [];
+  public cameraSwitchCount = 0;
   public phaseTimer = 0;
   public elapsedSec = 0;
   public cleanRunTimeSec = 0;
 
+  private physics: PhysicsCourseWorld | null = null;
+  private runners: Runner[] = [];
   private triggered = new Set<string>();
-  private gimmickAnimProgress: Record<string, number> = {};
-
-  private carrierSpeed = 0;
-  private canEntered = false;
-  private canSettleElapsedSec = 0;
-  private stuckElapsedSec = 0;
-
-  // スター・メトリクス
-  public collectedStars: boolean[] = [];
-  public cameraSwitchCount = 0;
-  public cameraLog: CameraLogEntry[] = [];
-
-  // リプレイ記録・再生
-  public replayFrames: ReplayFrame[] = [];
-  private replayRecordAcc = 0;
-  private replayPendingCollisions: CollisionImpactEvent[] = [];
-  public replayPlayTime = 0;
-  public replayDuration = 0;
-  private replayLastFrameIndex = 0;
-
-  // イベントキュー
+  private lastHelp = 0;
+  private finale: (Snapshot & { stars: boolean[]; seconds: number }) | null = null;
   private pendingEvents: SimEvent[] = [];
 
   constructor(
     courseId: CourseId = 'desk',
     config: BalanceConfig = DEFAULT_BALANCE_CONFIG,
-    marbleCount: MarbleCount = 1
+    public marbleCount: MarbleCount = 1
   ) {
     this.config = cloneBalanceConfig(config);
     this.course = getCourse(courseId);
-    this.marbleCount = marbleCount;
-    this.resetInternal(courseId, 'idle');
+    this.reset(courseId);
   }
 
-  public setConfig(config: BalanceConfig): void {
-    this.config = cloneBalanceConfig(config);
-  }
+  public get marblePos() { return this.now.marbles[0].pos; }
+  public get marbleQuat() { return this.now.marbles[0].quat; }
+  public get segIndex() { return this.now.segIndex; }
+  public get segT() { return this.now.segT; }
+  public get collisionCount() { return this.physics?.collisionCount ?? 0; }
+  public get marbleCollisionCount() { return this.physics?.marbleCollisionCount ?? 0; }
+  /** Segment index of every marble, the lead first. */
+  public get positions() { return this.runners.map(r => r.index + r.t); }
 
   public setMarbleCount(count: MarbleCount): void {
     this.marbleCount = count;
   }
 
   public dispose(): void {
-    if (this.physics) {
-      this.physics.dispose();
-      this.physics = null;
-    }
+    this.physics?.dispose();
+    this.physics = null;
   }
 
-  public startCourse(
-    courseId: CourseId,
-    cameraMode?: CameraMode,
-    marbleCount?: MarbleCount
-  ): void {
-    if (cameraMode) {
-      this.cameraMode = cameraMode;
-    }
-    if (marbleCount !== undefined) {
-      this.marbleCount = marbleCount;
-    }
-    this.resetInternal(courseId, 'intro');
-    this.cameraLog.push({
-      mode: this.cameraMode,
-      timeSec: 0,
-      phase: 'intro',
-    });
+  /** Marbles waiting at the start of a room, with every machine set. */
+  public reset(courseId: CourseId): void {
+    this.dispose();
+    this.course = getCourse(courseId);
+    this.rigs = buildRigs(this.course, this.marbleCount, this.config.marbleRadius);
+    this.phase = 'idle';
+    this.replaying = false;
+    this.runners = Array.from({ length: this.marbleCount }, () => ({ index: 0, t: 0, idle: 0, lost: 0, home: 0 }));
+    const start = computeSegmentFrame(this.course.segments[0], 0);
+    this.now = {
+      marbles: this.runners.map((_, i): MarblePose => ({
+        pos: [0, 1, 2].map(k => start.pos[k] - start.tangent[k] * 0.51 * i) as MutableVec3,
+        quat: [0, 0, 0, 1],
+      })),
+      parts: initialPoses(movingParts(this.rigs)),
+      gate: 0, segIndex: 0, segT: 0,
+    };
+    this.before = this.now;
+    this.currentSurface = 'air';
+    this.marbleSpeed = this.marbleAngularSpeed = 0;
+    this.marbleGrounded = false;
+    this.stuckRecoveryCount = 0;
+    this.collectedStars = this.course.stars.map(() => false);
+    this.cameraSwitchCount = 0;
+    this.phaseTimer = this.elapsedSec = this.cleanRunTimeSec = 0;
+    this.triggered.clear();
+    this.lastHelp = 0;
+    this.pendingEvents = [];
+  }
+
+  public startCourse(courseId: CourseId, cameraMode?: CameraMode, marbleCount?: MarbleCount): void {
+    if (cameraMode) this.cameraMode = cameraMode;
+    if (marbleCount) this.marbleCount = marbleCount;
+    this.finale = null;
+    this.begin(courseId);
+  }
+
+  /** Run the finished course once more, exactly as before. */
+  public startReplay(): boolean {
+    if (!this.finale) return false;
+    this.begin(this.course.id);
+    this.replaying = true;
+    return true;
+  }
+
+  public stopReplayToGoal(): void {
+    if (!this.replaying || !this.finale) return;
+    this.dispose();
+    this.now = this.before = this.finale;
+    this.collectedStars = [...this.finale.stars];
+    this.cleanRunTimeSec = this.finale.seconds;
+    this.marbleSpeed = 0;
+    this.phase = 'goal';
+    this.replaying = false;
+  }
+
+  private begin(courseId: CourseId): void {
+    this.reset(courseId);
+    if (!isRapierReady()) throw new Error('Call initRapier() before starting a run.');
+    const { marbleRadius, trackWidth, fixedDt } = this.config;
+    this.physics = new PhysicsCourseWorld(this.course, this.rigs, marbleRadius, trackWidth, this.marbleCount, fixedDt);
+    this.phase = 'intro';
     this.pushEvent({ type: 'intro_start', courseId });
   }
 
-  private resetInternal(courseId: CourseId, initialPhase: GamePhase): void {
-    const canReusePhysics =
-      this.physics !== null &&
-      this.physics.getCourseId() === courseId &&
-      this.physics.getMarbleCount() === this.marbleCount &&
-      this.physics.getMarbleRadius() === this.config.marbleRadius &&
-      Math.abs(this.physics.getTrackHalfWidth() - this.config.trackWidth * 0.5) <
-        1e-4;
-
-    if (!canReusePhysics && this.physics) {
-      this.physics.dispose();
-      this.physics = null;
-    }
-
-    this.course = getCourse(courseId);
-    this.phase = initialPhase;
-    this.segIndex = 0;
-    this.segT = 0;
-    this.phaseTimer = 0;
-    this.elapsedSec = 0;
-    this.cleanRunTimeSec = 0;
-
-    this.triggered.clear();
-    this.gimmickAnimProgress = {};
-    for (const g of this.course.gimmicks) {
-      this.gimmickAnimProgress[g.id] = 0;
-    }
-
-    this.carrierSpeed = 0;
-    this.canEntered = false;
-    this.canSettleElapsedSec = 0;
-    this.stuckElapsedSec = 0;
-
-    this.collectedStars = this.course.stars.map(() => false);
-    this.cameraSwitchCount = 0;
-    this.cameraLog = [];
-
-    this.replayFrames = [];
-    this.replayRecordAcc = 0;
-    this.replayPendingCollisions = [];
-    this.replayPlayTime = 0;
-    this.replayDuration = 0;
-    this.replayLastFrameIndex = 0;
-    this.pendingEvents = [];
-
-    this.marbleSpeed = 0;
-    this.marbleAngularSpeed = 0;
-    this.marbleGrounded = false;
-    this.collisionCount = 0;
-    this.marbleCollisionCount = 0;
-    this.stuckRecoveryCount = 0;
-    this.extraMarbles = [];
-
-    if (isRapierReady()) {
-      if (canReusePhysics && this.physics) {
-        this.physics.resetToStart();
-      } else {
-        this.physics = new PhysicsCourseWorld(
-          this.course,
-          this.config.marbleRadius,
-          this.config.trackWidth,
-          this.marbleCount,
-          this.config.fixedDt
-        );
-      }
-      this.syncFromPhysics();
-    } else {
-      const startSeg = this.course.segments[0];
-      this.marblePos = evaluateSegment(startSeg, 0);
-      this.marbleQuat = [0, 0, 0, 1];
-      this.marbleTangent = evaluateSegmentTangent(startSeg, 0);
-      this.currentSurface = startSeg.surface;
-    }
-
-    this.currentSpeed = 0;
-    this.lastStepDist = 0;
-  }
-
   public setCameraMode(mode: CameraMode): void {
-    if (this.cameraMode !== mode) {
-      this.cameraMode = mode;
-      if (this.phase !== 'idle') {
-        this.cameraSwitchCount += 1;
-        this.cameraLog.push({
-          mode,
-          timeSec: this.elapsedSec,
-          phase: this.phase,
-        });
-      }
-    }
+    if (this.cameraMode === mode) return;
+    this.cameraMode = mode;
+    if (this.phase !== 'idle') this.cameraSwitchCount += 1;
   }
 
   public drainEvents(): SimEvent[] {
-    if (this.pendingEvents.length === 0) return [];
-    const copy = this.pendingEvents;
+    const events = this.pendingEvents;
     this.pendingEvents = [];
-    return copy;
+    return events;
   }
 
-  private pushEvent(ev: SimEvent): void {
-    this.pendingEvents.push(ev);
-  }
-
-  public getGimmickForSegment(segIndex: number): GimmickDef | undefined {
-    return this.course.gimmicks.find((g) => g.segIndex === segIndex);
-  }
-
-  public getGimmickAnimProgress(gimmickId: string): number {
-    return this.gimmickAnimProgress[gimmickId] ?? 0;
-  }
-
-  public getAllGimmickAnimProgress(): Record<string, number> {
-    return { ...this.gimmickAnimProgress };
+  private pushEvent(event: SimEvent): void {
+    this.pendingEvents.push(event);
   }
 
   public getProgressRatio(): number {
-    if (this.phase === 'replay') {
-      if (this.replayDuration <= 0) return 0;
-      return clamp(this.replayPlayTime / this.replayDuration, 0, 1);
-    }
     if (this.phase === 'goal' || this.phase === 'goal_delay') return 1;
     return computeCourseProgressRatio(this.course, this.segIndex, this.segT);
   }
 
   public getMetrics(): RunMetrics {
+    const round = (n: number) => Math.round(n * 1000) / 1000;
     return {
       courseId: this.course.id,
       starsCollected: this.collectedStars.filter(Boolean).length,
       totalStars: this.course.stars.length,
-      elapsedSec: Math.round(this.elapsedSec * 1000) / 1000,
-      cleanRunTimeSec: Math.round(this.cleanRunTimeSec * 1000) / 1000,
+      elapsedSec: round(this.elapsedSec),
+      cleanRunTimeSec: round(this.cleanRunTimeSec),
       cameraSwitchCount: this.cameraSwitchCount,
-      cameraLog: this.cameraLog.map((c) => ({ ...c })),
-      replayFrameCount: this.replayFrames.length,
     };
   }
 
-  /**
-   * 固定ステップ更新（内部で Rapier 3D 剛体物理を固定サブステップ実行）
-   */
   public step(dt: number): void {
-    if (this.phase === 'idle' || this.phase === 'goal') {
-      this.lastStepDist = 0;
-      this.currentSpeed = 0;
+    if (!this.physics || this.phase === 'idle') return;
+    if (this.phase === 'goal') {
+      // The can and the marbles come to rest behind the goal screen.
+      this.phaseTimer += dt;
+      if (this.phaseTimer < 4) this.advance(dt);
       return;
     }
-
-    if (this.phase === 'replay') {
-      this.stepReplay(dt);
-      return;
-    }
-
     this.elapsedSec += dt;
-
-
-    const prevPos: MutableVec3 = [...this.marblePos];
-
-    switch (this.phase) {
-      case 'intro':
-        this.stepIntro(dt);
-        break;
-      case 'running':
-        this.stepRunning(dt);
-        break;
-      case 'goal_delay':
-        this.stepGoalDelay(dt);
-        break;
-    }
-
-    this.lastStepDist = dist3(prevPos, this.marblePos);
-    this.currentSpeed = this.marbleSpeed;
-  }
-
-  private stepPhysicsWorld(dt: number): void {
-    if (!this.physics) return;
-    const impacts = this.physics.step(dt);
-    Object.assign(this.gimmickAnimProgress, this.physics.motion);
-    this.syncFromPhysics();
-    for (const impact of impacts) {
-      this.pushEvent({ type: 'collision', impact });
-      if (this.phase === 'running') {
-        this.replayPendingCollisions.push({
-          surface: impact.surface,
-          impactSpeed: impact.impactSpeed,
-          pos: [...impact.pos],
-        });
-      }
-    }
-  }
-
-  private syncFromPhysics(): void {
-    if (!this.physics) return;
-    const lead = this.physics.getMarbleState(0);
-    this.marblePos = lead.pos;
-    this.marbleQuat = lead.quat;
-    this.marbleSpeed = lead.speed;
-    this.marbleAngularSpeed = lead.angularSpeed;
-    this.marbleGrounded = lead.grounded;
-    this.collisionCount = this.physics.collisionCount;
-    this.marbleCollisionCount = this.physics.marbleCollisionCount;
-
-    const seg = this.course.segments[this.segIndex];
-    if (lead.grounded) {
-      this.currentSurface =
-        seg && seg.kind !== 'drop' ? seg.surface : lead.groundSurface;
-    } else {
-      this.currentSurface = 'air';
-    }
-
-    // 進行方向（速度が十分なら実速度方向、低速時や静止時はセグメント接線）
-    if (lead.speed > 0.35) {
-      this.marbleTangent = normalize3(lead.linvel);
-    } else if (seg) {
-      this.marbleTangent = evaluateSegmentTangent(seg, this.segT);
-    }
-
-    const extra: ExtraMarblePose[] = [];
-    const total = this.physics.getMarbleCount();
-    for (let i = 1; i < total; i++) {
-      const m = this.physics.getMarbleState(i);
-      extra.push({ pos: m.pos, quat: m.quat });
-    }
-    this.extraMarbles = extra;
-  }
-
-  private stepIntro(dt: number): void {
     this.phaseTimer += dt;
-    const startSeg = this.course.segments[0];
-    const startFrame = computeSegmentFrame(startSeg, 0);
-
-    // イントロ中はスタート台へ物理ドロップ＆ポトンとバウンドさせつつ、坂の途中まで転がり出しすぎないよう軽く水平ブレーキ
-    if (this.physics) {
-      const total = this.physics.getMarbleCount();
-      for (let i = 0; i < total; i++) {
-        const m = this.physics.getMarbleState(i);
-        if (m.grounded) {
-          this.physics.setMarbleLinearVelocity(i, [
-            m.linvel[0] * 0.85,
-            m.linvel[1],
-            m.linvel[2] * 0.85,
-          ]);
-        }
-      }
-    }
-    this.stepPhysicsWorld(dt);
-    this.marbleTangent = startFrame.tangent;
-
-    if (this.phaseTimer >= this.config.startIntroSec) {
-      this.phase = 'running';
-      this.phaseTimer = 0;
-      if (this.physics) {
-        const initSpeed = startSeg.kind === 'line' ? startSeg.speed * 0.72 : 1.6;
-        const total = this.physics.getMarbleCount();
-        for (let i = 0; i < total; i++) {
-          const factor = i === 0 ? 1.0 : i === 1 ? 0.96 : 0.92;
-          this.physics.applyMarbleVelocityWithRoll(i, [
-            startFrame.tangent[0] * initSpeed * factor,
-            startFrame.tangent[1] * initSpeed * factor,
-            startFrame.tangent[2] * initSpeed * factor,
-          ]);
-        }
-      }
-      this.recordReplayFrame(true);
+    this.advance(dt);
+    if (this.phase === 'intro' && this.phaseTimer >= this.config.startIntroSec) {
+      this.enter('running');
+      this.physics.release();
       this.pushEvent({ type: 'run_start', courseId: this.course.id });
-    }
-  }
-
-  private stepRunning(dt: number): void {
-    this.cleanRunTimeSec += dt;
-    const seg = this.course.segments[this.segIndex];
-
-    if (seg.kind === 'drop') {
-      this.stepCanDrop(dt);
-      return;
-    }
-
-    if (seg.kind === 'ferry' || seg.kind === 'arcXY') {
-      this.stepCarrier(seg, dt);
-      return;
-    }
-
-    // --- 通常トラック走行（line / arcXZ）：本物の剛体物理＋緩やか速度ガバナー ---
-    const gimmick = this.getGimmickForSegment(this.segIndex);
-
-    // 走行前射影で現在位置を確認
-    const preProj = projectPointOntoSegment(seg, this.marblePos);
-    this.segT = preProj.t;
-
-    if (gimmick && !this.triggered.has(gimmick.id) &&
-        (gimmick.syncNextSeg ? this.segT >= gimmick.triggerT : this.physics?.engaged(gimmick.id))) {
-      this.triggered.add(gimmick.id);
-      this.pushEvent({ type: 'gimmick_triggered', gimmick, pos: [...this.marblePos] });
-    }
-
-    let speed = seg.speed;
-    if (gimmick && hasGate(gimmick.machine)) {
-      const remaining = (GATE_T - this.segT) * getSegmentLength(seg);
-      const lift = this.gimmickAnimProgress[gimmick.id + ':lift'] ?? 0;
-      if (lift < gateClearance) speed = Math.min(speed, Math.sqrt(Math.max(0.36, 6 * (remaining - 0.24))));
-    }
-    if (this.physics && this.marbleGrounded) {
-      const frame = computeSegmentFrame(seg, this.segT);
-      this.physics.applyTrackVelocityGuidance(0, frame.tangent, speed, 4.2, dt, speed * 1.45);
-    }
-    this.guideExtraMarblesOnTrack(dt, speed);
-
-    // Rapier 3D ステップ実行！
-    this.stepPhysicsWorld(dt);
-
-    // 物理ステップ後の現在セグメント進行度を更新
-    const postProj = projectPointOntoSegment(seg, this.marblePos);
-    this.segT = postProj.t;
-
-    // 終端到達判定
-    if (postProj.rawT >= 0.992) {
-      const next = this.course.segments[this.segIndex + 1];
-      if (next?.kind === 'ferry' || next?.kind === 'arcXY') {
-        const dockX = evaluateSegment(next, 0)[0];
-        const rearLimit = 0.63;
-        if (this.extraMarbles.some(m => m.pos[0] < dockX - rearLimit)) {
-          this.recordReplayFrame(false, dt);
-          return;
-        }
-      }
-      this.advanceToNextSegment();
-      return;
-    }
-
-    // スタック・コース外落下安全ネット
-    if (this.checkSafetyNet(dt)) {
-      return;
-    }
-
-    this.checkStars();
-    this.recordReplayFrame(false, dt);
-  }
-
-  // Guided motor with finite thrust and braking, including the mass of the load.
-  private stepCarrier(seg: Extract<CourseDef['segments'][number], {kind: 'ferry' | 'arcXY'}>, dt: number) {
-    const ferry = seg.kind === 'ferry';
-    const distance = ferry ? dist3(seg.from, seg.to) : getSegmentLength(seg);
-    const cruise = ferry ? distance / seg.durationSec : seg.speed;
-    const mass = 1.3 + this.marbleCount * 0.164;
-    const thrust = ferry ? 6.2 : 7.4;
-    const remaining = distance * (1 - this.segT);
-    const desired = Math.min(cruise, Math.sqrt(2 * thrust * remaining / mass));
-    const force = clamp((desired - this.carrierSpeed) * mass / dt, -thrust, thrust);
-    this.carrierSpeed += force * dt / mass;
-    this.segT = Math.min(1, this.segT + this.carrierSpeed * dt / distance);
-    const drive = this.getGimmickForSegment(this.segIndex - 1);
-    if (drive) this.gimmickAnimProgress[drive.id] = this.segT;
-    const pos = evaluateSegment(seg, this.segT);
-    const open = this.segT >= 0.989;
-    if (ferry) this.physics?.setFerryState(true, pos, open);
-    else this.physics?.setWheelState(true, pos, open);
-    this.stepPhysicsWorld(dt);
-    this.checkStars();
-    this.recordReplayFrame(false, dt);
-    if (this.segT >= 1) this.advanceToNextSegment();
-  }
-
-  /**
-   * ゴール空き缶内の実物理カランコロンバウンド＆定着検知
-   */
-  private stepCanDrop(dt: number): void {
-    this.stepPhysicsWorld(dt);
-    this.checkStars();
-
-    const [canX, , canZ] = this.course.goalCanPos;
-    const horizDist = Math.hypot(
-      this.marblePos[0] - canX,
-      this.marblePos[2] - canZ
-    );
-    const lead = this.physics?.getMarbleState(0);
-
-    // 缶の内部底付近へ到達、または缶内壁/底に衝突したら定着タイマー開始
-    const insideCan = horizDist < 1.08 && this.marblePos[1] < 1.65;
-    if (
-      !this.canEntered &&
-      (Boolean(lead?.touchedCan) || (insideCan && this.marblePos[1] < 0.85))
-    ) {
-      this.canEntered = true;
-      this.canSettleElapsedSec = 0;
-    }
-
-    if (this.canEntered) {
-      this.canSettleElapsedSec += dt;
-    } else {
-      // 缶へ落下中
-      this.canSettleElapsedSec += dt * 0.25;
-    }
-
-    this.segT = clamp(
-      this.canEntered
-        ? 0.4 + (this.canSettleElapsedSec / CAN_SETTLE_DURATION_SEC) * 0.6
-        : clamp((1.75 - this.marblePos[1]) / 1.35, 0, 0.4),
-      0,
-      1
-    );
-    this.recordReplayFrame(false, dt);
-
-    const allInside = insideCan && this.extraMarbles.every(({ pos: [x, y, z] }) =>
-      y < 1.1 && Math.hypot(x - canX, z - canZ) < 1.04
-    );
-    if (
-      (allInside && this.canEntered && this.canSettleElapsedSec >= CAN_SETTLE_DURATION_SEC) ||
-      this.canSettleElapsedSec >= 4
-    ) {
-      this.segT = 1.0;
-      this.recordReplayFrame(true);
-      this.replayDuration =
-        this.replayFrames.length > 0
-          ? this.replayFrames[this.replayFrames.length - 1].timeSec
-          : this.cleanRunTimeSec;
-      this.phase = 'goal_delay';
-      this.phaseTimer = 0;
-      this.pushEvent({ type: 'goal_reached', pos: [...this.marblePos] });
-    }
-  }
-
-  private advanceToNextSegment(): void {
-    if (this.segIndex + 1 >= this.course.segments.length) {
-      // 念のため最後のセグメント終了時
-      this.segT = 1.0;
-      this.recordReplayFrame(true);
-      this.replayDuration =
-        this.replayFrames.length > 0
-          ? this.replayFrames[this.replayFrames.length - 1].timeSec
-          : this.cleanRunTimeSec;
-      this.phase = 'goal_delay';
-      this.phaseTimer = 0;
-      this.pushEvent({ type: 'goal_reached', pos: [...this.marblePos] });
-      return;
-    }
-
-    this.segIndex += 1;
-    this.segT = 0;
-    this.stuckElapsedSec = 0;
-
-    const seg = this.course.segments[this.segIndex];
-
-    if (seg.kind === 'drop') {
-      this.canEntered = false;
-      this.canSettleElapsedSec = 0;
-      this.physics?.setMarbleLinearDamping(0, 0.04);
-    } else if (seg.kind === 'ferry' || seg.kind === 'arcXY') {
-      this.carrierSpeed = 0;
-    }
-
-    // Dock with the entrance open so even the last marble rolls onto the tray.
-    const next = this.course.segments[this.segIndex + 1];
-    if (next?.kind === 'ferry') this.physics?.setFerryState(true, next.from, false, true);
-    if (next?.kind === 'arcXY') this.physics?.setWheelState(true, evaluateSegment(next, 0), false, true);
-
-    this.checkStars();
-    this.recordReplayFrame(false, 0);
-  }
-
-  private guideExtraMarblesOnTrack(dt: number, leadTargetSpeed: number): void {
-    if (!this.physics) return;
-    const total = this.physics.getMarbleCount();
-    if (total <= 1) return;
-    const seg = this.course.segments[this.segIndex];
-    if (!seg || (seg.kind !== 'line' && seg.kind !== 'arcXZ')) return;
-
-    for (let i = 1; i < total; i++) {
-      const m = this.physics.getMarbleState(i);
-      // 仲間がコース外落下または主役から離れすぎた場合は主役の少し後ろへ安全合流
-      if (m.pos[1] < OUT_OF_BOUNDS_Y || dist3(m.pos, this.marblePos) > 7.5) {
-        const backT = clamp(this.segT - 0.08 * i, 0.02, 0.92);
-        const f = computeSegmentFrame(seg, backT);
-        const side = i === 1 ? -0.22 : 0.22;
-        this.physics.setMarbleLinearDamping(i, 0.04);
-        this.physics.setMarbleBodyPose(
-          i,
-          [
-            f.pos[0] + f.right[0] * side,
-            f.pos[1] + 0.01,
-            f.pos[2] + f.right[2] * side,
-          ],
-          [
-            f.tangent[0] * leadTargetSpeed * 0.9,
-            -0.2,
-            f.tangent[2] * leadTargetSpeed * 0.9,
-          ]
-        );
-        continue;
-      }
-
-      if (m.grounded) {
-        this.physics.setMarbleLinearDamping(i, 0.04);
-        const proj = projectPointOntoSegment(seg, m.pos);
-        const f = computeSegmentFrame(seg, proj.t);
-        const extraSpeed = leadTargetSpeed * (i === 1 ? 0.98 : 0.95);
-        this.physics.applyTrackVelocityGuidance(
-          i,
-          f.tangent,
-          extraSpeed,
-          3.2,
-          dt,
-          extraSpeed * 1.45
-        );
+    } else if (this.phase === 'running') {
+      this.cleanRunTimeSec += dt;
+      this.checkStars();
+      this.checkGoal(dt);
+      this.help(dt);
+    } else if (this.phase === 'goal_delay' && this.phaseTimer >= this.config.goalDelaySec) {
+      this.enter('goal');
+      if (this.replaying) {
+        this.replaying = false;
+        this.pushEvent({ type: 'replay_finished' });
+      } else {
+        this.finale = { ...this.now, stars: [...this.collectedStars], seconds: this.cleanRunTimeSec };
+        this.pushEvent({ type: 'goal_screen_ready', metrics: this.getMetrics() });
       }
     }
   }
 
-  /**
-   * スタック・コース外落下の安全ネット（y < -1.5 または 2.0s 以上静止で自動復帰）
-   */
-  private checkSafetyNet(dt: number): boolean {
-    const seg = this.course.segments[this.segIndex];
-    if (!seg || seg.kind === 'ferry' || seg.kind === 'arcXY') {
-      this.stuckElapsedSec = 0;
-      return false;
-    }
-
-    const outOfBounds = this.marblePos[1] < OUT_OF_BOUNDS_Y;
-    const mechanism = this.getGimmickForSegment(this.segIndex);
-    const waiting = mechanism && hasGate(mechanism.machine) && (this.gimmickAnimProgress[mechanism.id + ':lift'] ?? 0) < gateClearance;
-    if (!waiting && this.marbleSpeed < STUCK_SPEED_THRESHOLD) {
-      this.stuckElapsedSec += dt;
-    } else {
-      this.stuckElapsedSec = 0;
-    }
-
-    if (!outOfBounds && this.stuckElapsedSec < STUCK_RECOVERY_SEC) {
-      return false;
-    }
-
-    this.stuckRecoveryCount += 1;
-    this.stuckElapsedSec = 0;
-
-    if (this.physics) {
-      const safeT = clamp(this.segT, 0.05, 0.88);
-      const frame = computeSegmentFrame(seg, safeT);
-      const speed =
-        seg.kind === 'line' || seg.kind === 'arcXZ' ? seg.speed : 1.8;
-      this.physics.setMarbleLinearDamping(0, 0.04);
-      this.physics.setMarbleBodyPose(
-        0,
-        [frame.pos[0], frame.pos[1] + 0.01, frame.pos[2]],
-        [frame.tangent[0] * speed, -0.2, frame.tangent[2] * speed]
-      );
-      this.syncFromPhysics();
-    }
-    return true;
+  private enter(phase: GamePhase) {
+    this.phase = phase;
+    this.phaseTimer = 0;
   }
 
-  private stepGoalDelay(dt: number): void {
-    this.phaseTimer += dt;
-    // ゴール待ち中も物理を回し続けて空き缶内でビー玉が自然に転がり収まる（3こモードの仲間も飛び込む！）
+  /** One step of the solver, then find out where the marbles are. */
+  private advance(dt: number): void {
+    const physics = this.physics!;
+    const impacts = physics.step(dt);
+    if (this.phase !== 'intro') for (const impact of impacts) this.pushEvent({ type: 'collision', impact });
+    const marbles: MarblePose[] = [];
+    this.runners.forEach((runner, i) => {
+      const { pos, quat, speed, angularSpeed, grounded, groundSurface } = physics.getMarbleState(i);
+      marbles.push({ pos, quat });
+      const away = this.follow(runner, pos);
+      runner.idle = speed < 0.05 ? runner.idle + dt : 0;
+      runner.lost = away > 1.3 ? runner.lost + dt : 0;
+      if (i) return;
+      this.marbleSpeed = speed;
+      this.marbleAngularSpeed = angularSpeed;
+      this.marbleGrounded = grounded;
+      const seg = this.course.segments[runner.index];
+      this.currentSurface = !grounded ? 'air' : seg.kind === 'drop' ? groundSurface : seg.surface;
+    });
+    this.before = this.now;
+    const [{ index: segIndex, t: segT }] = this.runners;
+    this.now = { marbles, parts: physics.poses.slice(), gate: physics.gateTravel, segIndex, segT };
+    for (const id of physics.touchedRigs) {
+      if (this.triggered.has(id)) continue;
+      this.triggered.add(id);
+      const gimmick = this.course.gimmicks.find(g => g.id === id)!;
+      this.pushEvent({ type: 'gimmick_triggered', gimmick, pos: this.marblePos });
+    }
+  }
 
-    this.stepPhysicsWorld(dt);
-
-    if (this.phaseTimer >= this.config.goalDelaySec) {
-      this.phase = 'goal';
-      this.phaseTimer = 0;
-      this.pushEvent({ type: 'goal_screen_ready', metrics: this.getMetrics() });
+  /** The route is a chain of pieces. A marble moves on once the next piece is closer. */
+  private follow(runner: Runner, pos: MutableVec3): number {
+    const { segments } = this.course;
+    for (;;) {
+      const here = projectPointOntoSegment(segments[runner.index], pos);
+      const next = segments[runner.index + 1];
+      if (!next || projectPointOntoSegment(next, pos).dist > here.dist - 1e-5) {
+        runner.t = here.t;
+        return next ? here.dist : 0;
+      }
+      runner.index += 1;
     }
   }
 
   private checkStars(): void {
-    const r = this.config.starCollectRadius;
-    for (let i = 0; i < this.course.stars.length; i++) {
-      if (this.collectedStars[i]) continue;
-      const star = this.course.stars[i];
-      const byDist = dist3(this.marblePos, star.pos) <= r;
-      const bySegPass =
-        this.segIndex === star.segIndex &&
-        this.segT >= star.segT;
-      if (byDist || bySegPass) {
-        this.collectedStars[i] = true;
-        this.pushEvent({ type: 'star_collected', star, starIndex: i });
-      }
-    }
-  }
-
-  private recordReplayFrame(force: boolean, dt = 0): void {
-    if (this.replayFrames.length >= MAX_REPLAY_FRAMES) return;
-    if (!force) {
-      this.replayRecordAcc += dt;
-      if (this.replayRecordAcc < REPLAY_INTERVAL) return;
-      this.replayRecordAcc -= REPLAY_INTERVAL;
-    } else {
-      this.replayRecordAcc = 0;
-    }
-    const collisions =
-      this.replayPendingCollisions.length > 0
-        ? this.replayPendingCollisions
-        : undefined;
-    this.replayPendingCollisions = [];
-
-    this.replayFrames.push({
-      timeSec: this.cleanRunTimeSec,
-      pos: [...this.marblePos],
-      quat: [...this.marbleQuat],
-      tangent: [...this.marbleTangent],
-      segIndex: this.segIndex,
-      segT: this.segT,
-      surface: this.currentSurface,
-      progressRatio: computeCourseProgressRatio(
-        this.course,
-        this.segIndex,
-        this.segT
-      ),
-      gimmickAnim: { ...this.gimmickAnimProgress },
-      collectedStars: [...this.collectedStars],
-      extraMarbles:
-        this.extraMarbles.length > 0
-          ? this.extraMarbles.map((m) => ({
-              pos: [...m.pos],
-              quat: [...m.quat],
-            }))
-          : undefined,
-      collisions,
+    this.course.stars.forEach((star, starIndex) => {
+      if (this.collectedStars[starIndex]) return;
+      const near = dist3(this.marblePos, star.pos) <= this.config.starCollectRadius;
+      if (!near && (this.segIndex < star.segIndex || this.segT < star.segT)) return;
+      this.collectedStars[starIndex] = true;
+      this.pushEvent({ type: 'star_collected', star, starIndex });
     });
   }
 
-  /**
-   * めせんリプレイ開始（直近の走行記録を先頭から再生）
-   */
-  public startReplay(): boolean {
-    if (this.replayFrames.length < 2) return false;
-    this.phase = 'replay';
-    this.replayPlayTime = 0;
-    this.replayLastFrameIndex = 0;
-    this.replayDuration = this.replayFrames[this.replayFrames.length - 1].timeSec;
-    this.applyReplayAt(0);
-    return true;
+  private checkGoal(dt: number): void {
+    const [cx, , cz] = this.course.goalCanPos;
+    this.runners.forEach((runner, i) => {
+      const [x, y, z] = this.now.marbles[i].pos;
+      const inside = y < 1.45 && Math.hypot(x - cx, z - cz) < 1.05;
+      runner.home = inside ? runner.home + dt : 0;
+    });
+    if (this.runners.some(r => r.home < IN_CAN_SEC)) return;
+    this.enter('goal_delay');
+    this.pushEvent({ type: 'goal_reached', pos: this.marblePos });
   }
 
-  public stopReplayToGoal(): void {
-    if (this.phase === 'replay') {
-      this.applyReplayAt(this.replayDuration);
-      this.phase = 'goal';
-    }
-  }
-
-  private stepReplay(dt: number): void {
-    const prevPos: MutableVec3 = [...this.marblePos];
-    this.replayPlayTime += dt;
-    if (this.replayPlayTime >= this.replayDuration) {
-      this.applyReplayAt(this.replayDuration);
-      this.lastStepDist = dist3(prevPos, this.marblePos);
-      this.currentSpeed = 0;
-      this.marbleSpeed = 0;
-      this.phase = 'goal';
-      this.pushEvent({ type: 'replay_finished' });
-      return;
-    }
-    this.applyReplayAt(this.replayPlayTime);
-    this.lastStepDist = dist3(prevPos, this.marblePos);
-    const speed = dt > 0 ? this.lastStepDist / dt : 0;
-    this.currentSpeed = speed;
-    this.marbleSpeed = speed;
-    this.marbleGrounded = this.currentSurface !== 'air';
-  }
-
-  private applyReplayAt(timeSec: number): void {
-    const frames = this.replayFrames;
-    if (frames.length === 0) return;
-    if (timeSec <= frames[0].timeSec) {
-      this.copyReplayFrame(frames[0]);
-      return;
-    }
-    const last = frames[frames.length - 1];
-    if (timeSec >= last.timeSec) {
-      this.copyReplayFrame(last);
-      return;
-    }
-
-    // 二分探索で補間ペアを見つける
-    let lo = 0;
-    let hi = frames.length - 1;
-    while (lo + 1 < hi) {
-      const mid = (lo + hi) >> 1;
-      if (frames[mid].timeSec <= timeSec) lo = mid;
-      else hi = mid;
-    }
-
-    // 新たに通過したフレームの物理衝突イベントを再生（カランコロン再現）
-    if (lo > this.replayLastFrameIndex) {
-      for (let i = this.replayLastFrameIndex + 1; i <= lo; i++) {
-        const cols = frames[i].collisions;
-        if (cols) {
-          for (const impact of cols) {
-            this.pushEvent({ type: 'collision', impact });
-          }
-        }
-      }
-      this.replayLastFrameIndex = lo;
-    }
-
-    const a = frames[lo];
-    const b = frames[hi];
-    const span = Math.max(b.timeSec - a.timeSec, 1e-5);
-    const alpha = clamp((timeSec - a.timeSec) / span, 0, 1);
-
-    this.marblePos = [
-      lerp(a.pos[0], b.pos[0], alpha),
-      lerp(a.pos[1], b.pos[1], alpha),
-      lerp(a.pos[2], b.pos[2], alpha),
-    ];
-    this.marbleQuat = nlerpQuat(a.quat, b.quat, alpha);
-    this.marbleTangent = [
-      lerp(a.tangent[0], b.tangent[0], alpha),
-      lerp(a.tangent[1], b.tangent[1], alpha),
-      lerp(a.tangent[2], b.tangent[2], alpha),
-    ];
-    this.segIndex = a.segIndex;
-    this.segT = a.segIndex === b.segIndex ? lerp(a.segT, b.segT, alpha) : a.segT;
-    this.currentSurface = a.surface;
-    this.collectedStars = [...a.collectedStars];
-    for (const key in b.gimmickAnim) {
-      this.gimmickAnimProgress[key] = lerp(a.gimmickAnim[key] ?? 0, b.gimmickAnim[key], alpha);
-    }
-    if (a.extraMarbles && b.extraMarbles && a.extraMarbles.length === b.extraMarbles.length) {
-      this.extraMarbles = a.extraMarbles.map((ea, idx) => {
-        const eb = b.extraMarbles![idx];
-        return {
-          pos: [
-            lerp(ea.pos[0], eb.pos[0], alpha),
-            lerp(ea.pos[1], eb.pos[1], alpha),
-            lerp(ea.pos[2], eb.pos[2], alpha),
-          ],
-          quat: nlerpQuat(ea.quat, eb.quat, alpha),
-        };
-      });
-    } else if (a.extraMarbles) {
-      this.extraMarbles = a.extraMarbles.map((ea) => ({
-        pos: [...ea.pos],
-        quat: [...ea.quat],
-      }));
-    } else {
-      this.extraMarbles = [];
-    }
-  }
-
-  private copyReplayFrame(f: ReplayFrame): void {
-    this.marblePos = [...f.pos];
-    this.marbleQuat = [...f.quat];
-    this.marbleTangent = [...f.tangent];
-    this.segIndex = f.segIndex;
-    this.segT = f.segT;
-    this.currentSurface = f.surface;
-    this.collectedStars = [...f.collectedStars];
-    this.gimmickAnimProgress = { ...f.gimmickAnim };
-    this.extraMarbles = f.extraMarbles
-      ? f.extraMarbles.map((e) => ({ pos: [...e.pos], quat: [...e.quat] }))
-      : [];
+  /** Last resort when a marble jumped off or got stuck: a hand sets it down further along. */
+  private help(dt: number): void {
+    this.lastHelp += dt;
+    if (this.lastHelp < 1.5) return;
+    const i = this.runners.findIndex(r => !r.home && (r.idle > HELP_AFTER_SEC || r.lost > 1));
+    if (i < 0) return;
+    const { segments } = this.course;
+    const runner = this.runners[i];
+    let index = Math.min(runner.index + 1, segments.length - 1);
+    while (segments[index].gap) index++;
+    const { tangent } = computeSegmentFrame(segments[index], 0.05);
+    this.physics!.setMarbleBodyPose(i, evaluateSegment(segments[index], 0.05), tangent.map(v => v * 1.2) as MutableVec3);
+    Object.assign(runner, { index, t: 0.05, idle: 0, lost: 0 });
+    this.lastHelp = 0;
+    this.stuckRecoveryCount += 1;
   }
 }

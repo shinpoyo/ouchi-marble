@@ -1,43 +1,26 @@
 import { DEFAULT_BALANCE_CONFIG } from '../balanceConfig';
-import { buildMachine } from './machineModels';
-import { buildUpperScenery } from './upperScenery';
 import * as THREE from 'three';
-import {
-  clamp,
-  computeSegmentFrame,
-  evaluateSegment,
-  lerp,
-} from '../core/trackMath';
+import type { Rig } from '../core/rig';
+import type { Snapshot } from '../core/simulation';
+import { computeSegmentFrame, evaluateSegment } from '../core/trackMath';
 import type { TextureLibrary } from '../graphics/textures';
-import type {
-  BumperDef,
-  CourseDef,
-  LineSegmentDef,
-  ArcXZSegmentDef,
-  Vec3,
-} from '../types';
-
-export interface GimmickVisualHandle {
-  applyAnim(progress: number, timeSec: number, state: Record<string, number>): void;
-}
+import type { BumperDef, CourseDef, LineSegmentDef, Vec3 } from '../types';
+import { buildLaneScenery } from './laneScenery';
+import { buildMachines } from './machineModels';
+import { createScreens } from './screens';
 
 export interface BuiltRoom {
   group: THREE.Group;
-  goalCanGroup: THREE.Group;
-  starMeshes: THREE.Mesh[];
-  gimmicks: Map<string, GimmickVisualHandle>;
   updateAmbient(timeSec: number, dt: number): void;
-  updateVisibility: ReturnType<typeof buildUpperScenery>;
-  updateGimmicks(
-    animMap: Record<string, number>,
-    timeSec: number
-  ): void;
+  /** Whatever stands in the way of the picture fades. */
+  screens: ReturnType<typeof createScreens>;
+  /** Put every moving part where the solver has it, `alpha` of the way from one step to the next. */
+  updateMachines(before: Snapshot, now: Snapshot, alpha: number): void;
   updateStars(collected: boolean[], timeSec: number, dt: number): void;
-  triggerGoalCanWobble(): void;
   dispose(): void;
 }
 
-const MARBLE_R = 0.25;
+const MARBLE_R = DEFAULT_BALANCE_CONFIG.marbleRadius;
 const TRACK_W = DEFAULT_BALANCE_CONFIG.trackWidth;
 
 export type MarbleColorVariant = 'blue' | 'red' | 'yellow';
@@ -151,210 +134,25 @@ function createStarGeometry(): THREE.ExtrudeGeometry {
   return geo;
 }
 
-export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoom {
+export function buildRoom(course: CourseDef, rigs: readonly Rig[], textures: TextureLibrary): BuiltRoom {
   const group = new THREE.Group();
   const geometries: THREE.BufferGeometry[] = [];
   const materials: THREE.Material[] = [];
-  const gimmicks = new Map<string, GimmickVisualHandle>();
   const starMeshes: THREE.Mesh[] = [];
   const starCollectAnim: number[] = course.stars.map(() => 0);
 
-  const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
-    geometries.push(g);
-    return g;
+  const track = <T extends { dispose(): void }>(resource: T): T => {
+    if (resource instanceof THREE.BufferGeometry) geometries.push(resource);
+    else if (resource instanceof THREE.Material) materials.push(resource);
+    return resource;
   };
-  const trackMat = <T extends THREE.Material>(m: T): T => {
-    materials.push(m);
-    return m;
-  };
+  const trackGeo = track, trackMat = track;
 
-  const updateVisibility = buildUpperScenery(course, group, trackGeo, trackMat);
-  let goalWobbleTime = -1;
-
-  // --- ヘルパー: 直線トラック＋ガードレール＋支柱 ---
-  const addLineTrack = (
-    seg: LineSegmentDef,
-    opts: {
-      bedColor?: number;
-      bedMap?: THREE.Texture;
-      roughness?: number;
-      metalness?: number;
-      railColor?: number;
-      crayonRails?: boolean;
-      addSupport?: boolean;
-      skipBed?: boolean;
-      extraHeightOffset?: number;
-    }
-  ) => {
-    const start = new THREE.Vector3(seg.from[0], seg.from[1] - MARBLE_R, seg.from[2]);
-    const end = new THREE.Vector3(seg.to[0], seg.to[1] - MARBLE_R, seg.to[2]);
-    const delta = new THREE.Vector3().subVectors(end, start);
-    const len = delta.length();
-    const mid = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
-
-    const trackGroup = new THREE.Group();
-    trackGroup.position.copy(mid);
-    // ローカル +X を進行方向に合わせる
-    const dir = delta.clone().normalize();
-    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir);
-    // 上向きをできる限り +Y 側に揃える
-    const horiz = new THREE.Vector3(dir.x, 0, dir.z);
-    if (horiz.lengthSq() > 1e-4) {
-      const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
-      const up = new THREE.Vector3().crossVectors(right, dir).normalize();
-      const mat4 = new THREE.Matrix4().makeBasis(dir, up, right);
-      trackGroup.quaternion.setFromRotationMatrix(mat4);
-    } else {
-      trackGroup.quaternion.copy(q);
-    }
-
-    if (!opts.skipBed) {
-      const thickness = 0.16;
-      const bedGeo = trackGeo(new THREE.BoxGeometry(len + 0.12, thickness, TRACK_W));
-      const bedMat = trackMat(
-        new THREE.MeshStandardMaterial({
-          color: opts.bedMap ? 0xffffff : (opts.bedColor ?? 0xfbc02d),
-          map: opts.bedMap ?? null,
-          roughness: opts.roughness ?? 0.65,
-          metalness: opts.metalness ?? 0.05,
-        })
-      );
-      const bed = new THREE.Mesh(bedGeo, bedMat);
-      bed.position.y = -thickness / 2 + (opts.extraHeightOffset ?? 0);
-      bed.receiveShadow = true;
-      bed.castShadow = true;
-      trackGroup.add(bed);
-
-      // 左右ガードレール
-      const railH = 0.18;
-      const railW = 0.09;
-      if (opts.crayonRails) {
-        const crayonColors = [0xef5350, 0xffca28, 0x66bb6a];
-        const pieceLen = len / 3;
-        for (const side of [-1, 1]) {
-          for (let c = 0; c < 3; c++) {
-            const cGeo = trackGeo(new THREE.CylinderGeometry(0.08, 0.08, pieceLen - 0.04, 12));
-            cGeo.rotateZ(Math.PI / 2);
-            const cMat = trackMat(
-              new THREE.MeshStandardMaterial({
-                color: crayonColors[(c + (side > 0 ? 1 : 0)) % 3],
-                roughness: 0.45,
-              })
-            );
-            const cMesh = new THREE.Mesh(cGeo, cMat);
-            cMesh.position.set(
-              -len / 2 + pieceLen * (c + 0.5),
-              railH / 2 - 0.02,
-              side * (TRACK_W / 2 + 0.03)
-            );
-            cMesh.castShadow = true;
-            trackGroup.add(cMesh);
-          }
-        }
-      } else {
-        const railGeo = trackGeo(new THREE.BoxGeometry(len + 0.06, railH, railW));
-        const railMat = trackMat(
-          new THREE.MeshStandardMaterial({
-            color: opts.railColor ?? 0xffe082,
-            roughness: 0.55,
-          })
-        );
-        for (const side of [-1, 1]) {
-          const rail = new THREE.Mesh(railGeo, railMat);
-          rail.position.set(0, railH / 2 - 0.02, side * (TRACK_W / 2 + railW / 2 - 0.02));
-          rail.castShadow = true;
-          rail.receiveShadow = true;
-          trackGroup.add(rail);
-        }
-      }
-    }
-
-    group.add(trackGroup);
-
-    // 支柱（宙に浮きすぎない工作感）
-    if (opts.addSupport !== false) {
-      const pillarMat = trackMat(
-        new THREE.MeshStandardMaterial({ color: 0xe6cfa8, roughness: 0.78 })
-      );
-      for (const ratio of [0.15, 0.85]) {
-        const px = lerp(start.x, end.x, ratio);
-        const py = lerp(start.y, end.y, ratio) - 0.14;
-        const pz = lerp(start.z, end.z, ratio);
-        if (py > 0.25) {
-          const pGeo = trackGeo(new THREE.CylinderGeometry(0.11, 0.14, py, 10));
-          const pillar = new THREE.Mesh(pGeo, pillarMat);
-          pillar.position.set(px, py / 2, pz);
-          pillar.receiveShadow = true;
-          group.add(pillar);
-        }
-      }
-    }
-  };
-
-  // --- ヘルパー: 螺旋弧トラック (arcXZ) ---
-  const addArcXZTrack = (seg: ArcXZSegmentDef, colorHex: number) => {
-    const steps = 20;
-    const mat = trackMat(
-      new THREE.MeshStandardMaterial({
-        color: colorHex,
-        roughness: 0.28,
-      })
-    );
-    const railMat = trackMat(
-      new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        roughness: 0.25,
-      })
-    );
-    for (let i = 0; i < steps; i++) {
-      const t0 = i / steps;
-      const t1 = (i + 1) / steps;
-      const p0 = evaluateSegment(seg, t0);
-      const p1 = evaluateSegment(seg, t1);
-      const v0 = new THREE.Vector3(p0[0], p0[1] - MARBLE_R, p0[2]);
-      const v1 = new THREE.Vector3(p1[0], p1[1] - MARBLE_R, p1[2]);
-      const dir = new THREE.Vector3().subVectors(v1, v0);
-      const segLen = dir.length();
-      const mid = new THREE.Vector3().addVectors(v0, v1).multiplyScalar(0.5);
-      const dirNorm = dir.clone().normalize();
-      const right = new THREE.Vector3().crossVectors(dirNorm, new THREE.Vector3(0, 1, 0)).normalize();
-      const up = new THREE.Vector3().crossVectors(right, dirNorm).normalize();
-
-      const piece = new THREE.Group();
-      piece.position.copy(mid);
-      piece.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(dirNorm, up, right));
-
-      const bed = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(segLen + 0.08, 0.14, TRACK_W)),
-        mat
-      );
-      bed.position.y = -0.07;
-      bed.receiveShadow = true;
-      bed.castShadow = true;
-      piece.add(bed);
-
-      // 外周ガードレール（カップの外側を判定して配置）
-      const toCenter = new THREE.Vector3(seg.center[0] - mid.x, 0, seg.center[1] - mid.z);
-      const outSign = right.dot(toCenter) > 0 ? -1 : 1;
-      const outerRail = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(segLen + 0.08, 0.22, 0.1)),
-        railMat
-      );
-      outerRail.position.set(0, 0.08, outSign * (TRACK_W / 2 + 0.04));
-      piece.add(outerRail);
-
-      group.add(piece);
-    }
-  };
+  const laneScreens = buildLaneScenery(course, textures, group, track, track);
 
   // --- ヘルパー: ゴール空き缶＋旗 ---
-  const buildGoalCan = (
-    pos: Vec3,
-    labelTex: THREE.Texture,
-    withFloatRing: boolean
-  ): THREE.Group => {
+  const buildGoalCan = (labelTex: THREE.Texture, withFloatRing: boolean): THREE.Group => {
     const canGroup = new THREE.Group();
-    canGroup.position.set(pos[0], 0, pos[2]);
 
     const bodyGeo = trackGeo(new THREE.CylinderGeometry(1.05, 1.05, 1.7, 32, 1, true));
     const bodyMat = trackMat(
@@ -415,9 +213,16 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       floatRing.position.y = 0.32;
       floatRing.castShadow = true;
       canGroup.add(floatRing);
+      // The can keeps the bath water out: an unseen disc stops the water surface from being drawn inside.
+      const lid = new THREE.Mesh(
+        trackGeo(new THREE.CircleGeometry(1.04, 32).rotateX(-Math.PI / 2)),
+        trackMat(new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true }))
+      );
+      lid.position.y = 0.72;
+      lid.renderOrder = 1;
+      canGroup.add(lid);
     }
 
-    group.add(canGroup);
     return canGroup;
   };
 
@@ -428,11 +233,6 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
   // コース別 3D 造形（仕様書 5.3 / 5.4 / 5.5 準拠・+Z側完全開放）
   // =========================================================================
   const lower = course.segments.slice(course.upperCount);
-  for (const seg of lower) {
-    if (seg.kind === 'line' && seg.visualStyle === 'chute') {
-      addLineTrack(seg, { bedColor: course.id === 'bath' ? 0xcaf6ff : 0xffdf9f, railColor: 0x24b6ac, addSupport: false });
-    }
-  }
   let goalCanGroup: THREE.Group;
 
   if (course.id === 'desk') {
@@ -529,29 +329,18 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       group.add(pen);
     }
 
-    // トラック構築
-    addLineTrack(lower[0] as LineSegmentDef, {
-      bedMap: textures.ruler,
-      roughness: 0.7,
-      railColor: 0xf9a825,
-    });
-    addLineTrack(lower[1] as LineSegmentDef, {
-      bedMap: textures.notebook,
-      roughness: 0.9,
-      railColor: 0x90caf9,
-    });
-    addArcXZTrack(lower[3] as ArcXZSegmentDef, 0xffcdd2);
-    addLineTrack(lower[4] as LineSegmentDef, {
-      bedMap: textures.ruler,
-      roughness: 0.7,
-      railColor: 0xf57f17,
-    });
-    addLineTrack(lower[6] as LineSegmentDef, {
-      bedColor: 0xd8a46f,
-      bedMap: textures.wood,
-      roughness: 0.72,
-      crayonRails: true,
-    });
+    // クレヨンの手すり（レーンの壁の上に寝かせる）
+    const crayons = lower[6] as LineSegmentDef;
+    for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+      const f = computeSegmentFrame(crayons, (i + 0.5) / 3);
+      const crayon = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.07, 0.07, 0.93, 12)),
+        trackMat(new THREE.MeshStandardMaterial({ color: [0xef5350, 0xffca28, 0x66bb6a][(i + (side > 0 ? 1 : 0)) % 3], roughness: 0.45 })));
+      crayon.position.set(...f.pos).addScaledVector(new THREE.Vector3(...f.right), side * (TRACK_W / 2 + 0.03))
+        .addScaledVector(new THREE.Vector3(...f.up), 0.36 - MARBLE_R);
+      crayon.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...f.tangent));
+      crayon.castShadow = true;
+      group.add(crayon);
+    }
 
     // 緑の六角えんぴつアーチ5本（Seg 1の上、めせん視点で頭上にズラッと並ぶ！）
     const pencilBodyMat = trackMat(
@@ -564,6 +353,14 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       new THREE.MeshStandardMaterial({ color: 0x263238, roughness: 0.4 })
     );
     const pencilXs = [-2.4, -1.4, -0.4, 0.6, 1.4];
+    // The pencils stand on a board under the lane.
+    const slope = Math.atan2(4.55 - 4.98, 5);
+    const board = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.7, 0.12, 2.3)),
+      trackMat(new THREE.MeshStandardMaterial({ map: textures.wood, roughness: 0.72 })));
+    board.position.set(-0.5, evaluateSegment(lower[1], 0.54)[1] - MARBLE_R - 0.19, -1.6);
+    board.rotation.z = slope;
+    board.castShadow = board.receiveShadow = true;
+    group.add(board);
     for (const px of pencilXs) {
       const t = (px - -3.2) / (1.8 - -3.2);
       const trackY = evaluateSegment(lower[1], t)[1] - MARBLE_R;
@@ -574,7 +371,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
           pencilBodyMat
         );
         // うしろ視点トンネル通過時の遮蔽を避けつつ、めせん視点の迫力を保つ門幅
-        col.position.set(px, trackY + colH / 2 - 0.1, -1.6 + side * 0.86);
+        col.position.set(px, trackY + colH / 2 - 0.14, -1.6 + side * 0.86);
         col.castShadow = true;
         group.add(col);
       }
@@ -632,7 +429,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
     mugHandle.rotation.z = Math.PI / 2;
     group.add(mugHandle);
 
-    goalCanGroup = buildGoalCan(course.goalCanPos, textures.canDesk, false);
+    goalCanGroup = buildGoalCan(textures.canDesk, false);
   } else if (course.id === 'breakfast') {
     // ギンガムチェック食卓天板
     const tableTop = new THREE.Mesh(
@@ -710,25 +507,6 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       group.add(fruit);
     }
 
-    // トラック構築
-    addLineTrack(lower[0] as LineSegmentDef, {
-      bedColor: 0xfafafa,
-      roughness: 0.24,
-      railColor: 0xffd54f,
-    });
-    // Seg 1 はバターナイフはねばし（ギミック1が橋本体になる）
-    addLineTrack(lower[2] as LineSegmentDef, {
-      bedMap: textures.wood,
-      roughness: 0.72,
-      railColor: 0xbc8a52,
-    });
-    addArcXZTrack(lower[4] as ArcXZSegmentDef, 0xfff8e1);
-    addLineTrack(lower[5] as LineSegmentDef, {
-      bedColor: 0xfafafa,
-      roughness: 0.24,
-      railColor: 0xe0e0e0,
-    });
-
     // 角砂糖6個（Seg 5の左右ガイド）
     const sugarMat = trackMat(
       new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88 })
@@ -739,7 +517,7 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       const p = evaluateSegment(seg5, t);
       for (const side of [-1, 1]) {
         const cube = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.32, 0.32, 0.32)), sugarMat);
-        cube.position.set(p[0], p[1] - 0.05, p[2] + side * (TRACK_W / 2 + 0.15));
+        cube.position.set(p[0], p[1] - 0.05, p[2] + side * (TRACK_W / 2 + 0.23));
         cube.castShadow = true;
         group.add(cube);
       }
@@ -794,107 +572,17 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
       });
     });
 
-    // --- ギミック1: bf_g1 バターナイフはねばし ---
-    {
-      const g = course.gimmicks.find(item => item.id === 'bf_g1')!;
-      const seg1 = lower[1] as LineSegmentDef;
-      const pivot = new THREE.Group();
-      pivot.position.set(seg1.from[0], seg1.from[1] - MARBLE_R, seg1.from[2]);
-      const bladeMat = trackMat(
-        new THREE.MeshStandardMaterial({
-          color: 0xcfd8dc,
-          roughness: 0.22,
-          metalness: 0.78,
-        })
-      );
-      const handleMat = trackMat(
-        new THREE.MeshStandardMaterial({ color: 0x8d6e63, roughness: 0.68 })
-      );
-      const dx = seg1.to[0] - seg1.from[0];
-      const dy = seg1.to[1] - seg1.from[1];
-      const knifeLen = Math.hypot(dx, dy);
-      const baseSlope = Math.atan2(dy, dx);
-
-      const knifeGroup = new THREE.Group();
-      const blade = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(knifeLen * 0.78, 0.14, TRACK_W)),
-        bladeMat
-      );
-      blade.position.set(knifeLen * 0.61, -0.07, 0);
-      blade.castShadow = true;
-      knifeGroup.add(blade);
-
-      const handleMesh = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(knifeLen * 0.28, 0.15, TRACK_W)),
-        handleMat
-      );
-      handleMesh.position.set(knifeLen * 0.11, -0.07, 0);
-      handleMesh.castShadow = true;
-      knifeGroup.add(handleMesh);
-
-      // The plate retracts the red pawl from the hinge so gravity can lower the bridge.
-      const input = evaluateSegment(lower[0], g.triggerT);
-      const base = new THREE.Vector3(input[0], input[1] - MARBLE_R, input[2]);
-      const red = trackMat(new THREE.MeshStandardMaterial({color: 0xe84139}));
-      const brass = trackMat(new THREE.MeshStandardMaterial({color: 0xffba36}));
-      const plate = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.34, 0.07, TRACK_W)), red);
-      plate.position.copy(base);
-      const f = computeSegmentFrame(lower[0], g.triggerT);
-      plate.rotation.z = Math.atan2(f.tangent[1], f.tangent[0]);
-      const linkage = new THREE.Group();
-      linkage.position.copy(base);
-      const linkageLength = pivot.position.distanceTo(base);
-      const rod = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(linkageLength, 0.09, 0.09)), brass);
-      rod.position.set((pivot.position.x - base.x) / 2, (pivot.position.y - base.y) / 2, -0.56);
-      rod.rotation.z = plate.rotation.z;
-      const arm = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.13, 0.09, 0.6)), brass);
-      arm.position.z = -0.3;
-      const pawl = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.12, 0.22, 0.16)), red);
-      pawl.position.set(pivot.position.x - base.x - 0.08, pivot.position.y - base.y + 0.085, -0.56);
-      linkage.add(rod, arm, pawl);
-      const hinge = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.17, 0.17, 0.15, 20)), brass);
-      hinge.rotation.x = Math.PI / 2;
-      hinge.position.z = -0.55;
-      const dog = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.32, 0.065, 0.17)), red);
-      dog.position.z = -0.55;
-      pivot.add(hinge, dog);
-      group.add(plate, linkage);
-
-      pivot.add(knifeGroup);
-      pivot.rotation.z = baseSlope + 0.59; // +34° 跳ね上がり待機
-      group.add(pivot);
-
-      // 受皿: 黄色バター塊
-      const butter = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(1.5, 0.6, 1.2)),
-        trackMat(new THREE.MeshStandardMaterial({ color: 0xfff176, roughness: 0.45 }))
-      );
-      butter.position.set(-5.2, 0.7, -1.2);
-      group.add(butter);
-
-      gimmicks.set(g.id, {
-        applyAnim(p) {
-          const eased = clamp(p, 0, 1);
-          const pressed = Math.min(1, eased * 5);
-          plate.position.y = base.y - 0.05 * pressed;
-          linkage.position.y = base.y - 0.05 * pressed;
-          linkage.position.x = base.x - 0.24 * pressed;
-          pivot.rotation.z = lerp(baseSlope + 0.59, baseSlope, eased);
-        },
-      });
-    }
-
-    goalCanGroup = buildGoalCan(course.goalCanPos, textures.canBreakfast, false);
+    goalCanGroup = buildGoalCan(textures.canBreakfast, false);
   } else {
     // =========================================================================
     // コース3: bath（おふろば）
     // =========================================================================
     // 浴槽底白タイル
     const tubBottom = new THREE.Mesh(
-      trackGeo(new THREE.BoxGeometry(28, 0.4, 16)),
+      trackGeo(new THREE.BoxGeometry(120, 0.4, 60)),
       trackMat(new THREE.MeshStandardMaterial({ color: 0xf5fbff, roughness: 0.35 }))
     );
-    tubBottom.position.set(0, -0.8, -1.0);
+    tubBottom.position.set(0, -0.8, 23);
     tubBottom.receiveShadow = true;
     group.add(tubBottom);
 
@@ -904,19 +592,15 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
         color: 0x4fc3f7,
         transparent: true,
         opacity: 0.78,
-        roughness: 0.14,
-        metalness: 0.08,
+        roughness: 0.42,
       })
     );
-    const waterSurface = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(28, 16)), waterMat);
+    const waterSurface = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(120, 60)), waterMat);
     waterSurface.rotation.x = -Math.PI / 2;
-    waterSurface.position.set(0, 0.0, -1.0);
+    waterSurface.position.set(0, 0, 23);
     waterSurface.receiveShadow = true;
+    waterSurface.renderOrder = 2;
     group.add(waterSurface);
-
-    ambientUpdaters.push((timeSec) => {
-      waterSurface.position.y = Math.sin((timeSec / 3.0) * Math.PI * 2) * 0.04;
-    });
 
     // 水色タイル背景壁 (Z = -6.5)
     const wall = new THREE.Mesh(
@@ -943,267 +627,43 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
     // 中央奥の黄色風呂おけ飾り (Z = -3.5)
     const bucket = new THREE.Mesh(
       trackGeo(new THREE.CylinderGeometry(1.15, 0.95, 1.2, 24)),
-      trackMat(new THREE.MeshStandardMaterial({ color: 0xffee58, roughness: 0.32 }))
+      trackMat(new THREE.MeshStandardMaterial({ color: 0xff9fb8, roughness: 0.32 }))
     );
     bucket.position.set(-2.0, 0.6, -3.5);
     group.add(bucket);
 
-    // 右奥の壁掛けシャワーヘッド (Z = -3.2) + キラキラ水滴
-    const showerMat = trackMat(
-      new THREE.MeshStandardMaterial({ color: 0xeceff1, roughness: 0.2, metalness: 0.75 })
-    );
-    const showerArm = new THREE.Mesh(
-      trackGeo(new THREE.CylinderGeometry(0.12, 0.12, 1.8, 12)),
-      showerMat
-    );
-    showerArm.rotation.x = Math.PI / 2;
-    showerArm.position.set(4.8, 7.2, -3.7);
-    group.add(showerArm);
-    const showerHead = new THREE.Mesh(
-      trackGeo(new THREE.CylinderGeometry(0.55, 0.28, 0.55, 18)),
-      showerMat
-    );
-    showerHead.rotation.x = 0.5;
-    showerHead.position.set(4.8, 7.05, -2.9);
-    group.add(showerHead);
-
-    // シャワー水滴パーティクル（水車背面へ降り注ぐ）
-    const drops: THREE.Mesh[] = [];
-    const dropMat = trackMat(
-      new THREE.MeshBasicMaterial({ color: 0xe1f5fe, transparent: true, opacity: 0.85 })
-    );
-    for (let i = 0; i < 12; i++) {
-      const d = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.08, 6, 6)), dropMat);
-      group.add(d);
-      drops.push(d);
-    }
-    ambientUpdaters.push((timeSec) => {
-      drops.forEach((d, i) => {
-        const cyc = (timeSec * 1.45 + i / 12) % 1;
-        d.position.set(
-          4.8 + Math.sin(i * 2.1) * 0.45,
-          lerp(6.8, 2.8, cyc),
-          lerp(-2.7, -0.45, cyc)
-        );
-      });
-    });
-
-    // トラック構築
-    addLineTrack(lower[0] as LineSegmentDef, {
-      bedColor: 0xf8bbd0,
-      roughness: 0.18,
-      railColor: 0xffffff,
-    });
-    addLineTrack(lower[2] as LineSegmentDef, {
-      bedColor: 0xf8bbd0,
-      roughness: 0.18,
-      railColor: 0xe0f7fa,
-    });
-    addLineTrack(lower[4] as LineSegmentDef, {
-      bedColor: 0xe1f5fe,
-      roughness: 0.24,
-      railColor: 0x81d4fa,
-    });
-    addLineTrack(lower[7] as LineSegmentDef, {
-      bedColor: 0x80cbc4,
-      roughness: 0.2,
-      railColor: 0xe0f2f1,
-    });
-
-    // シャンプーボトル装飾（Seg 6 始点脇にポンプヘッド）
-    const pumpNeck = new THREE.Mesh(
-      trackGeo(new THREE.CylinderGeometry(0.28, 0.34, 0.7, 14)),
-      trackMat(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 }))
-    );
-    pumpNeck.position.set(5.3, 4.9, -0.25);
-    group.add(pumpNeck);
-    const pumpNozzle = new THREE.Mesh(
-      trackGeo(new THREE.BoxGeometry(0.85, 0.18, 0.25)),
-      trackMat(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 }))
-    );
-    pumpNozzle.position.set(5.6, 5.25, -0.25);
-    group.add(pumpNozzle);
-
-    // --- ギミック2: bath_g2 黄色アヒルボート ---
-    {
-      const g = course.gimmicks.find(item => item.id === 'bath_g2')!;
-      const duckGroup = new THREE.Group();
-      duckGroup.position.set(-1.0, 0.42, 0.6);
-
-      const duckMat = trackMat(
-        new THREE.MeshStandardMaterial({ color: 0xffd54f, roughness: 0.24 })
-      );
-      const beakMat = trackMat(
-        new THREE.MeshStandardMaterial({ color: 0xff7043, roughness: 0.3 })
-      );
-      const eyeMat = trackMat(
-        new THREE.MeshStandardMaterial({ color: 0x263238, roughness: 0.2 })
-      );
-
-      // 胴体（ビー玉を乗せる平らな背中）
-      const body = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.68, 20, 14)), duckMat);
-      body.scale.set(1.45, 0.5, 1.05);
-      body.castShadow = true;
-      duckGroup.add(body);
-      const deck = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.88, 0.12, TRACK_W)), duckMat);
-      deck.position.y = 0.28;
-      duckGroup.add(deck);
-
-      // 頭（前方 +X 寄り）
-      const headGroup = new THREE.Group();
-      headGroup.position.set(0.75, 0.52, -0.48);
-      const head = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.38, 16, 14)), duckMat);
-      headGroup.add(head);
-      const beak = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.18, 0.38, 12)), beakMat);
-      beak.rotation.z = -Math.PI / 2;
-      beak.position.set(0.42, -0.04, 0);
-      headGroup.add(beak);
-      for (const ez of [-0.2, 0.2]) {
-        const eye = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.06, 8, 8)), eyeMat);
-        eye.position.set(0.25, 0.12, ez);
-        headGroup.add(eye);
-      }
-      duckGroup.add(headGroup);
-
-      // Side paddles share the boat's displacement, including braking at the pier.
-      const paddles = new THREE.Group();
-      paddles.position.set(-0.08, -0.02, 0);
-      const paddleGeo = trackGeo(new THREE.BoxGeometry(0.32, 0.057, 0.18));
-      const hubGeo = trackGeo(new THREE.CylinderGeometry(0.125, 0.125, 0.22, 14));
-      for (const side of [-1, 1]) {
-        const hub = new THREE.Mesh(hubGeo, beakMat);
-        hub.rotation.x = Math.PI / 2;
-        hub.position.z = side * 0.74;
-        paddles.add(hub);
-        for (let i = 0; i < 6; i++) {
-          const angle = i * Math.PI / 3;
-          const paddle = new THREE.Mesh(paddleGeo, i % 2 ? duckMat : beakMat);
-          paddle.rotation.z = angle;
-          paddle.position.set(Math.cos(angle) * 0.19, Math.sin(angle) * 0.19, side * 0.74);
-          paddles.add(paddle);
-        }
-      }
-      duckGroup.add(paddles);
-
-      // 左右の翼
-      for (const wz of [-0.68, 0.68]) {
-        const wing = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.32, 12, 10)), duckMat);
-        wing.scale.set(1.3, 0.55, 0.4);
-        wing.position.set(-0.05, 0.08, wz);
-        duckGroup.add(wing);
-      }
-
-      group.add(duckGroup);
-
-      gimmicks.set(g.id, {
-        applyAnim(p, timeSec) {
-          const t = clamp(p, 0, 1);
-          const x = lerp(-1.0, 2.8, t);
-          paddles.rotation.z = -(x + 1) / 0.33;
-          const bob =
-            t > 0 && t < 1
-              ? Math.sin(t * Math.PI * 6) * 0.035
-              : Math.sin(timeSec * 2.5) * 0.04;
-          duckGroup.position.set(x, 0.26 + bob, 0.6);
-          headGroup.position.z = -0.48 - 0.38 * THREE.MathUtils.smoothstep(t, 0.82, 0.96);
-          headGroup.rotation.y = Math.sin(timeSec * 5.0) * 0.22;
-        },
-      });
-    }
-
-    // --- ギミック3: bath_g3 シャワーすいしゃ（6枚羽根トイ水車） ---
-    {
-      const g = course.gimmicks.find(item => item.id === 'bath_g3')!;
-      const wheelGroup = new THREE.Group();
-      wheelGroup.position.set(4.8, 2.75, 0.6);
-
-      const hubMat = trackMat(
-        new THREE.MeshStandardMaterial({ color: 0xffca28, roughness: 0.25 })
-      );
-      const bladeMat = trackMat(
-        new THREE.MeshStandardMaterial({ color: 0x26c6da, roughness: 0.24 })
-      );
-
-      // ハブと背面支柱（めせん視界中央を覆わないようリムと同じ背面側へ配置）
-      const hub = new THREE.Mesh(
-        trackGeo(new THREE.CylinderGeometry(0.3, 0.3, 0.48, 20)),
-        hubMat
-      );
-      hub.rotation.x = Math.PI / 2;
-      hub.position.z = -0.89;
-      wheelGroup.add(hub);
-
-      const rim = new THREE.Mesh(
-        trackGeo(new THREE.TorusGeometry(1.9, 0.1, 10, 36)),
-        bladeMat
-      );
-      rim.position.z = -0.89;
-      wheelGroup.add(rim);
-
-      // The carrier stays horizontal while the spokes turn around the axle.
-      const tray = new THREE.Group();
-      const platform = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.88, 0.12, TRACK_W)), hubMat);
-      platform.position.y = -MARBLE_R - 0.06;
-      tray.add(platform);
-      for (const side of [-1, 1]) {
-        const rail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.88, 0.19, 0.08)), bladeMat);
-        rail.position.set(0, -0.16, side * 0.68);
-        tray.add(rail);
-      }
-      group.add(tray);
-      // 6枚羽根＋バケット（下端 -90° に1枚目がちょうど来る角度配置）
-      for (let i = 0; i < 6; i++) {
-        const angle = -Math.PI / 2 + (i * Math.PI * 2) / 6;
-        const spokeGroup = new THREE.Group();
-        spokeGroup.rotation.z = angle;
-
-        const arm = new THREE.Mesh(
-          trackGeo(new THREE.BoxGeometry(1.85, 0.14, 0.2)),
-          bladeMat
-        );
-        arm.position.set(0.95, 0, -0.89);
-        spokeGroup.add(arm);
-
-        wheelGroup.add(spokeGroup);
-        if (i === 0) continue;
-        const bucketMesh = new THREE.Mesh(
-          trackGeo(new THREE.BoxGeometry(0.42, 0.16, 1.05)),
-          hubMat
-        );
-        bucketMesh.position.set(1.9, -0.05, -1.29);
-        bucketMesh.castShadow = true;
-        spokeGroup.add(bucketMesh);
-      }
-
-      group.add(wheelGroup);
-
-      // 泡バスマット
-      const matMesh = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(1.6, 0.2, 1.4)),
-        trackMat(new THREE.MeshStandardMaterial({ color: 0xe0f7fa, roughness: 0.85 }))
-      );
-      matMesh.position.set(4.1, 0.04, 1.1);
-      group.add(matMesh);
-
-      gimmicks.set(g.id, {
-        applyAnim(p) {
-          // Seg 5: deg -90 -> -270 (時計回り 180°) と完全同期
-          wheelGroup.rotation.z = -clamp(p, 0, 1) * Math.PI;
-          tray.position.set(...evaluateSegment(lower[5], p));
-        },
-      });
-    }
-
-    goalCanGroup = buildGoalCan(course.goalCanPos, textures.canBath, true);
+    goalCanGroup = buildGoalCan(textures.canBath, true);
   }
 
-  for (const g of course.gimmicks) {
-    if (g.machine) {
-      gimmicks.set(g.id, { applyAnim: buildMachine(course.segments[g.segIndex], g, group, trackGeo, trackMat) });
-    }
-  }
+  const machines = buildMachines(rigs, group, track, new Map([['can', goalCanGroup]]));
+  const screens = createScreens([...laneScreens, ...machines.screens]);
+  const liftGate = buildStartGate();
 
   // --- 物理バンパー3D造形（physicsWorld.ts のバンパーコライダーと座標完全一致） ---
+  /** The starter's gate. The plate is the only thing a cue moves: it slides up and gravity does the rest. */
+  function buildStartGate() {
+    const f = computeSegmentFrame(course.segments[0], 0);
+    const [tangent, up, right] = [f.tangent, f.up, f.right].map(v => new THREE.Vector3(...v));
+    const gate = new THREE.Group();
+    gate.position.set(...f.pos).addScaledVector(tangent, MARBLE_R + 0.04);
+    gate.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(tangent, up, right));
+    const red = trackMat(new THREE.MeshStandardMaterial({ color: 0xf54c40, roughness: 0.4 }));
+    const cream = trackMat(new THREE.MeshStandardMaterial({ color: 0xfff7df, roughness: 0.4 }));
+    const box = (parent: THREE.Group, mat: THREE.Material, at: Vec3, size: Vec3) => {
+      const mesh = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(...size)), mat);
+      mesh.position.set(...at);
+      parent.add(mesh);
+    };
+    for (const side of [-1, 1]) box(gate, red, [0, 0.42, side * 0.52], [0.12, 1.7, 0.1]);
+    box(gate, cream, [0, 1.29, 0], [0.16, 0.14, 1.26]);
+    const plate = new THREE.Group();
+    box(plate, cream, [0, 0, 0], [0.07, 0.4, 0.8]);
+    for (const z of [-0.26, 0, 0.26]) box(plate, red, [0, 0, z], [0.076, 0.402, 0.12]);
+    gate.add(plate);
+    group.add(gate);
+    return (travel: number) => { plate.position.y = travel; };
+  }
+
   const addBumperVisual = (bumper: BumperDef) => {
     const seg = course.segments[bumper.segIndex];
     if (!seg) return;
@@ -1337,27 +797,13 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
 
   return {
     group,
-    goalCanGroup,
-    starMeshes,
-    gimmicks,
     updateAmbient(timeSec, dt) {
       for (const fn of ambientUpdaters) fn(timeSec, dt);
-      if (goalWobbleTime >= 0) {
-        goalWobbleTime += dt;
-        const decay = Math.exp(-goalWobbleTime * 3.5);
-        goalCanGroup.rotation.z = Math.sin(goalWobbleTime * 22) * (6 * Math.PI / 180) * decay;
-        if (goalWobbleTime > 1.8) {
-          goalCanGroup.rotation.z = 0;
-          goalWobbleTime = -1;
-        }
-      }
     },
-    updateVisibility,
-    updateGimmicks(animMap, timeSec) {
-      for (const [id, handle] of gimmicks.entries()) {
-        const p = animMap[id] ?? 0;
-        handle.applyAnim(p, timeSec, animMap);
-      }
+    screens,
+    updateMachines(before, now, alpha) {
+      machines.update(before.parts, now.parts, alpha);
+      liftGate(before.gate + (now.gate - before.gate) * alpha);
     },
     updateStars(collected, timeSec, dt) {
       for (let i = 0; i < starMeshes.length; i++) {
@@ -1386,9 +832,6 @@ export function buildRoom(course: CourseDef, textures: TextureLibrary): BuiltRoo
           }
         }
       }
-    },
-    triggerGoalCanWobble() {
-      goalWobbleTime = 0;
     },
     dispose() {
       group.traverse(obj => { if (obj instanceof THREE.InstancedMesh) obj.dispose(); });
