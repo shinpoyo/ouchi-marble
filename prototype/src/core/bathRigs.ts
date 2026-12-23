@@ -1,10 +1,8 @@
 import type { MarbleCount } from '../types';
-import { COLORS, CREAM, GOLD, INK, WATER } from './machineRigs';
+import { COLORS, CREAM, GOLD, INK, SCALE, TRIAL_MASS, WATER } from './machineRigs';
 import { Rig, type RigBody } from './rig';
 
 const RED = COLORS[0], DUCK = 0xffd54f, WING = 0xffb52e, BEAK = 0xff7043;
-/** Weight of one marble (N) as set by its radius and density. */
-const LOAD = 2.25;
 
 /** All bath rigs use world X and Y. Z points away from the camera, starting at the lane. */
 const LANE_Z = 0.6;
@@ -68,7 +66,7 @@ export function duckFerry(id: string, count: MarbleCount): Rig {
   }
 
   // Mooring: only a full load lowers the horn far enough to slip under the bar.
-  const sink = LOAD / lift;
+  const sink = TRIAL_MASS * 9.81 / lift;
   const hornX = cx, hornTop = mid + 0.42;
   hull.box(RED, [0, 0.36, 0.56], [0.08, 0.12, 0.16], { mass: 0.004, friction: 0.01, cue: 'latch' });
   const under = hornTop - (count - 0.5) * sink;
@@ -89,7 +87,7 @@ export function duckFerry(id: string, count: MarbleCount): Rig {
     [Math.hypot(top[0] - foot[0], top[1] - foot[1]), 0.06, 0.12],
     { turn: [0, 0, Math.atan2(top[1] - foot[1], top[0] - foot[0])], friction: 0, cue: 'latch' })
     .bar(INK, [berth + 0.36, -0.6, 0.66], [berth + 0.36, top[1] - 0.08, 0.66], 0.05, { solid: false });
-  return rig;
+  return rig.weigh(SCALE);
 }
 
 /** A pair of scales as a lift: the shower fills the pail until it outweighs the marbles. */
@@ -170,7 +168,7 @@ export function showerLift(id: string, count: MarbleCount): Rig {
 
   const rose: [number, number, number] = [px - 0.1, py + 1.1, back];
   const ballast = 0.23 + discs * 0.08 + 0.02;
-  const need = (ballast + count * 0.229) * a1 / a2 - 0.215 + 0.42;
+  const need = (ballast + count * TRIAL_MASS) * a1 / a2 - 0.215 + 0.42;
   const each = 0.055;
   const drops = Array.from({ length: Math.round(need / each) }, (_, i) =>
     rig.body('drop' + i, [rose[0], rose[1] + 1, rose[2]], { drop: true, piped: true, drag: [0.05, 0.5] })
@@ -180,5 +178,5 @@ export function showerLift(id: string, count: MarbleCount): Rig {
     .rod(INK, [rose[0], rose[1] + 0.05, rose[2]], 0.27, 0.05, 'y', { solid: false })
     .rod(CREAM, [rose[0], rose[1] + 0.3, rose[2]], 0.1, 0.3, 'y', { solid: false })
     .rod(CREAM, [rose[0], rose[1] + 0.42, rose[2] + 2.9], 0.09, 5.9, 'z', { solid: false });
-  return rig;
+  return rig.weigh(SCALE);
 }

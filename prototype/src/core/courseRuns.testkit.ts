@@ -1,15 +1,28 @@
+import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { CameraRig } from '../game/cameraRig';
 import type { CourseId, MutableVec3 } from '../types';
 import { initRapier } from './physicsRuntime';
 import { PHYSICS_GRAVITY } from './physicsWorld';
 import { movingParts } from './rig';
 import { MarbleSimulation } from './simulation';
-import { dist3 } from './trackMath';
+import { dist3, getSegmentLength } from './trackMath';
 
 /** Kinetic, spin and height energy of the lead marble, per kilogram. */
 function energyOf(sim: MarbleSimulation) {
   const { speed, angularSpeed, pos } = sim['physics']!.getMarbleState(0);
   return speed ** 2 / 2 + (sim.config.marbleRadius * angularSpeed) ** 2 / 5 + PHYSICS_GRAVITY * pos[1];
+}
+
+/** The views that show the marble, on a phone held upright. */
+function phoneViews(sim: MarbleSimulation) {
+  return (['third', 'side'] as const).map(mode => {
+    const view = new CameraRig(390, 844);
+    view.setMode(mode, true);
+    view.setStage(sim.course, sim.rigs);
+    view.snapToCourseStart(sim.course, sim.marblePos, sim.segIndex, sim.segT);
+    return view;
+  });
 }
 
 /** Watch whole runs of one course and make sure that nothing but physics is at work. */
@@ -25,11 +38,16 @@ export function checkRuns(id: CourseId) {
           const { course, config: { fixedDt } } = sim;
           const { segments } = course;
           const parts = movingParts(sim.rigs);
+          const views = phoneViews(sim);
           const triggered: string[] = [];
           const visited = new Set<number>();
           const path: MutableVec3[][] = [];
           let atRest: Float32Array | undefined;
           let energy = energyOf(sim);
+          // Distance along the route, and how the marble gets on where no machine stands.
+          const starts = segments.map((_, i) => segments.slice(0, i).reduce((sum, s) => sum + getSegmentLength(s), 0));
+          const bare = new Set<number>();
+          let furthest = 0, bareSteps = 0, touching = 0;
           for (let i = 0; i < 90 / fixedDt && sim.phase !== 'goal'; i++) {
             const last = sim.now;
             sim.step(fixedDt);
@@ -42,16 +60,31 @@ export function checkRuns(id: CourseId) {
             const seg = segments[sim.segIndex];
             const place = seg.id + ' at ' + sim.cleanRunTimeSec.toFixed(2) + ' s';
 
-            // Nothing lifts or speeds up a marble on a bare lane. A moving part may nudge it,
-            // and sprung tone bars give a little back. The loose can may knock it about.
+            for (const view of views) {
+              view.updatePlay(fixedDt, course, sim.marblePos, sim.segIndex, sim.segT);
+              view.camera.updateMatrixWorld();
+              const { x, y } = new Vector3(...sim.marblePos).project(view.camera);
+              expect(Math.max(Math.abs(x), Math.abs(y)), `${place} leaves the ${view.mode} view`).toBeLessThan(0.85);
+            }
+
+            // Nothing lifts or speeds up a marble on a bare lane. A moving part may nudge it.
+            // The loose can may knock it about.
             const before = energy;
             energy = energyOf(sim);
             const { machine } = course.gimmicks.find(g => g.segIndex === sim.segIndex) ?? {};
             if (sim.phase === 'running' && !seg.gap && seg.kind !== 'drop') {
-              const limit = machine === 'chimes' ? 0.16 : machine ? 0.06 : 0.01;
-              if (count === 1) expect(energy - before, place + ' pushes').toBeLessThan(limit);
+              if (count === 1) expect(energy - before, place + ' pushes').toBeLessThan(machine ? 0.04 : 0.01);
               const step = sim.marblePos[1] - last.marbles[0].pos[1];
-              expect(step, place + ' jumps').toBeLessThan(0.015);
+              expect(step, place + ' jumps').toBeLessThan(0.008);
+              // A closed gate stops the marble. It does not throw it back up the lane.
+              const route = starts[sim.segIndex] + sim.segT * getSegmentLength(seg);
+              furthest = Math.max(furthest, route);
+              expect(furthest - route, place + ' runs back').toBeLessThan(0.4);
+              if (!machine) {
+                bare.add(sim.segIndex);
+                bareSteps++;
+                if (sim.marbleGrounded && sim.currentSurface === seg.surface) touching++;
+              }
             }
 
             // Machines wait until a marble has touched them.
@@ -68,7 +101,11 @@ export function checkRuns(id: CourseId) {
           expect(triggered).toEqual(course.gimmicks.map(g => g.id));
           expect(visited.size).toBe(segments.length);
           expect(sim.collectedStars).toEqual([true, true, true]);
-          expect(sim.cleanRunTimeSec).toBeGreaterThan(45);
+          expect(sim.cleanRunTimeSec).toBeGreaterThan(35);
+          // The rolling sound needs the lane under the marble all the way.
+          expect(touching / bareSteps).toBeGreaterThan(0.98);
+          const distance = [...bare].reduce((sum, i) => sum + getSegmentLength(segments[i]), 0);
+          expect(distance / (bareSteps * fixedDt), 'mean speed on bare lanes').toBeGreaterThan(2.5);
           const [cx, , cz] = course.goalCanPos;
           for (const { pos: [x, y, z] } of sim.now.marbles) {
             expect(Math.hypot(x - cx, z - cz)).toBeLessThan(1.05);

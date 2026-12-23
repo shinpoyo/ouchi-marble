@@ -45,9 +45,9 @@ export function addUpperTrack(room: LowerTrack): CourseDef {
   }
 
   function weave(angle: number, radius: number, label: string) {
-    turn(angle, radius, 0.32, 2.65, label);
-    turn(-2 * angle, radius, 0.64, 2.45, label);
-    turn(angle, radius, 0.32, 2.65, label);
+    turn(angle, radius, 0.46, 2.65, label);
+    turn(-2 * angle, radius, 0.92, 2.45, label);
+    turn(angle, radius, 0.46, 2.65, label);
   }
 
   let highlight: string;

@@ -21,8 +21,8 @@ function takeOut(rig: Rig, name: RegExp) {
   for (const shower of rig.showers) shower.drops = shower.drops.filter(d => !gone.includes(d));
 }
 
-/** Set one marble down in front of a machine. Does it reach the lane behind it? */
-function getsThrough(id: CourseId, machine: Machine, builtFor: MarbleCount, change?: (rig: Rig) => void) {
+/** Roll one marble towards a machine. Does it reach the lane behind it? */
+function getsThrough(id: CourseId, machine: Machine, builtFor: MarbleCount, speed: number, change?: (rig: Rig) => void) {
   const course = getCourse(id);
   const { segments } = course;
   const { marbleRadius, trackWidth, fixedDt } = DEFAULT_BALANCE_CONFIG;
@@ -35,8 +35,13 @@ function getsThrough(id: CourseId, machine: Machine, builtFor: MarbleCount, chan
     world.release();
     const onBoard = machine === 'ferry' || machine === 'lift';
     const start = computeSegmentFrame(segments[gimmick.segIndex - (onBoard ? 1 : 0)], onBoard ? 0.1 : 0.02);
+    // Hold the marble until the start gate is out of the way.
+    for (let i = 0; i < 22; i++) {
+      world.setMarbleBodyPose(0, start.pos);
+      world.step(fixedDt);
+    }
     const [vx, vy, vz] = start.tangent;
-    world.setMarbleBodyPose(0, start.pos, [vx * 1.3, vy * 1.3, vz * 1.3]);
+    world.setMarbleBodyPose(0, start.pos, [vx * speed, vy * speed, vz * speed]);
     let next = gimmick.segIndex + 1;
     while (segments[next].gap) next++;
     const exit = computeSegmentFrame(segments[next], 0.05);
@@ -62,15 +67,17 @@ describe('Every link of a chain matters', () => {
     ['a dry shower', 'bath', 'lift', rig => takeOut(rig, /^drop/)],
     ['a missing tie rod', 'bath', 'lift', rig => takeOut(rig, /^tie$/)],
   ];
-  for (const [what, id, machine, change] of cases) {
-    it(`${id} ${machine}: ${what} stops the marble`, () => {
-      expect(getsThrough(id, machine, 1)).toBe(true);
-      expect(getsThrough(id, machine, 1, change)).toBe(false);
+  for (const speed of [1.3, 2.8]) {
+    for (const [what, id, machine, change] of cases) {
+      it(`${id} ${machine}: ${what} stops a marble at ${speed} m/s`, () => {
+        expect(getsThrough(id, machine, 1, speed)).toBe(true);
+        expect(getsThrough(id, machine, 1, speed, change)).toBe(false);
+      });
+    }
+
+    it(`the boat for three does not sail with one marble at ${speed} m/s`, () => {
+      expect(getsThrough('bath', 'ferry', 1, speed)).toBe(true);
+      expect(getsThrough('bath', 'ferry', 3, speed)).toBe(false);
     });
   }
-
-  it('the boat for three does not sail with one marble', () => {
-    expect(getsThrough('bath', 'ferry', 1)).toBe(true);
-    expect(getsThrough('bath', 'ferry', 3)).toBe(false);
-  });
 });

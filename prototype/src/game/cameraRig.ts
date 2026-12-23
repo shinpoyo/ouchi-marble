@@ -406,14 +406,17 @@ export class CameraRig {
         );
         const { centre, size, rise, mix } = this.shot;
         if (mix > 0.002) {
-          // Step aside until the whole machine fits, so its cause and effect share one picture.
+          // Step aside until the marble and the whole machine fit, so cause and effect share one picture.
+          const left = Math.min(centre.x - size.x / 2, px), right = Math.max(centre.x + size.x / 2, px);
+          const middle = new THREE.Vector3((left + right) / 2, centre.y, centre.z);
           const tan = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
-          const reach = Math.max((size.x / 2 + 0.55) / (tan * aspect), (size.y / 2 + 0.25) / (tan * this.clearHeight));
+          const reach = Math.max(((right - left) / 2 + 0.55) / (tan * aspect), (size.y / 2 + 0.25) / (tan * this.clearHeight));
           const distance = clamp(reach + size.z / 2, 4.6, 17);
           const from = new THREE.Vector3(-0.2 * th[0], rise, 1).normalize().multiplyScalar(distance);
           const k = THREE.MathUtils.smoothstep(mix, 0, 1);
-          pos.lerp(from.add(centre), k);
-          lookAt.lerp(new THREE.Vector3(centre.x, centre.y - 0.1 * size.y * portraitFactor, centre.z), k);
+          pos.lerp(from.add(middle), k);
+          middle.y -= 0.1 * size.y * portraitFactor;
+          lookAt.lerp(middle, k);
         }
         return { pos, lookAt, fov, near: profile.near, far: profile.far };
       }

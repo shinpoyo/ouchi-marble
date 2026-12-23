@@ -9,6 +9,7 @@ import type {
   SurfaceType,
   Vec3,
 } from '../types';
+import { MARBLE_MASS } from '../balanceConfig';
 import { laneSections, type LaneSection } from './machines';
 import { getRapier } from './physicsRuntime';
 import {
@@ -22,9 +23,10 @@ export const PHYSICS_SUBSTEPS = 4;
 /** Before the start, machines come to rest on their supports. Most of that needs no fine steps. */
 const SETTLE_SEC = 0.5, COARSE_SEC = 0.4;
 export const WALL_HEIGHT = 0.3;
-export const MARBLE_DENSITY = 3.5;
 /** The surface of the bath water is y = 0. */
 export const TUB_BOTTOM = -0.6;
+/** A surface this close to the marble carries it. */
+const TOUCH = 0.005;
 /** ½ ρ C A of a smooth sphere in air, per square metre of cross-section. */
 const AIR_DRAG = 0.5 * 1.204 * 0.47;
 
@@ -186,7 +188,7 @@ export class PhysicsCourseWorld {
   private addCollider(desc: RAPIER.ColliderDesc, meta: ColliderMeta, body?: RAPIER.RigidBody) {
     const { COLLISION_EVENTS, CONTACT_FORCE_EVENTS } = this.R.ActiveEvents;
     desc.setActiveEvents(COLLISION_EVENTS | CONTACT_FORCE_EVENTS)
-      .setContactForceEventThreshold(meta.role === 'part' ? 0.4 : 9);
+      .setContactForceEventThreshold(meta.role === 'part' ? 0.4 : 40 * MARBLE_MASS);
     const collider = this.world.createCollider(desc, body);
     this.meta.set(collider.handle, meta);
     return collider;
@@ -297,7 +299,7 @@ export class PhysicsCourseWorld {
       const body = this.world.createRigidBody(
         this.R.RigidBodyDesc.dynamic().setTranslation(x, y, z).setCcdEnabled(true).setCanSleep(false));
       const collider = this.addCollider(
-        this.R.ColliderDesc.ball(this.marbleRadius).setDensity(MARBLE_DENSITY)
+        this.R.ColliderDesc.ball(this.marbleRadius).setMass(MARBLE_MASS)
           .setFriction(0.3).setRestitution(0.05)
           .setCollisionGroups(groups(MARBLE, LANE | MARBLE | PART | DROP | ROOM)),
         { role: 'marble', surface: 'marble', marbleIndex: i }, body);
@@ -467,7 +469,10 @@ export class PhysicsCourseWorld {
         const meta = this.meta.get(other.handle);
         if (!meta || meta.role === 'marble' || meta.drop) return;
         let touches = false;
-        this.world.contactPair(entry.collider, other, manifold => { touches ||= manifold.numSolverContacts() > 0; });
+        // The lane is a mesh. For meshes the solver reports distances, but no forces.
+        this.world.contactPair(entry.collider, other, manifold => {
+          for (let i = 0; i < manifold.numContacts(); i++) touches ||= manifold.contactDist(i) < TOUCH;
+        });
         if (!touches) return;
         if (meta.role === 'can') entry.touchedCan = true;
         entry.grounded = true;

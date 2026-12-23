@@ -250,6 +250,22 @@ export class Rig {
       anchorA: this.anchor(a, at), anchorB: this.anchor(b, at), axis: [x * this.side, y * this.side, z] });
   }
 
+  /** Make all parts k times as heavy and all springs, dampers and hulls k times as strong. It still moves the same way. */
+  weigh(k: number): this {
+    for (const { parts } of this.bodies) for (const part of parts) part.mass *= k;
+    for (const joint of this.joints) {
+      if (!joint.spring) continue;
+      const [rest, stiffness, damping] = joint.spring;
+      joint.spring = [rest, stiffness * k, damping * k];
+    }
+    for (const hull of this.hulls) {
+      hull.lift *= k;
+      hull.damping *= k;
+      hull.grip *= k;
+    }
+    return this;
+  }
+
   slide(a: RigBody, b: RigBody, axis: Vec3, limits?: Joint['limits'], spring?: Joint['spring']) {
     this.joints.push({ kind: 'slide', a, b, limits, spring,
       anchorA: this.anchor(a, b.at), anchorB: [0, 0, 0], axis: [axis[0], axis[1], axis[2] * this.side] });

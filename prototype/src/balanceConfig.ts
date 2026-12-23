@@ -1,5 +1,8 @@
 import type { BalanceConfig } from './types';
 
+/** Weight of one marble (kg). Air holds a heavy marble back less, so this sets how fast it rolls. */
+export const MARBLE_MASS = 0.52;
+
 export const DEFAULT_BALANCE_CONFIG: BalanceConfig = {
   marbleRadius: 0.25,
   trackWidth: 0.82,

@@ -31,8 +31,8 @@ export function buildMachines(id: CourseId, segments: SegmentDef[]): GimmickDef[
   return placements[id].map(([key, machine]) => {
     const segIndex = segments.findIndex(s => s.id === key);
     if (segments[segIndex]?.kind !== 'line') throw new Error('Missing ramp for ' + key);
-    // The lever of the bridge stands half-way down its ramp, all others near the top.
-    return { id: key + '_' + machine, name: labels[machine], machine, segIndex, triggerT: machine === 'knife' ? 0.5 : 0.1 };
+    // The lever of the bridge stands a little further down its ramp than the others.
+    return { id: key + '_' + machine, name: labels[machine], machine, segIndex, triggerT: machine === 'knife' ? 0.28 : 0.1 };
   });
 }
 

@@ -1,9 +1,14 @@
+import { MARBLE_MASS } from '../balanceConfig';
 import type { LineSegmentDef, Machine, Vec3 } from '../types';
 import { Rig, type RigBody } from './rig';
 
 export const COLORS = [0xf54c40, 0xff8926, 0xffce28, 0x75c943, 0x05bbaa, 0x4389e3, 0x955dc5];
 export const CREAM = 0xfff7df, INK = 0x334566, GOLD = 0xffbd25, WATER = 0x35cfff, TIMBER = 0xd99357;
 const RED = COLORS[0];
+
+/** Machines that carry marbles are balanced for this one (kg), then made as strong as the real one needs. */
+export const TRIAL_MASS = 0.229;
+export const SCALE = MARBLE_MASS / TRIAL_MASS;
 
 /** A straight piece of lane, seen from the side: X runs along it, floor(x) is the running surface. */
 export interface Ramp {
@@ -103,14 +108,23 @@ function dominoCrossing({ rig, length, floor }: Ramp) {
   for (let i = 0; i < 6; i++) {
     arm.rod(i % 2 ? CREAM : RED, [0, 0, -1.05 + i * 0.2], 0.045, 0.2, 'z', { mass: 0.01, solid: false });
   }
-  // The skirt meets the marble squarely, so it cannot slip underneath.
-  arm.box(CREAM, [-0.035, -0.17, -pin], [0.07, 0.26, 0.74], { mass: 0.016, cue: 'gate', friction: 0.05 });
-  for (const dz of [-0.25, 0, 0.25]) arm.box(RED, [-0.035, -0.17, dz - pin], [0.076, 0.262, 0.1], { solid: false });
   arm.rod(GOLD, [0, 0, 0], 0.1, 0.16, 'x', { solid: false, mass: 0.004 })
     .box(GOLD, [0, 0, 0.42], [0.09, 0.06, 0.84], { mass: 0.012, friction: 0.1, cue: 'weight' });
   rig.hinge(rig.frame, arm, [end, py, pin], 'x', [0, 1]);
   posts(rig, end, py, pin, floor(end));
-  rig.frame.box(INK, [end, floor(end) + 0.14, -0.55], [0.1, 0.36, 0.08], { solid: false });
+
+  // A loose board hangs on the arm, with its ends in slotted posts. Those take the blow of the marble, not the hinge.
+  // It meets the marble squarely, so the marble cannot slip underneath.
+  const board = rig.body('board', [end - 0.035, py, 0], { drag: [0.5, 0] });
+  board.box(CREAM, [0, -0.17, 0], [0.07, 0.26, 0.74], { mass: 0.013, cue: 'gate', friction: 0.05 })
+    .box(CREAM, [0, -0.12, 0], [0.07, 0.16, 1], { mass: 0.005, cue: 'gate', friction: 0 });
+  for (const dz of [-0.25, 0, 0.25]) board.box(RED, [0, -0.17, dz], [0.076, 0.262, 0.1], { solid: false });
+  rig.slide(arm, board, [1, 0, 0], [-0.02, 0.02], [0, 40, 0.5]);
+  const slots = rig.body('slots', [end, floor(end), 0], { fixed: true });
+  for (const side of [-1, 1]) {
+    slots.box(INK, [0.04, 0.16, side * 0.48], [0.08, 0.5, 0.1], { friction: 0 })
+      .box(INK, [-0.1, 0.16, side * 0.48], [0.05, 0.5, 0.1], { solid: false });
+  }
 
   const bore = 0.17, wall = 0.03, low = py - 0.66;
   const pane = (x: number, dz: number, bottom: number, top: number, w: number, d: number) =>
@@ -273,7 +287,7 @@ function waterGate({ rig, floor }: Ramp) {
       .ball(WATER, [0, 0, 0], r, { mass: 0.013, friction: 0.02, bounce: 0.05, cue: 'water' });
   }
 
-  const R = 0.42, paddles = 10, half = 1.64, throwR = 0.22;
+  const R = 0.42, paddles = 10, half = 1.64, throwR = 0.22, lock = 0.2;
   const wheel = rig.body('wheel', [hubX, hub, 0], { turn: [0, 0, half], drag: [0, 0.6] });
   for (let i = 0; i < paddles; i++) {
     const a = i / paddles * TAU, c = Math.cos(a), q = Math.sin(a);
@@ -284,7 +298,7 @@ function waterGate({ rig, floor }: Ramp) {
   wheel.rod(COLORS[4], [0, 0, z], 0.17, 0.4, 'z', { mass: 0.02, friction: 0.05 })
     .rod(INK, [0, 0, z - 0.05], 0.05, 0.75, 'z', { solid: false })
     .rod(GOLD, [0, 0, z - 0.3], 0.27, 0.05, 'z', { solid: false, mass: 0.01 });
-  rig.hinge(rig.frame, wheel, [hubX, hub, z], 'z', [-half, half]);
+  rig.hinge(rig.frame, wheel, [hubX, hub, z], 'z', [0.06 - lock - half, half]);
   posts(rig, hubX, hub, z + 0.33, floor(hubX));
 
   // Clear cheeks keep the stream on the paddles, a tub below catches it.
@@ -299,9 +313,10 @@ function waterGate({ rig, floor }: Ramp) {
       .box(COLORS[5], [hubX + 0.1, tub + 0.1, z + k * 0.31], [1.3, 0.24, 0.04]);
   }
 
-  // Dead centre: pushing on the flap cannot turn the wheel, only the water can.
+  // The crank stands a little before dead centre: a marble that pushes on the flap only presses
+  // the wheel against its stop. The water has to turn it over.
   const pinZ = z - 0.36, armR = 0.3, swing = 0.83;
-  const pin: [number, number, number] = [hubX + throwR * Math.cos(0.06), hub + throwR * Math.sin(0.06), pinZ];
+  const pin: [number, number, number] = [hubX + throwR * Math.cos(lock), hub + throwR * Math.sin(lock), pinZ];
   const back = half;
   const inWheel = (x: number, y: number): [number, number] =>
     [x * Math.cos(-back) - y * Math.sin(-back), x * Math.sin(-back) + y * Math.cos(-back)];
@@ -347,7 +362,8 @@ function toneBars({ rig, length, slope, floor }: Ramp) {
         { mass: 0.03, turn: [-side * dish, 0, tilt], friction: 0.3, cue: 'note', note: i });
       bar.rod(CREAM, [0, 0.012, side * 0.3], 0.03, 0.02, 'y', { solid: false });
     }
-    rig.slide(rig.frame, bar, [0, 1, 0], [-0.03, 0.02], [0, 620, 0.55]);
+    // The spring gives a little under the marble. Its damping keeps the bar from throwing the marble up.
+    rig.slide(rig.frame, bar, [0, 1, 0], [-0.03, 0.02], [0, 2700 * MARBLE_MASS, 23 * MARBLE_MASS]);
     if (!i) rig.trigger = bar;
     // Springs under every bar.
     for (const k of [-0.3, 0.3]) for (const side of [-1, 1]) {
@@ -495,7 +511,8 @@ export function knifeBridge({ rig, length, slope }: Ramp, approach: number) {
   const px = peg * Math.cos(raised) + 0.02 * Math.sin(raised);
   const py = peg * Math.sin(raised) - 0.02 * Math.cos(raised);
   const top = py - 0.035;
-  const start = -2.05, base = -approach * start, axle = base + 0.98;
+  // Far enough up the ramp for the blade to be down in time.
+  const start = -3, base = -approach * start, axle = base + 0.98;
   const bolt = rig.body('bolt', [px, top - 0.03, z], { drag: [5, 0] });
   const back = start + 0.1 - px;
   bolt.box(GOLD, [-0.02, 0, 0], [0.13, 0.06, 0.1], { mass: 0.01, friction: 0.05, cue: 'latch' })
@@ -513,8 +530,12 @@ export function knifeBridge({ rig, length, slope }: Ramp, approach: number) {
   posts(rig, start, axle, 0.74, base);
   for (const x of [start + 0.5, -0.45]) rig.frame.box(INK, [x, -approach * x + 0.2, z + 0.1], [0.08, 0.9, 0.05], { solid: false });
 
-  // Far bearing: a pat of butter. A body of its own, because hinged bodies pass through their frame.
-  rig.body('butter', [0, 0, 0], { fixed: true }).box(0xfff176, [length - 0.12, -slope * (length - 0.12) - 0.063 - 0.15, 0], [0.34, 0.3, 1.02], { turn: [0, 0, tilt], friction: 0.4, cue: 'knife' });
+  // The blade comes down on a rest at its near end and on a pat of butter at the far end, so the hinge carries nothing.
+  // They are a body of their own, because hinged bodies pass through their frame.
+  const under = (x: number, height: number, sink: number): Vec3 => [x, -slope * x - sink - height / 2, 0];
+  rig.body('bearings', [0, 0, 0], { fixed: true })
+    .box(TIMBER, under(0.24, 0.16, 0.06), [0.4, 0.16, 0.8], { turn: [0, 0, tilt], friction: 0.4, cue: 'knife' })
+    .box(0xfff176, under(length - 0.12, 0.3, 0.063), [0.34, 0.3, 1.02], { turn: [0, 0, tilt], friction: 0.4, cue: 'knife' });
 }
 
 /** The tin at the end of the course. It is loose, so arriving marbles make it rattle or bob. */
@@ -534,7 +555,7 @@ export function goalCan([x, , z]: Vec3, afloat: boolean): Rig {
   // The swimming ring lies on the water, so it steadies the can like a wide raft.
   const ring = 1.78;
   if (afloat) rig.hulls.push({ body: can, keel: 0, halfLength: ring, halfWidth: ring, lift, damping: 5, current: 0, grip: 5 });
-  return rig;
+  return rig.weigh(SCALE);
 }
 
 export const buildRig: Record<Exclude<Machine, 'knife' | 'ferry' | 'lift'>, (ramp: Ramp) => void> = {
