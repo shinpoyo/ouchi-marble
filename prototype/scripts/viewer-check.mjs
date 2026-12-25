@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE
   ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright');
-const output = resolve('playtest-artifacts/screenshots-rev10');
+const output = resolve('playtest-artifacts/screenshots-rev11');
 mkdirSync(output, { recursive: true });
 const server = await preview({ preview: { host: '127.0.0.1', port: 4185 } });
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, args: ['--enable-unsafe-swiftshader'] });
@@ -17,11 +17,11 @@ const errors = [];
 /** Seconds since the start of the intro, with the view to choose first. */
 const scenes = {
   desk: [[1, 'third', 'gate'], [2.5, , 'domino'], [3.8, , 'opens'], [11.2, , 'chimes'], [15.4, 'first', 'spiral'], [21.4, 'side', 'gears'],
-    [27.8, 'overview', 'overview'], [32, 'first', 'pencils'], [34, 'third', 'domino2'], [44, , 'chimes2'], [46.6, , 'can']],
-  breakfast: [[1, 'third', 'gate'], [2.4, , 'gears'], [7.2, , 'toast'], [12.2, , 'domino'], [18.8, 'first', 'chimes'], [24.6, 'overview', 'overview'],
-    [28.8, 'side', 'flags'], [34.6, 'third', 'knife'], [35.6, , 'bridge'], [37.6, , 'toast2'], [41.2, , 'can']],
-  bath: [[1, 'third', 'gate'], [2.6, , 'bucket'], [3.3, , 'wheel'], [7.3, , 'fountains'], [15.5, 'first', 'spiral'], [23, 'side', 'gears'],
-    [29.4, 'overview', 'overview'], [35.2, 'third', 'boat'], [36.4, , 'crossing'], [40.4, , 'shower'], [43.2, , 'lift'], [45.1, , 'can']],
+    [24.1, 'third', 'seesaw'], [29.0, 'overview', 'overview'], [34.8, 'third', 'balltrack'], [48.2, , 'pendulum'], [51.9, , 'jackbox'], [53.4, , 'can']],
+  breakfast: [[1, 'third', 'gate'], [2.6, , 'gears'], [5.9, , 'jackbox'], [7.2, , 'toast'], [12.4, , 'domino'], [18.2, , 'balltrack'],
+    [27.5, 'first', 'chimes'], [33.5, 'side', 'pendulum'], [37.2, 'overview', 'overview'], [44.8, 'third', 'knife'], [50.1, , 'seesaw'], [51.0, , 'can']],
+  bath: [[1, 'third', 'gate'], [2.6, , 'bucket'], [5.7, , 'seesaw'], [7.3, , 'fountains'], [15.5, 'first', 'spiral'], [23.2, 'side', 'gears'],
+    [29.0, 'overview', 'overview'], [32.4, 'third', 'pendulum'], [36.0, , 'boat'], [40.6, , 'shower'], [43.4, , 'lift'], [45.2, , 'can']],
 };
 
 async function play([width, height], i) {

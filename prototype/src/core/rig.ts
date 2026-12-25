@@ -3,7 +3,8 @@ import type { MutableVec3, MutableVec4, Vec3 } from '../types';
 /** What a surface sounds like when something strikes it. */
 export type Cue =
   | 'latch' | 'domino' | 'relay' | 'gate' | 'gear' | 'weight' | 'note'
-  | 'flag' | 'toast' | 'piston' | 'water' | 'knife' | 'dock' | 'can';
+  | 'flag' | 'toast' | 'piston' | 'water' | 'knife' | 'dock' | 'can'
+  | 'bell' | 'windmill' | 'pop';
 
 export interface Part {
   shape: 'box' | 'rod' | 'ball' | 'hull';

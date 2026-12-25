@@ -4,7 +4,7 @@ import { Rig, type RigBody } from './rig';
 
 export const COLORS = [0xf54c40, 0xff8926, 0xffce28, 0x75c943, 0x05bbaa, 0x4389e3, 0x955dc5];
 export const CREAM = 0xfff7df, INK = 0x334566, GOLD = 0xffbd25, WATER = 0x35cfff, TIMBER = 0xd99357;
-const RED = COLORS[0];
+export const RED = COLORS[0];
 
 /** Machines that carry marbles are balanced for this one (kg), then made as strong as the real one needs. */
 export const TRIAL_MASS = 0.229;
@@ -30,16 +30,16 @@ export function rampOf(seg: LineSegmentDef, id: string, radius: number): Ramp {
   return { rig, length, slope, floor: x => -slope * x };
 }
 
-const LIP = 0.62; // First free plane beside the rail.
-const BAR = 0.345; // Height of a crossbar above the running surface.
+export const LIP = 0.62; // First free plane beside the rail.
+export const BAR = 0.345; // Height of a crossbar above the running surface.
 
 /** A bar hanging across the lane from an axle beside it. The marble has to push it out of the way. */
-function crossbar(body: RigBody, x: number, floor: number, axle: number, mass: number, color = RED) {
+export function crossbar(body: RigBody, x: number, floor: number, axle: number, mass: number, color = RED) {
   body.rod(color, [x, floor + BAR, 0.14], 0.045, 0.98, 'z', { mass, cue: 'latch', friction: 0.1 })
     .bar(color, [x, floor + BAR, LIP], [x, axle, LIP], 0.038, { solid: false, mass: mass * 0.6 });
 }
 
-function posts(rig: Rig, x: number, top: number, z: number, floor: number, color = INK) {
+export function posts(rig: Rig, x: number, top: number, z: number, floor: number, color = INK) {
   rig.frame
     .box(color, [x, (top + floor - 0.3) / 2, z], [0.09, top - floor + 0.3, 0.09], { solid: false })
     .box(color, [x, floor - 0.27, z / 2], [0.1, 0.1, Math.abs(z) + 0.09], { solid: false });
@@ -136,7 +136,7 @@ function dominoCrossing({ rig, length, floor }: Ramp) {
   }
 }
 
-const TAU = Math.PI * 2;
+export const TAU = Math.PI * 2;
 
 /** Outline of one involute tooth pointing along +X, for gears of equal size. */
 function toothOutline(pitchRadius: number, teeth: number): [number, number][] {
@@ -156,7 +156,7 @@ const spin = (points: [number, number][], a: number) =>
   points.map(([x, y]): [number, number] => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]);
 
 /** Real teeth: neighbours drive each other by contact alone. */
-function toothedWheel(body: RigBody, color: number, radius: number, teeth: number, phase: number, z: number, mass: number) {
+export function toothedWheel(body: RigBody, color: number, radius: number, teeth: number, phase: number, z: number, mass: number) {
   const outline = toothOutline(radius, teeth);
   for (let i = 0; i < teeth; i++) {
     body.prism(color, spin(outline, phase + i / teeth * TAU), z, 0.12, { mass: mass / teeth / 3, friction: 0.04, cue: 'gear' });
@@ -558,7 +558,7 @@ export function goalCan([x, , z]: Vec3, afloat: boolean): Rig {
   return rig.weigh(SCALE);
 }
 
-export const buildRig: Record<Exclude<Machine, 'knife' | 'ferry' | 'lift'>, (ramp: Ramp) => void> = {
+export const buildRig: Record<Exclude<Machine, 'knife' | 'ferry' | 'lift' | 'pendulum' | 'seesaw' | 'balltrack' | 'jackbox'>, (ramp: Ramp) => void> = {
   domino: dominoCrossing, gears: gearGate, bucket: waterGate,
   chimes: toneBars, flags, toast: toasters, fountains,
 };

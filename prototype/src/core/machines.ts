@@ -1,5 +1,6 @@
 import type { CourseDef, CourseId, GimmickDef, LineSegmentDef, Machine, MarbleCount, SegmentDef } from '../types';
 import { duckFerry, showerLift } from './bathRigs';
+import { ballTrackTower, jackInTheBox, pendulumBell, seesawCatapult } from './extraRigs';
 import { buildRig, chimeSpan, goalCan, knifeBridge, rampOf } from './machineRigs';
 import type { Rig } from './rig';
 import { computeSegmentFrame, getSegmentLength, type SegmentFrame } from './trackMath';
@@ -8,31 +9,37 @@ const labels: Record<Machine, string> = {
   domino: 'ドミノ ふみきり', gears: 'はぐるま ゲート', bucket: 'バケツの すいもん',
   chimes: 'にじいろ もっきん', flags: 'パタパタ はた', toast: 'トースト れんさ', fountains: 'みずでっぽう トンネル',
   knife: 'バターナイフ はねばし', ferry: 'アヒル ボート わたし', lift: 'シャワー てんびん リフト',
+  pendulum: 'ふりこ ベル', seesaw: 'てんびん カタパルト',
+  balltrack: 'ジグザグ ころころ ゲート', jackbox: 'かざぐるま びっくりばこ',
 };
 
-const placements: Record<CourseId, [string, Machine][]> = {
+const placements: Record<CourseId, [string, Machine, number?][]> = {
   desk: [
     ['desk_upper_11', 'domino'], ['desk_upper_7', 'chimes'], ['desk_upper_3', 'gears'],
-    ['desk_upper_1', 'flags'], ['desk_s2', 'domino'], ['desk_s5', 'chimes'],
+    ['desk_upper_2', 'seesaw'], ['desk_upper_1', 'flags'],
+    ['desk_s2', 'balltrack'], ['desk_s4', 'pendulum', 2.6], ['desk_s5', 'chimes'], ['desk_s6', 'jackbox'],
   ],
   breakfast: [
-    ['breakfast_upper_13', 'gears'], ['breakfast_upper_11', 'toast'],
-    ['breakfast_upper_9', 'domino'], ['breakfast_upper_7', 'chimes'],
-    ['breakfast_upper_1', 'flags'], ['bf_s0', 'knife'], ['bf_s3', 'toast'],
+    ['breakfast_upper_13', 'gears'], ['breakfast_upper_12', 'jackbox'], ['breakfast_upper_11', 'toast'],
+    ['breakfast_upper_9', 'domino'], ['breakfast_upper_8', 'balltrack'], ['breakfast_upper_7', 'chimes'],
+    ['breakfast_upper_5', 'pendulum'], ['breakfast_upper_1', 'flags'],
+    ['bf_s0', 'knife'], ['bf_s3', 'toast'], ['bf_s5', 'seesaw', 1.25],
   ],
   bath: [
-    ['bath_upper_13', 'bucket'], ['bath_upper_11', 'fountains'],
-    ['bath_upper_7', 'chimes'], ['bath_upper_3', 'gears'], ['bath_s0', 'fountains'],
+    ['bath_upper_13', 'bucket'], ['bath_upper_12', 'seesaw'], ['bath_upper_11', 'fountains'],
+    ['bath_upper_7', 'chimes'], ['bath_upper_3', 'gears'], ['bath_s0', 'pendulum'],
     ['bath_s3', 'ferry'], ['bath_s5', 'lift'],
   ],
 };
 
 export function buildMachines(id: CourseId, segments: SegmentDef[]): GimmickDef[] {
-  return placements[id].map(([key, machine]) => {
+  return placements[id].map(([key, machine, startHint]) => {
     const segIndex = segments.findIndex(s => s.id === key);
-    if (segments[segIndex]?.kind !== 'line') throw new Error('Missing ramp for ' + key);
-    // The lever of the bridge stands a little further down its ramp than the others.
-    return { id: key + '_' + machine, name: labels[machine], machine, segIndex, triggerT: machine === 'knife' ? 0.28 : 0.1 };
+    const seg = segments[segIndex];
+    if (seg?.kind !== 'line') throw new Error('Missing ramp for ' + key);
+    const len = getSegmentLength(seg);
+    const triggerT = startHint !== undefined ? Math.min(0.85, startHint / len) : machine === 'knife' ? 0.28 : 0.1;
+    return { id: key + '_' + machine, name: labels[machine], machine, segIndex, triggerT };
   });
 }
 
@@ -59,7 +66,7 @@ export function laneSections(course: CourseDef, index: number, spacing: number):
 
 /** Every rigid part of the machines of a course and its goal. Physics and rendering share these. */
 export function buildRigs(course: CourseDef, count: MarbleCount, radius = 0.25): Rig[] {
-  const rigs = course.gimmicks.map(({ id, machine, segIndex }) => {
+  const rigs = course.gimmicks.map(({ id, machine, segIndex, triggerT }) => {
     if (machine === 'ferry') return duckFerry(id, count);
     if (machine === 'lift') return showerLift(id, count);
     const seg = course.segments[segIndex] as LineSegmentDef;
@@ -69,8 +76,14 @@ export function buildRigs(course: CourseDef, count: MarbleCount, radius = 0.25):
       knifeBridge(bridge, ramp.slope);
       return bridge.rig;
     }
-    buildRig[machine](ramp);
-    return ramp.rig;
+    const startHint = triggerT > 0.15 ? triggerT * ramp.length : undefined;
+    switch (machine) {
+      case 'pendulum': pendulumBell(ramp, startHint); return ramp.rig;
+      case 'seesaw': seesawCatapult(ramp, startHint); return ramp.rig;
+      case 'balltrack': ballTrackTower(ramp); return ramp.rig;
+      case 'jackbox': jackInTheBox(ramp, startHint); return ramp.rig;
+      default: buildRig[machine](ramp); return ramp.rig;
+    }
   });
   return [...rigs, goalCan(course.goalCanPos, course.id === 'bath')];
 }

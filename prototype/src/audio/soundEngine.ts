@@ -412,6 +412,29 @@ export class SoundEngine {
         this.playNoiseBurst(520 * jitter, 0.05, gain * 0.5, 0);
         break;
       }
+      case 'bell': {
+        // 真鍮ベルの澄んだ鐘の音「カーン♪ チリン♪」
+        const gain = near * (0.08 + strength * 0.15);
+        this.playTone('sine', 1318.5 * jitter, 1312 * jitter, 0.52, gain, 0);
+        this.playTone('sine', 2637 * jitter, 2620 * jitter, 0.36, gain * 0.48, 0);
+        this.playTone('sine', 3951 * jitter, 3920 * jitter, 0.22, gain * 0.24, 0);
+        break;
+      }
+      case 'windmill': {
+        // 風車・羽根車の軽快な木製クリック音「カラカラ！」
+        const gain = near * (0.045 + strength * 0.09);
+        this.playTone('triangle', 680 * jitter, 460 * jitter, 0.05, gain, 0);
+        this.playNoiseBurst(1750 * jitter, 0.032, gain * 0.65, 0);
+        break;
+      }
+      case 'pop': {
+        // びっくり箱の「ポーン！ボヨヨーン！」
+        const gain = near * (0.07 + strength * 0.13);
+        this.playTone('sine', 340 * jitter, 980 * jitter, 0.14, gain, 0);
+        this.playTone('triangle', 520 * jitter, 760 * jitter, 0.22, gain * 0.65, 0.06);
+        this.playNoiseBurst(1400 * jitter, 0.04, gain * 0.5, 0);
+        break;
+      }
       case 'paper': {
         const gain = near * (0.05 + strength * 0.1);
         this.playTone('triangle', 260 * jitter, 165 * jitter, 0.08, gain, 0);

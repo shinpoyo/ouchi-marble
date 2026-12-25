@@ -64,7 +64,8 @@ export type SegmentDef =
 
 export type Machine =
   | 'domino' | 'gears' | 'bucket' | 'chimes' | 'flags' | 'toast' | 'fountains'
-  | 'knife' | 'ferry' | 'lift';
+  | 'knife' | 'ferry' | 'lift'
+  | 'pendulum' | 'seesaw' | 'balltrack' | 'jackbox';
 
 export interface GimmickDef {
   id: string;
